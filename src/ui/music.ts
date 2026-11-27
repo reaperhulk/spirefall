@@ -355,7 +355,10 @@ export class Music {
       return root + scale[off % len]! + 12 * Math.floor(off / len)
     }
 
+    if (overMode !== 'victory') this.victoryRunFrom = -1
     if (overMode === 'victory') {
+      // A restored win may have no live run_ended event to mark its first bar.
+      if (this.victoryRunFrom < 0) this.victoryRunFrom = this.totalStep
       // THE SPIRE STANDS: a held bright tonic, a six-note ascent through
       // the chord right after the win, then easy high sparkles — resolution
       // as a texture, not just lower intensity.
@@ -366,8 +369,18 @@ export class Music {
       }
       const phase = this.ascensionFrom >= 0 ? 'ascension' : 'victory'
       const from = this.ascensionFrom >= 0 ? this.ascensionFrom : this.victoryRunFrom
-      const offset = from >= 0 ? this.totalStep - from : this.totalStep % 64
-      this.authoredNote(ctx, at, root, scale, phase, offset)
+      const offset = this.totalStep - from
+      if (phase === 'victory' && offset >= PHRASES.victory.length) {
+        // After the fanfare, trade a sparse pair of high chord tones over
+        // four bars. Leave the intervening bars to the sustained tonic.
+        const codaStep = (offset - PHRASES.victory.length) % (4 * STEPS_PER_BAR)
+        if (codaStep === 0 || codaStep === 2 * STEPS_PER_BAR + 4) {
+          const tone = toneOf(0, codaStep === 0 ? 2 : 1)
+          this.blip(ctx, at, midiHz(tone + 12), BEAT * 2.5, 'sine', 0.18, true)
+        }
+      } else {
+        this.authoredNote(ctx, at, root, scale, phase, offset)
+      }
       if (this.ascensionFrom >= 0 && offset >= PHRASES.ascension.length) this.ascensionFrom = -1
       return
     }
