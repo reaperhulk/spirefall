@@ -85,9 +85,26 @@ export function renderLoupe(
   const cellLoupePx = (CELL_PX / srcSize) * LOUPE_D
   const cx = r + ((cellCx - (srcX + srcSize / 2)) / srcSize) * LOUPE_D
   const cy = r + ((cellCy - (srcY + srcSize / 2)) / srcSize) * LOUPE_D
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
+  // Two-tone corner brackets stay legible on ice and basalt while leaving
+  // the placement ghost and its route visible through the sides.
+  const half = cellLoupePx / 2
+  const arm = cellLoupePx * 0.28
+  ctx.beginPath()
+  for (const dx of [-1, 1]) {
+    for (const dy of [-1, 1]) {
+      const x = cx + dx * half
+      const y = cy + dy * half
+      ctx.moveTo(x - dx * arm, y)
+      ctx.lineTo(x, y)
+      ctx.lineTo(x, y - dy * arm)
+    }
+  }
+  ctx.strokeStyle = '#101522'
+  ctx.lineWidth = 4
+  ctx.stroke()
+  ctx.strokeStyle = '#ffffff'
   ctx.lineWidth = 2
-  ctx.strokeRect(cx - cellLoupePx / 2, cy - cellLoupePx / 2, cellLoupePx, cellLoupePx)
+  ctx.stroke()
   ctx.restore()
 
   // Ring on top of the clipped content. Drawn in its own dpr-scaled frame:
