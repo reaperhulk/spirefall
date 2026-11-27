@@ -461,7 +461,12 @@ export class Music {
     }
 
     // Kick: boss heartbeat on the half-bar; desperate waves earn a downbeat.
-    if ((bossAlive && step % 4 === 0) || (this.intensity > 0.7 && step === 0)) {
+    const entranceAge = this.totalStep - this.forceChordStep
+    if (bossAlive && this.forceChordStep >= 0 && entranceAge < STEPS_PER_BAR) {
+      // The entrance hit supplies the first kick, even on a syncopated spawn.
+      if (entranceAge === 4) this.kick(ctx, at)
+      if (entranceAge % 4 === 1) this.kick(ctx, at, 0.28, 132)
+    } else if (!bossEntrance && ((bossAlive && step % 4 === 0) || (this.intensity > 0.7 && step === 0))) {
       this.kick(ctx, at)
     }
     // Hat: offbeat air at high intensity — or whenever kills are streaming.
@@ -614,15 +619,15 @@ export class Music {
     this.trackVoices(ctx, at + dur + 0.05)
   }
 
-  private kick(ctx: AudioContext, at: number): void {
+  private kick(ctx: AudioContext, at: number, gain = 0.55, pitch = 110): void {
     if (!this.bus) return
     const osc = ctx.createOscillator()
     osc.type = 'sine'
-    osc.frequency.setValueAtTime(110, at)
+    osc.frequency.setValueAtTime(pitch, at)
     osc.frequency.exponentialRampToValueAtTime(40, at + 0.12)
     const g = ctx.createGain()
     g.gain.setValueAtTime(0.0001, at)
-    g.gain.linearRampToValueAtTime(0.55, at + 0.005)
+    g.gain.linearRampToValueAtTime(gain, at + 0.005)
     g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16)
     osc.connect(g)
     g.connect(this.bus)
