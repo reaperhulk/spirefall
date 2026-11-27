@@ -252,13 +252,18 @@ export class Music {
     this.echoSend = ctx.createGain()
     this.echoSend.gain.value = 0.4
     const delay = ctx.createDelay(2)
-    delay.delayTime.value = BEAT * 3
+    delay.delayTime.value = BEAT * 1.5
     const damp = ctx.createBiquadFilter()
     damp.type = 'lowpass'
     damp.frequency.value = 2400
     const feedback = ctx.createGain()
     feedback.gain.value = 0.35
-    this.echoSend.connect(delay)
+    // Roll the lows out of the repeats so the bass and kick keep their space.
+    const lowCut = ctx.createBiquadFilter()
+    lowCut.type = 'highpass'
+    lowCut.frequency.value = 300
+    this.echoSend.connect(lowCut)
+    lowCut.connect(delay)
     delay.connect(damp)
     damp.connect(feedback)
     feedback.connect(delay)
