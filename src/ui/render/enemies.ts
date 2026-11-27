@@ -335,15 +335,20 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession)
       ctx.stroke()
     }
     if (e.slowTicks > 0 && e.slowFactor > 100) {
-      // Gale haste: motion streaks trailing the body.
+      // Keep the wake behind the creature through bends in the path.
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(heading)
       ctx.strokeStyle = 'rgba(255, 199, 119, 0.65)'
       ctx.lineWidth = 1.5
-      for (const dy of [-r * 0.4, 0, r * 0.4]) {
-        ctx.beginPath()
-        ctx.moveTo(x - r - 8, y + dy)
-        ctx.lineTo(x - r - 2, y + dy)
-        ctx.stroke()
+      ctx.beginPath()
+      for (const side of [-1, 0, 1]) {
+        const dy = side * r * 0.4
+        ctx.moveTo(-r - (side === 0 ? 10 : 6), dy)
+        ctx.lineTo(-r - 1, dy)
       }
+      ctx.stroke()
+      ctx.restore()
     }
     if (e.burnTicks > 0) {
       const flick = 0.5 + 0.5 * Math.sin(t0 * 0.9 + e.id * 2.3)
