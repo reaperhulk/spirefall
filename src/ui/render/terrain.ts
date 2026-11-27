@@ -234,6 +234,14 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       const y = cy * CELL_PX
       g.fillStyle = 'rgba(16, 44, 62, 0.95)'
       g.fillRect(x, y, CELL_PX, CELL_PX)
+      const cell = cy * map.width + cx
+      // Draw a narrow ice shelf only where the pool meets land.
+      g.fillStyle = 'rgba(152, 206, 220, 0.40)'
+      if (cy === 0 || !map.marsh[cell - map.width]) g.fillRect(x, y, CELL_PX, 2)
+      if (cx === 0 || !map.marsh[cell - 1]) g.fillRect(x, y, 2, CELL_PX)
+      g.fillStyle = 'rgba(92, 151, 174, 0.48)'
+      if (cy === map.height - 1 || !map.marsh[cell + map.width]) g.fillRect(x, y + CELL_PX - 2, CELL_PX, 2)
+      if (cx === map.width - 1 || !map.marsh[cell + 1]) g.fillRect(x + CELL_PX - 2, y, 2, CELL_PX)
       const n = hash01(cx, cy, 31)
       g.globalAlpha = 0.3
       g.fillStyle = '#8fd0ff'
