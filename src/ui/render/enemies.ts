@@ -410,8 +410,16 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession)
       const parts: string[] = []
       if (e.shield > 0) parts.push(`⛨${e.shield}`)
       if (e.armor > 0) parts.push(`▣${e.armor}`)
+      // Give the ice-stack diamonds their own row. Outline the lettering
+      // so a shield value remains legible over pale terrain and other foes.
+      const baseline = y + r + ((e.frostStacks ?? 0) > 0 ? 18 : 9)
+      const label = parts.join(' ')
+      ctx.strokeStyle = '#101522'
+      ctx.lineWidth = 2.5
+      ctx.strokeText(label, x, baseline)
+      ctx.lineWidth = 1
       ctx.fillStyle = e.shield > 0 ? '#c0caf5' : '#a8b0c8'
-      ctx.fillText(parts.join(' '), x, y + r + 9)
+      ctx.fillText(label, x, baseline)
       ctx.textAlign = 'left'
     }
     // HP bar: color tells the story at a glance — green, amber, then red.
