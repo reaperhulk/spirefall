@@ -264,10 +264,17 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       g.fillStyle = theme.rock
       g.fillRect(x, y, CELL_PX, CELL_PX)
       g.fillStyle = theme.rockEdge
-      g.fillRect(x, y, CELL_PX, 3) // lit north rim
+      const above = cy > 0 && map.mesa[(cy - 1) * map.width + cx]
+      if (!above) g.fillRect(x, y, CELL_PX, 3)
+      if (cx === 0 || !map.mesa[cy * map.width + cx - 1]) g.fillRect(x, y, 2, CELL_PX)
       if (!below) {
         g.fillStyle = 'rgba(0, 0, 0, 0.45)'
-        g.fillRect(x, y + CELL_PX - 5, CELL_PX, 5) // cliff face
+        g.fillRect(x, y + CELL_PX - 6, CELL_PX, 6)
+        // Thin strata follow the exposed face across neighbouring cells.
+        g.fillStyle = theme.rockEdge
+        g.globalAlpha = 0.38
+        g.fillRect(x, y + CELL_PX - 4, CELL_PX, 1)
+        g.globalAlpha = 1
       }
       const n = hash01(cx, cy, 37)
       g.globalAlpha = 0.12
