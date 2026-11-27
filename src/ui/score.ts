@@ -40,6 +40,14 @@ export function phraseDuration(phase: ScorePhase, step: number): number {
   return SCORE_BEAT * Math.min(spacing * gate, phase === 'boss' ? 1.35 : 2.7)
 }
 
+// A downbeat anchors each bar. Offbeats sit behind the beat to give the
+// faster figures a lighter touch without changing their timing.
+export function phraseGain(phase: ScorePhase, step: number): number {
+  const level = phase === 'preparation' ? 0.25 : 0.35
+  const accent = step % 8 === 0 ? 1.12 : step % 2 === 0 ? 1 : 0.78
+  return level * accent
+}
+
 const VOICES: Record<BiomeId, {attack:number; cutoff:number; overtone:number; wet:number; partials:number[]}> = {
   verdant: {partials:[0,1,0.42,0.23,0.09,0.04], attack:0.008, cutoff:3200, overtone:2, wet:0.18}, // carved string
   frostfen: {partials:[0,1,0.04,0.16,0.02,0.08], attack:0.006, cutoff:6500, overtone:2.01, wet:0.48}, // ice bell
@@ -95,7 +103,7 @@ export async function renderScorePreview(biome:BiomeId, phase:ScorePhase): Promi
   const master = ctx.createGain(); master.gain.value = 0.05; master.connect(ctx.destination)
   const scale = biome === 'verdant' ? [0,2,4,7,9] : biome === 'frostfen' ? [0,2,3,7,10] : biome === 'emberwaste' ? [0,1,5,7,10] : [0,2,4,5,7,9,10]
   phrase.forEach((degree,i) => {
-    if (degree >= 0) scoreVoice(ctx,master,null,biome,0.05+i*SCORE_BEAT,phraseFrequency(48,scale,degree),phraseDuration(phase, i),0.35)
+    if (degree >= 0) scoreVoice(ctx,master,null,biome,0.05+i*SCORE_BEAT,phraseFrequency(48,scale,degree),phraseDuration(phase, i),phraseGain(phase, i))
   })
   const data = (await ctx.startRendering()).getChannelData(0)
   let peak = 0, sum = 0, tail = 0

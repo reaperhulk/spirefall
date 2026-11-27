@@ -1,5 +1,5 @@
 import { measure } from './performance'
-import { PHRASES, phraseDuration, phraseFrequency, scoreVoice, type ScorePhase } from './score'
+import { PHRASES, phraseDuration, phraseFrequency, phraseGain, scoreVoice, type ScorePhase } from './score'
 import { BIOME_IDS, type BiomeId } from '../data/biomes'
 import type { GameEvent, RunState } from '../engine/types'
 import type { Sfx } from './audio'
@@ -542,7 +542,7 @@ export class Music {
     const degree = PHRASES[phase][offset] ?? -1
     if (degree < 0 || !this.bus) return
     const duration = phraseDuration(phase, offset)
-    scoreVoice(ctx, this.bus, this.echoSend, this.biome, at, phraseFrequency(root, scale, degree), duration, phase === 'preparation' ? 0.25 : 0.35)
+    scoreVoice(ctx, this.bus, this.echoSend, this.biome, at, phraseFrequency(root, scale, degree), duration, phraseGain(phase, offset))
     this.trackVoices(ctx, at + duration + 0.03, 2)
   }
 
