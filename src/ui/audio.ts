@@ -96,36 +96,37 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   shield: [{ freq: 1600, dur: 0.07, type: 'fm', gain: 0.025, ratio: 1.4, index: 5 }],
   // Arrow: an actual bowstring — Karplus pluck with a tiny release tick.
   shot_arrow: [
-    { freq: 480, dur: 0.16, type: 'pluck', gain: 0.06, at: 0 },
-    { freq: 1900, dur: 0.02, type: 'noise', gain: 0.015, q: 1.5, at: 0 },
+    { freq: 395, dur: 0.13, type: 'pluck', gain: 0.027, at: 0 },
+    { freq: 2300, dur: 0.085, type: 'noise', gain: 0.022, q: 1.5, sweep: 0.48, at: 0.008 },
   ],
   // Cannon: kick-drum physics — click transient, pitch-dropping sine body,
   // low noise boom.
   shot_cannon: [
     { freq: 2600, dur: 0.012, type: 'noise', gain: 0.04, q: 0.5, at: 0 },
-    { freq: 120, dur: 0.2, type: 'sine', gain: 0.07, sweep: 0.35, at: 0, pure: true, attack: 0.002 },
-    { freq: 200, dur: 0.22, type: 'noise', gain: 0.055, q: 0.6, sweep: 0.5, at: 0 },
+    { freq: 150, dur: 0.27, type: 'sine', gain: 0.065, sweep: 0.32, at: 0.006, pure: true, attack: 0.002 },
+    { freq: 340, dur: 0.32, type: 'noise', gain: 0.055, q: 0.6, sweep: 0.45, at: 0.024 },
   ],
   // Frost: icy FM chime with a breath of air — crystalline, not beepy.
   shot_frost: [
-    { freq: 1900, dur: 0.12, type: 'fm', gain: 0.03, ratio: 3.02, index: 2, at: 0 },
+    { freq: 1175, dur: 0.19, type: 'fm', gain: 0.024, ratio: 2.71, index: 1.1, at: 0 },
     { freq: 5000, dur: 0.1, type: 'noise', gain: 0.012, q: 1, at: 0 },
   ],
   // Tesla: FM zap — high modulation depth collapsing fast reads as electric
   // discharge; resonant crackle on top.
   shot_tesla: [
-    { freq: 620, dur: 0.09, type: 'fm', gain: 0.035, ratio: 1.417, index: 8, indexEnd: 0.5, at: 0 },
+    { freq: 620, dur: 0.09, type: 'fm', gain: 0.035, ratio: 1.417, index: 4.5, indexEnd: 0.2, at: 0 },
+    { freq: 1350, dur: 0.044, type: 'noise', gain: 0.023, q: 3, sweep: 2, at: 0.056 },
     { freq: 2200, dur: 0.05, type: 'noise', gain: 0.028, q: 6, sweep: 0.4, at: 0 },
   ],
   // Sniper: rifle crack + thin whistle tail.
   shot_sniper: [
     { freq: 3200, dur: 0.06, type: 'noise', gain: 0.055, q: 0.8, sweep: 0.35, at: 0 },
-    { freq: 1900, dur: 0.22, type: 'sine', gain: 0.013, sweep: 0.18, at: 0.02, pure: true },
+    { freq: 1480, dur: 0.28, type: 'sine', gain: 0.011, sweep: 0.25, attack: 0.018, at: 0.033, pure: true },
   ],
   // Lance: a taut string-snap with a rising ring — the thrust, and the
   // promise that the next one lands harder.
   shot_lance: [
-    { freq: 900, dur: 0.09, type: 'pluck', gain: 0.045, at: 0 },
+    { freq: 660, dur: 0.105, type: 'pluck', gain: 0.028, at: 0 },
     { freq: 1400, dur: 0.1, type: 'sine', gain: 0.014, sweep: 1.35, at: 0.015, pure: true },
   ],
   // Ramp capped: the climb tops out — three quick plucks up the ladder,
@@ -163,6 +164,7 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   ],
   // Spire hit: deep impact + dissonant metal clang + debris.
   spire_hit: [
+    { freq: 980, dur: 0.27, type: 'noise', gain: 0.032, q: 0.8, attack: 0.026, sweep: 0.26, at: 0.11 },
     { freq: 105, dur: 0.3, type: 'sine', gain: 0.09, sweep: 0.36, at: 0, pure: true, attack: 0.002 },
     { freq: 260, dur: 0.22, type: 'fm', gain: 0.045, ratio: 1.93, index: 5, at: 0.01 },
     { freq: 400, dur: 0.18, type: 'noise', gain: 0.03, q: 0.7, sweep: 0.4, at: 0 },
@@ -182,7 +184,7 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   defeat: [
     { freq: 330, dur: 0.18, type: 'sawtooth', gain: 0.06 },
     { freq: 262, dur: 0.18, type: 'sawtooth', gain: 0.06 },
-    { freq: 196, dur: 0.4, type: 'sawtooth', gain: 0.06 },
+    { freq: 165, dur: 0.85, type: 'triangle', gain: 0.062, attack: 0.025 },
   ],
   // Relic: glass bell with a shimmer partial — treasure, not a doorbell.
   relic: [
@@ -191,11 +193,13 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   ],
   // Place: planting a post — low pluck plus a soft ground thud.
   place: [
+    { freq: 410, dur: 0.11, type: 'noise', gain: 0.038, q: 1.6, sweep: 0.68, at: 0.064 },
     { freq: 180, dur: 0.22, type: 'pluck', gain: 0.06, at: 0 },
     { freq: 90, dur: 0.08, type: 'sine', gain: 0.035, sweep: 0.7, at: 0, pure: true },
   ],
   // Boss: saw drone with an FM sub-growl underneath.
   boss: [
+    { freq: 290, dur: 0.46, type: 'noise', gain: 0.04, q: 1.8, attack: 0.16, sweep: 3, at: 0 },
     { freq: 98, dur: 0.3, type: 'sawtooth', gain: 0.08, sweep: 0.8, at: 0 },
     { freq: 73, dur: 0.5, type: 'sawtooth', gain: 0.08, sweep: 0.9, at: 0.25 },
     { freq: 55, dur: 0.6, type: 'fm', gain: 0.05, ratio: 0.5, index: 6, indexEnd: 2, at: 0 },
@@ -208,12 +212,14 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   ],
   // Meteor: whistle-down, then a real impact — thud + debris.
   meteor: [
+    { freq: 1760, dur: 0.26, type: 'noise', gain: 0.027, q: 1.2, sweep: 0.32, at: 0.31 },
     { freq: 1800, dur: 0.28, type: 'noise', gain: 0.032, q: 3, sweep: 0.2, at: 0 },
     { freq: 85, dur: 0.3, type: 'sine', gain: 0.075, sweep: 0.45, at: 0.24, pure: true, attack: 0.002 },
     { freq: 180, dur: 0.2, type: 'noise', gain: 0.05, q: 0.6, sweep: 0.4, at: 0.24 },
   ],
   // Frost nova: glassy FM bloom sweeping upward with shimmer.
   frost_nova: [
+    { freq: 1320, dur: 0.38, type: 'fm', gain: 0.024, ratio: 2.71, index: 0.85, at: 0.14 },
     { freq: 900, dur: 0.3, type: 'fm', gain: 0.05, ratio: 3.02, index: 2, sweep: 1.8, at: 0 },
     { freq: 3600, dur: 0.3, type: 'noise', gain: 0.02, q: 1.2, sweep: 1.6, at: 0.04 },
   ],
@@ -230,6 +236,7 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   ],
   // Gale: a rising wind whoosh.
   gale: [
+    { freq: 270, dur: 0.65, type: 'noise', gain: 0.045, q: 0.75, attack: 0.12, sweep: 0.55, at: 0.06 },
     { freq: 700, dur: 0.45, type: 'noise', gain: 0.04, q: 1.2, sweep: 2.4, at: 0, attack: 0.08 },
   ],
   // Bulwark: a real FM gong — inharmonic partials that bloom then settle.
@@ -613,19 +620,27 @@ export class Sfx {
     this.master = comp
 
     // Procedural room reverb: a short stereo noise burst with an exponential
-    // decay as the impulse response — no assets, ~40KB, built once.
+    // decay as the impulse response — no assets, built once.
     try {
       const irLen = Math.floor(ctx.sampleRate * 0.9)
       const ir = ctx.createBuffer(2, irLen, ctx.sampleRate)
       for (let ch = 0; ch < 2; ch++) {
         const d = ir.getChannelData(ch)
-        for (let i = 0; i < irLen; i++) {
+        for (let i = Math.floor(ctx.sampleRate * (0.014 + ch * 0.003)); i < irLen; i++) {
           d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.8)
         }
       }
       const rev = ctx.createConvolver()
       rev.buffer = ir
-      rev.connect(comp)
+      const air = ctx.createBiquadFilter()
+      air.type = 'lowpass'
+      air.frequency.value = 4200
+      rev.connect(air)
+      const cut = ctx.createBiquadFilter()
+      cut.type = 'highpass'
+      cut.frequency.value = 175
+      air.connect(cut)
+      cut.connect(comp)
       this.reverb = rev
     } catch {
       this.reverb = null // dry-only is fine
@@ -719,7 +734,17 @@ export class Sfx {
       } else {
         freq = snapToPitchClasses(freq, CHORD_SNAPPED.has(kind) ? tonal.chordPCs : tonal.scalePCs)
       }
-      if (note.type === 'pluck') {
+      if (note.type === 'pluck' && ctx.sampleRate / freq < 144) {
+        // Feedback cycles have a minimum delay of one render quantum.
+        // Above that pitch a short triangle gives a more accurate string.
+        const string = ctx.createOscillator()
+        string.type = 'triangle'
+        string.frequency.setValueAtTime(freq * 1.025, at)
+        string.frequency.exponentialRampToValueAtTime(freq, at + 0.012)
+        string.connect(gain)
+        string.start(at)
+        string.stop(at + note.dur + 0.02)
+      } else if (note.type === 'pluck') {
         // Karplus-Strong: a 2-period noise burst excites a tuned feedback
         // delay; a lowpass in the loop damps it like a real string. The
         // feedback gain is derived so the string rings for exactly `dur`.
@@ -765,6 +790,7 @@ export class Sfx {
         const mod = ctx.createOscillator()
         mod.type = 'sine'
         mod.frequency.setValueAtTime(freq * (note.ratio ?? 2), at)
+        if (note.sweep) mod.frequency.exponentialRampToValueAtTime(freq * (note.ratio ?? 2) * note.sweep, at + note.dur)
         const depth = ctx.createGain()
         const index = note.index ?? 2
         depth.gain.setValueAtTime(freq * index, at)
@@ -787,7 +813,7 @@ export class Sfx {
         if (note.sweep) bp.frequency.exponentialRampToValueAtTime(freq * note.sweep, at + note.dur)
         src.connect(bp)
         bp.connect(gain)
-        src.start(at)
+        src.start(at, Math.random() * this.noiseBuffer.duration)
         src.stop(at + note.dur + 0.02)
       } else {
         // Tonal notes play as a detuned pair through a softening lowpass:
@@ -812,6 +838,8 @@ export class Sfx {
           const lp = ctx.createBiquadFilter()
           lp.type = 'lowpass'
           lp.frequency.value = Math.min(12000, Math.max(1400, freq * 3.2))
+          lp.frequency.setValueAtTime(lp.frequency.value, at)
+          lp.frequency.exponentialRampToValueAtTime(Math.max(450, freq * 1.3), at + note.dur)
           lp.Q.value = 0.5
           startOsc(-6, 0.55).connect(lp)
           startOsc(6, 0.55).connect(lp)
