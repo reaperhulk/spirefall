@@ -152,7 +152,7 @@ export class Music {
 
   // Ascension is a META act (no engine event reaches the score): the tree
   // burns and something permanent is born. Same gesture as victory — the
-  // six-note ascent and a briefly wide-open filter — because it IS one.
+  // rising phrase and a briefly wide-open filter — because it IS one.
   ascendMotif(): void {
     const ctx = this.boundCtx
     if (ctx && ctx.state === 'running') {
@@ -191,7 +191,7 @@ export class Music {
           this.killHeat = 0
         } else if (e.outcome === 'victory' && ctx && ctx.state === 'running') {
           // Victory: the opposite gesture — the filter throws wide open,
-          // the pad swells, and the scheduler answers with a six-note
+          // the pad swells, and the scheduler answers with a rising
           // ascending resolution (see the victory branch in scheduleStep).
           this.padFilter?.frequency.setTargetAtTime(2600, ctx.currentTime, 0.3)
           this.padGain?.gain.setTargetAtTime(this.padLevel * 1.35, ctx.currentTime, 0.4)
@@ -362,7 +362,7 @@ export class Music {
     if (overMode === 'victory') {
       // A restored win may have no live run_ended event to mark its first bar.
       if (this.victoryRunFrom < 0) this.victoryRunFrom = this.totalStep
-      // THE SPIRE STANDS: a held bright tonic, a six-note ascent through
+      // THE SPIRE STANDS: a held bright tonic, a rising phrase through
       // the chord right after the win, then easy high sparkles — resolution
       // as a texture, not just lower intensity.
       if (this.totalStep % STEPS_PER_BAR === 0) {

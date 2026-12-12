@@ -45,7 +45,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   drawPathHighlight(ctx, state, map, animTime(session), theme)
   drawDecals(ctx, session.renderId)
   if (!graphicsState.reduced) drawAmbient(ctx, map, animTime(session), theme)
-  drawGates(ctx, map, state, animTime(session))
+  drawGates(ctx, map, state, settings.reducedMotion ? 0 : animTime(session))
   if (state.shrine) {
     const at = cellCenter(state.shrine.cell)
     ctx.strokeStyle = state.shrine.status === 'lost' ? '#a96868' : '#c3aceb'
@@ -131,14 +131,20 @@ function drawBeam(ctx: CanvasRenderingContext2D, session: GameSession, map: MapD
   const t = animTime(session)
   ctx.save()
   ctx.strokeStyle = color
-  ctx.globalAlpha = 0.55 + 0.2 * Math.sin(t * 0.6)
+  ctx.globalAlpha = settings.reducedMotion ? 0.65 : 0.55 + 0.2 * Math.sin(t * 0.6)
   ctx.lineWidth = 2 + heat * 1.5
   ctx.beginPath()
   ctx.moveTo(px(from.x), px(from.y))
   ctx.lineTo(px(state.beamTarget.x), px(state.beamTarget.y))
   ctx.stroke()
+  ctx.strokeStyle = '#fffbe8'
+  ctx.lineWidth = 0.9
+  ctx.stroke()
   ctx.globalAlpha = 1
-  ctx.lineWidth = 1
+  ctx.strokeStyle = color
+  ctx.lineWidth = 1.2
+  circle(ctx, px(state.beamTarget.x), px(state.beamTarget.y), 4 + heat * 3)
+  ctx.stroke()
   ctx.restore()
   glow(ctx, px(state.beamTarget.x), px(state.beamTarget.y), 10 + heat * 6, color, 0.5)
 }
@@ -210,7 +216,7 @@ function drawBossBar(ctx: CanvasRenderingContext2D, state: RunState, map: MapDef
 function drawPathHighlight(ctx: CanvasRenderingContext2D, state: RunState, map: MapDef, t0: number, theme: MapTheme): void {
   const path = navigation(map, state.towers).path
 
-  // A brushed road: two rounded strokes through the cell centers — a soft
+  // A brushed road: layered strokes through the cell centers — a soft
   // dark trench with a worn core — instead of hard checkerboard rectangles.
   if (path.length > 1) {
     ctx.save()
@@ -225,20 +231,36 @@ function drawPathHighlight(ctx: CanvasRenderingContext2D, state: RunState, map: 
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.38)'
     ctx.lineWidth = CELL_PX * 0.98
     ctx.stroke()
+    ctx.strokeStyle = '#c3c69890'
+    ctx.lineWidth = CELL_PX * 0.88
+    ctx.stroke()
+    ctx.lineCap = 'butt'
+    ctx.setLineDash([9, 2])
+    ctx.strokeStyle = '#ffefd44d'
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.lineCap = 'round'
     ctx.strokeStyle = theme.path
     ctx.lineWidth = CELL_PX * 0.8
+    ctx.stroke()
+    ctx.strokeStyle = '#09141d40'
+    ctx.lineWidth = CELL_PX * 0.65
+    ctx.stroke()
+    ctx.lineCap = 'butt'
+    ctx.setLineDash([13, 1, 19, 1])
+    ctx.strokeStyle = '#fff2bf12'
+    ctx.lineWidth = CELL_PX * 0.59
     ctx.stroke()
     ctx.restore()
   }
 
   // Drifting chevrons make the flow direction legible at a glance.
-  ctx.strokeStyle = '#9bada3'
+  ctx.strokeStyle = '#fff3be'
   ctx.lineWidth = 1.5
   for (let i = 0; i + 1 < path.length; i++) {
     const a = path[i]!
     const b = path[i + 1]!
-    const pulse = 0.35 + 0.3 * Math.sin(t0 * 0.12 - i * 0.9)
-    if (pulse <= 0.12) continue
+    const pulse = settings.reducedMotion ? 0.6 : 0.49 + 0.31 * Math.sin(t0 * 0.09 - i * 0.9)
     const mx = ((a.cx + b.cx) / 2 + 0.5) * CELL_PX
     const my = ((a.cy + b.cy) / 2 + 0.5) * CELL_PX
     const ang = Math.atan2(b.cy - a.cy, b.cx - a.cx)
@@ -250,6 +272,11 @@ function drawPathHighlight(ctx: CanvasRenderingContext2D, state: RunState, map: 
     ctx.moveTo(-3, -5)
     ctx.lineTo(3, 0)
     ctx.lineTo(-3, 5)
+    ctx.save()
+    ctx.lineWidth = 3.5
+    ctx.strokeStyle = '#172329'
+    ctx.stroke()
+    ctx.restore()
     ctx.stroke()
     ctx.restore()
   }
@@ -271,8 +298,16 @@ function drawAmbient(ctx: CanvasRenderingContext2D, map: MapDef, t: number, them
     const oy = ((i * 53) % 89) / 89
     const drift = 0.12 + ((i * 37) % 13) / 60
     const x = (ox * w + t * drift + Math.sin(t * 0.015 + i * 1.7) * 8 + w) % w
-    const y = (oy * h + Math.sin(t * 0.011 + i * 2.3) * 10 - t * 0.03 * (i % 3) + 4 * h) % h
+    const fall = theme.props === 'ember' ? -0.36 : theme.props === 'puddle' ? 0.22 : -0.03
+    const height = oy * h + Math.sin(t * 0.011 + i * 2.3) * 10 + t * fall * (1 + i % 3)
+    const y = ((height % h) + h) % h
     const a = 0.16 + 0.12 * Math.sin(t * 0.03 + i * 2.1)
+    if (theme.props === 'tuft' || theme.props === 'ember') {
+      ctx.fillStyle = theme.mote
+      ctx.globalAlpha = a * 2.4
+      ctx.fillRect(x - 0.7, y - 0.7, 1.4, 1.4)
+      ctx.globalAlpha = 1
+    }
     // Additive glow dots: fireflies and embers actually shine.
     glow(ctx, x, y, 3.5 + (i % 3) * 2, theme.mote, Math.max(0.05, a))
   }
@@ -285,10 +320,22 @@ function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, 
   const sy = px(spawn.y)
   // The portal casts violet light on the ground around it.
   glow(ctx, sx, sy, CELL_PX * (1.5 + 0.15 * Math.sin(t0 * 0.05)), COLORS.spawn, 0.5)
+  circle(ctx, sx, sy, 15)
+  ctx.fillStyle = '#15152d'
+  ctx.fill()
+  ctx.strokeStyle = '#9384c3'
+  ctx.lineWidth = 1.5
+  ctx.stroke()
   ctx.fillStyle = COLORS.spawn
   circle(ctx, sx, sy, CELL_PX * 0.28)
   ctx.fill()
   glow(ctx, sx, sy, CELL_PX * 0.5, '#c0a0ff', 0.8)
+  circle(ctx, sx, sy, 6.5)
+  ctx.fillStyle = '#281445'
+  ctx.fill()
+  ctx.strokeStyle = '#f3d9ff'
+  ctx.lineWidth = 1.2
+  ctx.stroke()
   ctx.strokeStyle = COLORS.spawn
   ctx.lineWidth = 2
   for (const [dir, r, span] of [
@@ -304,10 +351,19 @@ function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, 
   ctx.globalAlpha = 1
   ctx.lineWidth = 1
 
+  ctx.save()
+  ctx.translate(sx, sy)
+  ctx.fillStyle = '#e8caff'
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4)
+    ctx.fillRect(-0.8, 10.5, 1.6, i % 2 ? 2 : 4)
+  }
+  ctx.restore()
+
   // The Spire: a crystal whose glow breathes and fades with its HP, with a
   // guardian mote orbiting while it still stands strong.
   const spire = cellCenter(map.spire)
-  const cx = px(spire.x)
+  const cx = px(spire.x) - 3
   const cy = px(spire.y)
   const r = CELL_PX * 0.46
   const hpFrac = state.spireMaxHp > 0 ? state.spireHp / state.spireMaxHp : 0
@@ -316,31 +372,61 @@ function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, 
   glow(ctx, cx, cy, CELL_PX * (1.1 + 1.5 * hpFrac) * breathe, COLORS.spire, 0.35 + 0.4 * hpFrac)
   // Raised masonry, buttresses, battlements and damage cracks frame the core.
   ctx.fillStyle = '#0b1118'
-  ellipse(ctx, cx - 5, cy + 23, 30, 13); ctx.fill()
+  ellipse(ctx, cx, cy + 23, 24, 13); ctx.fill()
+  ctx.fillStyle = '#263444'
+  ctx.fillRect(cx - 20, cy + 20, 40, 8)
+  ctx.fillStyle = '#8aa0a6'
+  ctx.fillRect(cx - 20, cy + 20, 40, 2)
   const courses = hpFrac > 0 ? 4 : 1
   for (let floor = 0; floor < courses; floor++) {
     const y = cy + 19 - floor * 16
     ctx.fillStyle = floor % 2 ? '#566978' : '#394b5b'
-    ctx.fillRect(cx - 22, y - 12, 34, 16)
+    ctx.fillRect(cx - 17, y - 12, 34, 16)
     ctx.strokeStyle = '#91a6ae'; ctx.lineWidth = 1
-    ctx.strokeRect(cx - 22, y - 12, 34, 16)
+    ctx.strokeRect(cx - 17, y - 12, 34, 16)
     for (let brick = 0; brick < 3; brick++) {
-      ctx.beginPath(); ctx.moveTo(cx - 18 + brick * 12 + (floor % 2) * 5, y - 12); ctx.lineTo(cx - 18 + brick * 12 + (floor % 2) * 5, y + 4); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(cx - 15 + brick * 11 + (floor % 2) * 5, y - 12); ctx.lineTo(cx - 15 + brick * 11 + (floor % 2) * 5, y + 4); ctx.stroke()
     }
   }
-  ctx.fillStyle = '#607886'
   for (const side of [-1, 1]) {
-    const x = cx + side * 17 - 12
+    const x = cx + side * 15 - 4
+    ctx.fillStyle = '#607886'
     ctx.fillRect(x, cy - 40, 8, 65)
+    ctx.fillStyle = '#293952'
+    ctx.fillRect(x + 5, cy - 40, 3, 65)
+    ctx.fillStyle = '#b6c6be'
+    ctx.fillRect(x, cy - 40, 1, 63)
+    ctx.fillStyle = '#e7bf70'
+    ctx.fillRect(x - 1, cy - 37, 10, 2)
+    ctx.fillRect(x - 1, cy + 17, 10, 2)
     for (let tooth = 0; tooth < 2; tooth++) ctx.fillRect(x + tooth * 5 - 1, cy - 45, 4, 8)
+  }
+  if (hpFrac > 0) {
+    for (const dx of [-6, 0, 6]) {
+      ctx.fillStyle = '#162432'
+      ctx.fillRect(cx + dx - 2, cy - 35, 4, 10)
+      ctx.fillStyle = hpFrac < 0.3 ? '#ff8660' : '#ffe097'
+      ctx.fillRect(cx + dx - 1, cy - 34, 2, 7)
+    }
   }
   // Gilded arch and a narrow pennant anchor the fortress silhouette.
   if (hpFrac > 0) {
-    ctx.fillStyle = '#18222f'; ctx.fillRect(cx - 17, cy - 7, 29, 25)
+    ctx.fillStyle = '#18222f'; ctx.fillRect(cx - 14, cy - 7, 28, 25)
     ctx.strokeStyle = '#d0b66e'; ctx.lineWidth = 2
-    ctx.beginPath(); ctx.moveTo(cx - 17, cy + 18); ctx.lineTo(cx - 17, cy - 7); ctx.lineTo(cx - 3, cy - 18); ctx.lineTo(cx + 12, cy - 7); ctx.lineTo(cx + 12, cy + 18); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(cx - 14, cy + 18); ctx.lineTo(cx - 14, cy - 7); ctx.lineTo(cx, cy - 18); ctx.lineTo(cx + 14, cy - 7); ctx.lineTo(cx + 14, cy + 18); ctx.stroke()
     ctx.fillStyle = '#d0b66e'; ctx.fillRect(cx - 14, cy - 63, 2, 26)
-    ctx.fillStyle = '#467f91'; ctx.beginPath(); ctx.moveTo(cx - 12, cy - 61); ctx.lineTo(cx + 5, cy - 57); ctx.lineTo(cx - 12, cy - 48); ctx.fill()
+    const flutter = 2 * Math.sin(t0 * 0.14)
+    ctx.fillStyle = '#36a9b1'
+    ctx.beginPath()
+    ctx.moveTo(cx - 12, cy - 61)
+    ctx.lineTo(cx + 9, cy - 59 + flutter)
+    ctx.lineTo(cx + 3, cy - 54 + flutter)
+    ctx.lineTo(cx + 9, cy - 49 + flutter)
+    ctx.lineTo(cx - 12, cy - 50)
+    ctx.closePath()
+    ctx.fill()
+    ctx.lineWidth = 0.9
+    ctx.stroke()
   }
   if (hpFrac < 0.65) {
     ctx.strokeStyle = '#111820'; ctx.lineWidth = 2
@@ -352,7 +438,12 @@ function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, 
     for (let stone = 0; stone < 7; stone++) ctx.fillRect(cx - 26 + stone * 7, cy + 14 + (stone % 3) * 4, 6, 5)
     return
   }
-  ctx.fillStyle = COLORS.spire
+  const gem = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r)
+  gem.addColorStop(0, '#fffbed')
+  gem.addColorStop(0.5, hpFrac < 0.3 ? '#ff8365' : COLORS.spire)
+  gem.addColorStop(0.51, hpFrac < 0.3 ? '#ac3333' : '#b77727')
+  gem.addColorStop(1, '#ffdf85')
+  ctx.fillStyle = gem
   ctx.beginPath()
   ctx.moveTo(cx, cy - r * breathe)
   ctx.lineTo(cx + r * 0.7, cy)
@@ -362,7 +453,7 @@ function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, 
   ctx.fill()
   glow(ctx, cx, cy, r * breathe, '#fff2cc', 0.5 + 0.3 * hpFrac)
   // Inner facet.
-  ctx.fillStyle = '#8a6a2a'
+  ctx.fillStyle = hpFrac < 0.3 ? '#571c26' : '#6c461c'
   ctx.beginPath()
   ctx.moveTo(cx, cy - r * 0.5)
   ctx.lineTo(cx + r * 0.32, cy)

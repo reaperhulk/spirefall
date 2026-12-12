@@ -47,7 +47,7 @@ export function phraseDuration(phase: ScorePhase, step: number): number {
 }
 
 // A downbeat anchors each bar. Offbeats sit behind the beat to give the
-// faster figures a lighter touch without changing their timing.
+// faster figures a lighter touch without shifting the underlying pulse.
 export function phraseDelay(step: number): number {
   return step % 2 ? 0.018 : 0
 }

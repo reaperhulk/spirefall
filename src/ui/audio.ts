@@ -94,7 +94,7 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   beam_warning: [{freq:740,dur:0.08,type:'triangle',gain:0.025}, {freq:740,dur:0.08,type:'triangle',gain:0.025,at:0.16}],
   beam_hot: [{ freq: 600, dur: 0.35, type: 'noise', gain: 0.035, sweep: 0.3, q: 2 }, { freq: 440, dur: 0.2, type: 'sine', gain: 0.02, sweep: 0.5 }],
   shield: [{ freq: 1600, dur: 0.07, type: 'fm', gain: 0.025, ratio: 1.4, index: 5 }],
-  // Arrow: an actual bowstring — Karplus pluck with a tiny release tick.
+  // Arrow: a short pluck followed by a breath of air.
   shot_arrow: [
     { freq: 395, dur: 0.13, type: 'pluck', gain: 0.027, at: 0 },
     { freq: 2300, dur: 0.085, type: 'noise', gain: 0.022, q: 1.5, sweep: 0.48, at: 0.008 },
