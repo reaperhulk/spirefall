@@ -13,10 +13,10 @@ it('fifteen minutes of biome, phase, mute and stall transitions keep scheduled w
   const sources: {end:number}[] = []
   const param = () => ({value:0, setValueAtTime:check, linearRampToValueAtTime:check, exponentialRampToValueAtTime:check, setTargetAtTime:check})
   function check(...args:number[]) { for (const n of args) expect(Number.isFinite(n)).toBe(true) }
-  const node = () => ({gain:param(),frequency:param(),detune:param(),Q:param(),delayTime:param(),connect:() => {},disconnect:() => {}})
+  const node = () => ({pan:param(),gain:param(),frequency:param(),detune:param(),Q:param(),delayTime:param(),connect:() => {},disconnect:() => {}})
   const ctx = {
     get currentTime() { return clock }, state:'running', destination:node(),
-    createGain:node, createBiquadFilter:node, createDelay:node, createPeriodicWave:() => ({}),
+    createStereoPanner:node, createGain:node, createBiquadFilter:node, createDelay:node, createPeriodicWave:() => ({}),
     createOscillator:() => {
       const source = {end:Infinity}; sources.push(source)
       return {...node(), setPeriodicWave:() => {}, start:(at=clock) => { expect(at).toBeGreaterThanOrEqual(clock - 0.35); starts++ }, stop:(at=clock) => { expect(Number.isFinite(at)).toBe(true); source.end=at }}

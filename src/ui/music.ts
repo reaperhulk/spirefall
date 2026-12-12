@@ -1,5 +1,5 @@
 import { measure } from './performance'
-import { PHRASES, phraseDuration, phraseFrequency, phraseGain, scoreVoice, type ScorePhase } from './score'
+import { PHRASES, SCORE_BEAT, phraseDelay, phraseDuration, phraseFrequency, phraseGain, scoreVoice, type ScorePhase } from './score'
 import { BIOME_IDS, type BiomeId } from '../data/biomes'
 import type { GameEvent, RunState } from '../engine/types'
 import type { Sfx } from './audio'
@@ -83,7 +83,7 @@ function hashSeed(seed: string): number {
   return h >>> 0
 }
 
-const BEAT = 60 / 88 / 2 // 88 BPM, eighth-note grid
+const BEAT = SCORE_BEAT // 88 BPM, eighth-note grid
 const STEPS_PER_BAR = 8
 
 // One-bar rhythm masks for the melody. Which mask a bar uses rotates with
@@ -267,7 +267,10 @@ export class Music {
     delay.connect(damp)
     damp.connect(feedback)
     feedback.connect(delay)
-    damp.connect(this.bus)
+    const reflection = ctx.createStereoPanner()
+    reflection.pan.value = 0.32
+    damp.connect(reflection)
+    reflection.connect(this.bus)
     this.nextNoteAt = ctx.currentTime + 0.1
     return ctx
   }
@@ -322,7 +325,7 @@ export class Music {
     const phase = bossAlive ? 'boss' : state.phase === 'wave' ? 'pressure' : 'preparation'
     if (phase !== this.phrasePhase) { this.phrasePhase = phase; this.phraseFrom = this.totalStep }
     const seedHash = hashSeed(state.seed)
-    const root = BIOME_ROOT[biome] + (seedHash % 12)
+    const root = BIOME_ROOT[biome] + (seedHash % 12) - 5
     const scale = BIOME_SCALE[biome]
     const progs = BIOME_PROGRESSIONS[biome]
 
@@ -565,8 +568,8 @@ export class Music {
     const degree = PHRASES[phase][offset] ?? -1
     if (degree < 0 || !this.bus) return
     const duration = phraseDuration(phase, offset)
-    scoreVoice(ctx, this.bus, this.echoSend, this.biome, at, phraseFrequency(root, scale, degree), duration, phraseGain(phase, offset))
-    this.trackVoices(ctx, at + duration + 0.03, 2)
+    scoreVoice(ctx, this.bus, this.echoSend, this.biome, at + phraseDelay(offset), phraseFrequency(root, scale, degree), duration, phraseGain(phase, offset))
+    this.trackVoices(ctx, at + phraseDelay(offset) + duration + 0.03, 2)
   }
 
   private trackVoices(ctx:AudioContext, until:number, count=1): void {
@@ -592,10 +595,14 @@ export class Music {
       const detunes = [-4, 3, -2]
       midis.forEach((m, i) => {
         const osc = ctx.createOscillator()
-        osc.type = 'sawtooth'
+        osc.type = i === 1 ? 'sawtooth' : 'triangle'
         osc.frequency.value = midiHz(m)
         osc.detune.value = detunes[i % detunes.length]!
-        osc.connect(this.padFilter!)
+        const pan = ctx.createStereoPanner()
+        pan.pan.value = (i - 1) * 0.38
+        osc.connect(pan)
+        pan.connect(this.padFilter!)
+        osc.onended = () => { osc.disconnect(); pan.disconnect() }
         osc.start()
         this.padOsc.push(osc)
       })
