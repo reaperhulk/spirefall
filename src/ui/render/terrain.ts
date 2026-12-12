@@ -12,7 +12,7 @@
 import { MAP_HEIGHT, MAP_WIDTH } from '../../data/maps'
 import type { MapDef } from '../../data/maps'
 import type { Vec } from '../../engine/types'
-import { circle, ellipse, px } from './primitives'
+import { circle, ellipse, glow, px } from './primitives'
 import { CELL_PX } from './theme'
 import type { MapTheme, PropKind } from './theme'
 const DECALS = { key: -1, canvas: null as HTMLCanvasElement | null, lastFade: 0 }
@@ -88,18 +88,30 @@ function drawProp(g: CanvasRenderingContext2D, kind: PropKind, x: number, y: num
   g.lineWidth = 1
   switch (kind) {
     case 'tuft': {
+      ellipse(g, x, y + 3, 5, 1.6)
+      g.fillStyle = '#091e2070'
+      g.fill()
       g.beginPath()
       for (let i = -1; i <= 1; i++) {
         g.moveTo(x + i * 2, y + 3)
         g.quadraticCurveTo(x + i * 2 + i, y - 1, x + i * 3 + n * 2, y - 4 - n * 3)
       }
       g.stroke()
+      if (n > 0.68) {
+        g.fillStyle = '#ffdc80'
+        circle(g, x + 4, y - 6, 1.4)
+        g.fill()
+        circle(g, x - 2, y - 3, 1)
+        g.fill()
+      }
       break
     }
     case 'puddle': {
       g.globalAlpha = 0.55
       ellipse(g, x, y, 5 + n * 4, 2.5 + n * 2)
       g.fill()
+      g.fillStyle = '#93cde9'
+      g.fillRect(x - 3, y, 4 + 3 * n, 0.8)
       g.globalAlpha = 0.35
       g.strokeStyle = '#8fd0ff'
       g.beginPath()
@@ -121,6 +133,10 @@ function drawProp(g: CanvasRenderingContext2D, kind: PropKind, x: number, y: num
       for (let i = 0; i < 3; i++) {
         const px2 = x + (hash01(i, Math.round(x), 7) - 0.5) * 10
         const py2 = y + (hash01(i, Math.round(y), 11) - 0.5) * 8
+        g.fillStyle = '#130f19'
+        circle(g, px2 + 1, py2 + 1, 2)
+        g.fill()
+        g.fillStyle = theme.propColor
         circle(g, px2, py2, 1 + hash01(i, Math.round(x + y), 13) * 1.4)
         g.fill()
       }
@@ -140,6 +156,7 @@ function drawProp(g: CanvasRenderingContext2D, kind: PropKind, x: number, y: num
       break
     }
     case 'ember': {
+      glow(g, x, y, 12, '#ff6a32', 0.28)
       g.beginPath()
       g.moveTo(x - 4, y + 1)
       g.lineTo(x + 1, y - 1)
@@ -178,6 +195,13 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
     }
   }
 
+  // Bake soft pools of skylight across several cells at a time.
+  for (let i = 0; i < 14; i++) {
+    const x = hash01(i, map.id, 51) * w
+    const y = hash01(i, map.id, 52) * h
+    glow(g, x, y, 65 + 105 * hash01(i, map.id, 53), theme.mote, 0.085)
+  }
+
   // Speckle noise: hashed light/dark grain breaks up the flat fills.
   for (let y = 0; y < h; y += 5) {
     for (let x = 0; x < w; x += 5) {
@@ -185,11 +209,11 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       if (n > 0.86) {
         g.globalAlpha = 0.028 + (n - 0.86) * 0.2
         g.fillStyle = '#ffffff'
-        g.fillRect(x + n * 3, y + n * 2, 2.5, 2.5)
+        g.fillRect(x + n * 3, y + n * 2, 2.8, 1.2)
       } else if (n < 0.14) {
         g.globalAlpha = 0.05 + n * 0.2
         g.fillStyle = '#000000'
-        g.fillRect(x + n * 4, y + n * 5, 3.5, 3.5)
+        g.fillRect(x + n * 4, y + n * 5, 2.1, 1.6)
       }
     }
   }
@@ -208,6 +232,11 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
     g.lineTo(w, y * CELL_PX + 0.5)
   }
   g.stroke()
+
+  g.fillStyle = '#e5faff26'
+  for (let y = CELL_PX; y < h; y += CELL_PX) {
+    for (let x = CELL_PX; x < w; x += CELL_PX) g.fillRect(x - 0.5, y - 0.5, 2, 2)
+  }
 
   // Scattered props on open ground (never on rocks or the gates).
   for (let cy = 0; cy < map.height; cy++) {
@@ -232,7 +261,11 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       if (!map.marsh[cy * map.width + cx]) continue
       const x = cx * CELL_PX
       const y = cy * CELL_PX
-      g.fillStyle = 'rgba(16, 44, 62, 0.95)'
+      const water = g.createLinearGradient(x, y, x, y + CELL_PX)
+      water.addColorStop(0, '#102c3e')
+      water.addColorStop(0.5, '#13475a')
+      water.addColorStop(1, '#102c3e')
+      g.fillStyle = water
       g.fillRect(x, y, CELL_PX, CELL_PX)
       const cell = cy * map.width + cx
       // Draw a narrow ice shelf only where the pool meets land.
@@ -245,8 +278,11 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       const n = hash01(cx, cy, 31)
       g.globalAlpha = 0.3
       g.fillStyle = '#8fd0ff'
-      ellipse(g, x + CELL_PX * (0.3 + n * 0.4), y + CELL_PX * (0.35 + n * 0.3), CELL_PX * 0.28, CELL_PX * 0.1)
-      g.fill()
+      ellipse(g, x + CELL_PX * (0.3 + n * 0.4), y + CELL_PX * (0.35 + n * 0.3), CELL_PX * 0.28, CELL_PX * 0.08)
+      g.strokeStyle = '#8fd0ff'
+      g.stroke()
+      g.fillRect(x + 6 + n * 9, y + 22, 8, 1)
+      g.fillRect(x + 16 + n * 7, y + 25, 4, 1)
       g.globalAlpha = 1
     }
   }
@@ -270,6 +306,11 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       if (!below) {
         g.fillStyle = 'rgba(0, 0, 0, 0.45)'
         g.fillRect(x, y + CELL_PX - 6, CELL_PX, 6)
+        g.fillStyle = '#100c1666'
+        for (let i = 0; i < 3; i++) {
+          const offset = 10 * i + 6 * hash01(cx, cy, i)
+          g.fillRect(x + offset, y + CELL_PX - 5, 2, 5)
+        }
         // Thin strata follow the exposed face across neighbouring cells.
         g.fillStyle = theme.rockEdge
         g.globalAlpha = 0.38
@@ -290,6 +331,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
     const cy = Math.floor(idx / map.width)
     const x = cx * CELL_PX + CELL_PX / 2
     const y = cy * CELL_PX + CELL_PX / 2
+    glow(g, x, y, 28, '#ff5317', 0.42)
     g.strokeStyle = 'rgba(0, 0, 0, 0.6)'
     g.lineWidth = 5
     g.beginPath()
@@ -306,13 +348,21 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
     g.lineTo(x + 4, y - 3)
     g.lineTo(x + 10, y + 6)
     g.stroke()
+    g.strokeStyle = '#ffcf68'
+    g.lineWidth = 1
+    g.beginPath()
+    g.moveTo(x - 2, y + 2)
+    g.lineTo(x + 4, y - 3)
+    g.lineTo(x + 2, y - 8)
+    g.lineTo(x + 7, y - 12)
+    g.stroke()
   }
 
   // Rocks: drop shadow, faceted body, lit face — baked, with per-cell jitter.
   for (let cy = 0; cy < map.height; cy++) {
     for (let cx = 0; cx < map.width; cx++) {
       if (!map.rocks[cy * map.width + cx]) continue
-      const jitter = (cx * 7 + cy * 13) % 4
+      const jitter = Math.floor(hash01(cx, cy, 48) * 8)
       const x = cx * CELL_PX + 2
       const y = cy * CELL_PX + 2
       const s = CELL_PX - 4
@@ -322,7 +372,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       g.fillStyle = theme.rock
       g.beginPath()
       g.moveTo(x + 4 + jitter, y)
-      g.lineTo(x + s - 2, y + 2)
+      g.lineTo(x + s - 2, y + 2 + jitter / 2)
       g.lineTo(x + s, y + s - 4 + (jitter % 2))
       g.lineTo(x + s - 6, y + s)
       g.lineTo(x + 2, y + s - 2)
@@ -332,12 +382,33 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       g.fillStyle = theme.rockEdge
       g.beginPath()
       g.moveTo(x + 4 + jitter, y)
-      g.lineTo(x + s - 2, y + 2)
-      g.lineTo(x + s * 0.55, y + s * 0.45)
+      g.lineTo(x + s - 2, y + 2 + jitter / 2)
+      g.lineTo(x + 12 + jitter, y + 11 + jitter)
       g.lineTo(x + 3, y + 8)
       g.closePath()
       g.globalAlpha = 0.5
       g.fill()
+      g.globalAlpha = 1
+      g.fillStyle = '#08121a69'
+      g.beginPath()
+      g.moveTo(x + s - 2, y + 2 + jitter / 2)
+      g.lineTo(x + 12 + jitter, y + 11 + jitter)
+      g.lineTo(x + s - 6, y + s)
+      g.lineTo(x + s, y + s - 4 + (jitter % 2))
+      g.fill()
+      g.strokeStyle = '#ecffdc4a'
+      g.lineWidth = 1.2
+      g.beginPath()
+      g.moveTo(x + 3, y + 8)
+      g.lineTo(x + 4 + jitter, y + 1)
+      g.lineTo(x + 18, y + 2)
+      g.stroke()
+      if (theme.props === 'tuft' && jitter >= 3) {
+        g.fillStyle = '#52734b'
+        ellipse(g, x + 7, y + s - 3, 7, 2.5)
+        g.fill()
+        drawProp(g, theme.props, x + 5, y + s - 6, jitter / 8, theme)
+      }
       g.globalAlpha = 1
     }
   }
@@ -360,6 +431,13 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       // Split ice obelisk, with pale facets and dark seams.
       for (const [cx,top] of [[14,2],[32,6],[51,0]]) {
         g.fillStyle = '#729aae';g.beginPath();g.moveTo(cx!-8,30);g.lineTo(cx!-5,top!+6);g.lineTo(cx!,top!);g.lineTo(cx!+7,top!+11);g.lineTo(cx!+9,30);g.closePath();g.fill()
+        g.fillStyle = '#18456580'
+        g.beginPath()
+        g.moveTo(cx!, top!)
+        g.lineTo(cx! + 7, top! + 11)
+        g.lineTo(cx! + 9, 30)
+        g.lineTo(cx! - 1, 30)
+        g.fill()
         g.strokeStyle = '#bcdee8';g.lineWidth = 2;g.beginPath();g.moveTo(cx!,top!+2);g.lineTo(cx!-1,27);g.stroke()
       }
     } else if (map.biome === 'emberwaste') {
@@ -368,18 +446,28 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       for (let n=0;n<4;n++) g.fillRect(6+n*15,3,9,10)
       g.fillStyle = '#281d24';g.fillRect(23,14,22,16)
       g.fillStyle = '#e38a54';g.fillRect(27,22,14,5)
+      glow(g, 34, 24, 17, '#ff6926', 0.58)
+      g.fillStyle = '#39202a'
+      for (let i = 0; i < 3; i++) g.fillRect(29 + i * 4, 19, 1.5, 10)
       g.strokeStyle = '#a2664e';g.beginPath();g.moveTo(14,11);g.lineTo(20,19);g.lineTo(15,29);g.stroke()
     } else if (map.biome === 'highlands') {
       // Wind-cut cairn and torn pennant, low enough to respect cell bounds.
       g.fillStyle = '#98765d';g.fillRect(8,24,52,7);g.fillRect(16,16,38,7);g.fillRect(23,8,23,7)
       g.strokeStyle = '#cfb293';g.lineWidth = 2;g.beginPath();g.moveTo(11,25);g.lineTo(56,25);g.moveTo(20,17);g.lineTo(49,17);g.moveTo(39,0);g.lineTo(39,12);g.stroke()
-      g.fillStyle = '#bcb392';g.beginPath();g.moveTo(40,1);g.lineTo(62,4);g.lineTo(53,8);g.lineTo(40,6);g.closePath();g.fill()
+      g.fillStyle = '#e77f58';g.beginPath();g.moveTo(40,1);g.lineTo(62,4);g.lineTo(53,5);g.lineTo(59,9);g.lineTo(40,6);g.closePath();g.fill()
     } else {
       // Mossed gate remains: an arch over a sealed, unwalkable foundation.
       g.fillStyle = '#6a7e79';g.fillRect(7,8,13,22);g.fillRect(48,8,13,22);g.fillRect(15,3,38,9)
       g.fillStyle = '#384c4b';g.fillRect(22,13,24,17)
       g.strokeStyle = '#adba9c';g.lineWidth = 2;g.beginPath();g.moveTo(10,9);g.lineTo(10,26);g.moveTo(17,5);g.lineTo(49,5);g.stroke()
-      g.fillStyle = '#6c935d';g.fillRect(5,24,20,5);g.fillRect(45,27,18,4);g.fillRect(29,5,10,3)
+      g.fillStyle = '#d5b56e'
+      g.beginPath()
+      g.moveTo(29, 4)
+      g.lineTo(38, 4)
+      g.lineTo(36, 14)
+      g.lineTo(31, 14)
+      g.fill()
+      g.fillStyle = '#6c935d';g.fillRect(5,24,20,5);g.fillRect(45,27,18,4);g.fillRect(22,5,6,3)
     }
     g.restore()
   }

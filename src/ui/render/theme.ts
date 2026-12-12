@@ -144,17 +144,17 @@ export const DEFAULT_THEME: MapTheme = {
 
 export const MAP_THEMES: Record<string, MapTheme> = {
   // Verdant lowlands: mossy greens, drifting fireflies.
-  Greenfield: { bg: '#15261f', checker: '#192c24', path: '#344d3e', gridLine: '#14231c', rock: '#2b3d33', rockEdge: '#3c5245', mote: '#b8e08a', props: 'tuft', propColor: '#2e4a34' },
+  Greenfield: { bg: '#183932', checker: '#1d4036', path: '#647259', gridLine: '#152f2a', rock: '#354c48', rockEdge: '#708e77', mote: '#b8e08a', props: 'tuft', propColor: '#629362' },
   // Flooded cuts: cold blue slate, hanging spray.
-  'The Channels': { bg: '#172832', checker: '#1c2d38', path: '#354d60', gridLine: '#132133', rock: '#28374d', rockEdge: '#365071', mote: '#8fd0ff', props: 'puddle', propColor: '#1a2c44' },
+  'The Channels': { bg: '#183049', checker: '#1d3851', path: '#48798a', gridLine: '#132133', rock: '#364e69', rockEdge: '#7cacc2', mote: '#8fd0ff', props: 'puddle', propColor: '#1a2c44' },
   // Fortress stone: neutral grey masonry, settling dust.
   'The Bulwark': { bg: '#0f0f12', checker: '#131318', path: '#17171e', gridLine: '#1d1d26', rock: '#34343f', rockEdge: '#4a4a59', mote: '#9a9aa8', props: 'crack', propColor: '#232329' },
   // Sun-scoured desert: warm sand on the wind.
-  'The Serpent': { bg: '#14100a', checker: '#1a150d', path: '#504736', gridLine: '#2a2115', rock: '#453824', rockEdge: '#5e4d31', mote: '#e0c080', props: 'pebbles', propColor: '#3a2e1c' },
+  'The Serpent': { bg: '#302625', checker: '#392e29', path: '#81674c', gridLine: '#2a2115', rock: '#604938', rockEdge: '#b29267', mote: '#e0c080', props: 'pebbles', propColor: '#71573d' },
   // Ashen wastes: scorched violet dusk, rising embers.
   Crossroads: { bg: '#100b14', checker: '#150e1b', path: '#1b1223', gridLine: '#23172e', rock: '#3a2c4a', rockEdge: '#503e66', mote: '#c586e0', props: 'bones', propColor: '#4a3c5c' },
   // Forge iron: rust and heat, sparks off the anvil.
-  'The Gauntlet': { bg: '#140c08', checker: '#1a100b', path: '#594133', gridLine: '#2b1a12', rock: '#4a2f22', rockEdge: '#6b4230', mote: '#ff9d5c', props: 'ember', propColor: '#5c2f16' },
+  'The Gauntlet': { bg: '#291922', checker: '#321e25', path: '#855143', gridLine: '#2b1a12', rock: '#51343a', rockEdge: '#b26b50', mote: '#ff9d5c', props: 'ember', propColor: '#5c2f16' },
 }
 
 
