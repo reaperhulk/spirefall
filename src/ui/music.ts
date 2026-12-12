@@ -56,19 +56,19 @@ const BIOME_ROOT: Record<BiomeId, number> = {
 const BIOME_PROGRESSIONS: Record<BiomeId, number[][]> = {
   verdant: [
     [0, 3, 4, 1, 2, 4, 3, 0], // I–V–vi–ii, then out through iii to a V–I close
-    [0, 2, 3, 4, 1, 3, 4, 0], // the answer phrase: climbing, then home the long way
+    [4, 2, 1, 0, 4, 1, 3, 0], // vi–iii–ii–I, then vi–ii–V–I
   ],
   frostfen: [
     [0, 2, 4, 3, 1, 4, 2, 0], // minor drift, drifting further before it settles
-    [0, 3, 1, 4, 2, 4, 3, 0], // colder counter-phrase, same unresolved lean
+    [4, 3, 2, 1, 0, 2, 3, 0], // colder counter-phrase, same unresolved lean
   ],
   emberwaste: [
     [0, 1, 0, 3, 4, 1, 3, 0], // phrygian b2 menace, an excursion, back to the dark
-    [0, 1, 4, 1, 0, 3, 1, 0], // the b2 pressed harder — the heat never leaves
+    [0, 1, 0, 1, 4, 3, 1, 0], // the b2 pressed harder — the heat never leaves
   ],
   highlands: [
     [0, 5, 3, 4, 1, 5, 4, 0], // I–vi–IV–V answered by ii–vi–V–I
-    [0, 2, 5, 3, 6, 4, 5, 0], // wind shifting through the wider mode
+    [6, 3, 0, 0, 5, 6, 3, 0], // wind shifting through the wider mode
   ],
 }
 
@@ -307,7 +307,7 @@ export class Music {
     this.intensity += (target - this.intensity) * 0.12
     this.killHeat *= 0.95 // momentum lingers a few seconds past the streak
     // The pad's resting level; the per-bar swell breathes around it.
-    this.padLevel = 0.2 + this.intensity * 0.15
+    this.padLevel = 0.18 + this.intensity * 0.065
 
     // A fresh run announces its Crucible rank: one dark pulse per rank
     // (capped) before the score settles in — the hardening is audible.
@@ -354,7 +354,7 @@ export class Music {
     // A chord tone, stacked in scale space: k=0 root, k=1 "third", k=2 "fifth".
     // (Defined before the defeat branch — the toll needs the root too.)
     const toneOf = (deg: number, k: number): number => {
-      const off = deg + 2 * k
+      const off = deg + (len === 5 && deg === 0 && k === 2 ? 3 : 2 * k)
       return root + scale[off % len]! + 12 * Math.floor(off / len)
     }
 
@@ -464,16 +464,18 @@ export class Music {
     // Bass: the chord root anchors every downbeat (triangle, not sine — the
     // upper harmonics keep it audible on phone speakers), the chord's fifth
     // answers mid-bar once the fight warms, and at full boil it pulses.
+    const bass = tone(chordDegree, 0)
+    const low = bass > 49 ? bass - 12 : bass
     if (dropped) {
       // Dropout bar: heartbeat only. The kick block below still runs.
     } else if (step === 0) {
-      this.blip(ctx, at, midiHz(tone(chordDegree, 0)), 0.6, 'triangle', 0.35 + this.intensity * 0.3)
+      this.blip(ctx, at, midiHz(low), 0.76, 'triangle', 0.35 + this.intensity * 0.3)
     } else if (step === 4 && (lift || this.intensity > 0.3)) {
-      this.blip(ctx, at, midiHz(tone(chordDegree, 1)), 0.45, 'triangle', 0.4)
-    } else if (step % 2 === 0 && (this.intensity > 0.65 || this.killHeat > 7)) {
-      // A hot streak drives the bass into eighth-note pulses even before
+      this.blip(ctx, at, midiHz(bossAlive ? low : low + 7), 0.48, 'triangle', 0.32)
+    } else if ((step === 3 || step === 6) && (this.intensity > 0.65 || this.killHeat > 7)) {
+      // A hot streak drives the bass into syncopated pulses even before
       // raw intensity gets there — the groove audibly rides the kills.
-      this.blip(ctx, at, midiHz(tone(chordDegree, 0)), 0.2, 'triangle', 0.3)
+      this.blip(ctx, at, midiHz(low), 0.2, 'triangle', 0.3)
     }
 
     // Kick: boss heartbeat on the half-bar; desperate waves earn a downbeat.
@@ -530,6 +532,10 @@ export class Music {
 
     const phase = this.ascensionFrom >= 0 ? 'ascension' : this.phrasePhase
     const phraseStep = this.ascensionFrom >= 0 ? this.totalStep - this.ascensionFrom : (this.totalStep - this.phraseFrom) % (PHRASES[phase].length + (bossAlive ? 16 : 32))
+    // A quiet broken chord occupies gaps in the melody.
+    if (!settings.quietAudio && phase === 'pressure' && PHRASES.pressure[phraseStep] === -1 && (step === 3 || step === 7)) {
+      this.blip(ctx, at + 0.018, midiHz(tone(chordDegree, step === 3 ? 1 : 2)), 0.52, 'sine', 0.21, true)
+    }
     if (phraseStep < PHRASES[phase].length) {
       this.authoredNote(ctx, at, root, scale, phase, phraseStep)
       return // composed rests own the lead too
@@ -560,7 +566,8 @@ export class Music {
       this.melodyPos = Math.max(len, Math.min(3 * len - 1, this.melodyPos))
       const note = root + scale[this.melodyPos % len]! + 12 * Math.floor(this.melodyPos / len)
       const humanize = (Math.random() - 0.5) * 0.01
-      this.blip(ctx, at + humanize, midiHz(note), 0.3, 'triangle', 0.4 + Math.random() * 0.15, true)
+      scoreVoice(ctx, this.bus, this.echoSend, this.biome, at + humanize, midiHz(note), 0.45, 0.24 + Math.random() * 0.06)
+      this.trackVoices(ctx, at + 0.49, 2)
     }
   }
 
@@ -628,7 +635,8 @@ export class Music {
     osc.frequency.value = freq
     const g = ctx.createGain()
     g.gain.setValueAtTime(0.0001, at)
-    g.gain.linearRampToValueAtTime(vol, at + 0.02)
+    g.gain.linearRampToValueAtTime(vol, at + 0.012)
+    g.gain.exponentialRampToValueAtTime(vol * 0.35, at + dur * 0.38)
     g.gain.exponentialRampToValueAtTime(0.0001, at + dur)
     osc.connect(g)
     g.connect(this.bus)
@@ -644,17 +652,18 @@ export class Music {
     const osc = ctx.createOscillator()
     osc.type = 'sine'
     osc.frequency.setValueAtTime(pitch, at)
-    osc.frequency.exponentialRampToValueAtTime(40, at + 0.12)
+    osc.frequency.exponentialRampToValueAtTime(48, at + 0.095)
     const g = ctx.createGain()
     g.gain.setValueAtTime(0.0001, at)
     g.gain.linearRampToValueAtTime(gain, at + 0.005)
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16)
+    g.gain.exponentialRampToValueAtTime(gain * 0.36, at + 0.075)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.24)
     osc.connect(g)
     g.connect(this.bus)
     osc.start(at)
-    osc.stop(at + 0.2)
+    osc.stop(at + 0.26)
     osc.onended = () => { osc.disconnect(); g.disconnect() }
-    this.trackVoices(ctx, at + 0.2)
+    this.trackVoices(ctx, at + 0.26)
   }
 
   private hat(ctx: AudioContext, at: number): void {
@@ -665,17 +674,19 @@ export class Music {
     src.loop = true
     const bp = ctx.createBiquadFilter()
     bp.type = 'highpass'
-    bp.frequency.value = 7000
+    const open = this.totalStep % STEPS_PER_BAR === 7
+    const length = open ? 0.145 : 0.06
+    bp.frequency.value = open ? 5300 : 6800
     const g = ctx.createGain()
     g.gain.setValueAtTime(0.0001, at)
-    g.gain.linearRampToValueAtTime(0.12, at + 0.003)
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05)
+    g.gain.linearRampToValueAtTime(open ? 0.08 : 0.055, at + 0.004)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + length)
     src.connect(bp)
     bp.connect(g)
     g.connect(this.bus)
-    src.start(at)
-    src.stop(at + 0.08)
+    src.start(at, Math.random() * noise.duration)
+    src.stop(at + length + 0.02)
     src.onended = () => { src.disconnect(); bp.disconnect(); g.disconnect() }
-    this.trackVoices(ctx, at + 0.08)
+    this.trackVoices(ctx, at + length + 0.02)
   }
 }
