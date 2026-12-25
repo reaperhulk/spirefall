@@ -27,3 +27,19 @@ for (const width of [320, 390]) {
     })
   })
 }
+
+test('a relic offer with a doctrine to focus on keeps its buttons on a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await boot(page, 'e2e-relic-phone')
+  await page.addInitScript(() => {
+    const save = JSON.parse(localStorage.getItem('spirefall-save')!)
+    Object.assign(save.run, { wave: 5, wavesCleared: 5, waveBudget: 60, gold: 4000, doctrine: 'war_economy', relicOffer: ['longsight', 'keen_sights', 'heavy_powder'] })
+    delete save.recording
+    localStorage.setItem('spirefall-save', JSON.stringify(save))
+  })
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  await page.reload()
+  await expect(page.getByTestId('relic-focus')).toBeVisible()
+  const over = await page.getByRole('dialog', { name: 'Relic offer' }).evaluate((el) => el.scrollWidth - el.clientWidth)
+  expect(over).toBeLessThanOrEqual(0)
+})

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ABILITIES, RELICS, TOWERS } from '../data/content'
 import { getRunMap } from '../engine/mapgen'
 import { createMeta, createRun } from '../engine/meta'
-import { STANDS, STAND_IDS, STAR_CLEAN, STAR_HELD, STAR_SPARE, STAR_SPARKS, STARS, standSeed, starCount, type StandPay } from '../engine/stands'
+import { STANDS, STAND_IDS, STAR_CLEAN, STAR_HELD, STAR_SPARE, STAR_SPARKS, STARS, standOpen, standSeed, starCount, starsHeld, type StandPay } from '../engine/stands'
 import type { MetaState, StandId } from '../engine/types'
 import { runPortrait } from './render'
 import { TowerPortrait } from './TowerPortrait'
@@ -36,9 +36,9 @@ export function StandGoals({ id, stars, fresh = 0 }: { id: StandId; stars: numbe
 
 /** The first stand not yet held, or the first with a star to find. */
 const nextUp = (meta: MetaState): StandId =>
-  STAND_IDS.find((id) => !meta.stands?.[id]) ?? STAND_IDS.find((id) => starCount(meta.stands?.[id] ?? 0) < 3) ?? STAND_IDS[0]!
+  STAND_IDS.find((id) => !meta.stands?.[id] && standOpen(meta, id)) ?? STAND_IDS.find((id) => starCount(meta.stands?.[id] ?? 0) < 3 && standOpen(meta, id)) ?? STAND_IDS[0]!
 
-// Eight battles set by hand, with a picture of the ground each is fought on.
+// Battles set by hand, with a picture of the ground each is fought on.
 export function StandsPanel({ meta, waits, start, onStart, onClose }: {
   meta: MetaState
   waits: boolean // a run will be set aside
@@ -48,12 +48,14 @@ export function StandsPanel({ meta, waits, start, onStart, onClose }: {
 }) {
   const [id, setId] = useState<StandId>(() => start ?? nextUp(meta))
   const def = STANDS[id]
+  const open = standOpen(meta, id)
   const run = useMemo(() => createRun(createMeta(), standSeed(id)), [id])
+  const ground = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     canvas.current?.getContext('2d')!.drawImage(runPortrait(run, 768, 448, 1), 0, 0)
   }, [run])
-  const total = STAND_IDS.reduce((sum, each) => sum + starCount(meta.stands?.[each] ?? 0), 0)
+  const total = starsHeld(meta)
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <section className="modal daily stands" role="dialog" aria-modal="true" aria-label="Last stands" data-testid="stands-panel" onClick={(e) => e.stopPropagation()}>
@@ -61,12 +63,12 @@ export function StandsPanel({ meta, waits, start, onStart, onClose }: {
         <p className="daily-date">Short battles with fixed gold, towers and enemies. {total} of {STAND_IDS.length * 3} stars found.</p>
         <div className="stand-list" role="group" aria-label="Stands">
           {STAND_IDS.map((each) => (
-            <button key={each} className="stand-pick" aria-pressed={each === id} data-testid={`stand-${each}`} onClick={() => setId(each)}>
-              {STANDS[each].name}<StandStars stars={meta.stands?.[each] ?? 0} />
+            <button key={each} className={`stand-pick${standOpen(meta, each) ? '' : ' shut'}`} aria-pressed={each === id} data-testid={`stand-${each}`} onClick={() => { setId(each); ground.current?.scrollIntoView({ block: 'nearest' }) }}>
+              {STANDS[each].name}{standOpen(meta, each) ? <StandStars stars={meta.stands?.[each] ?? 0} /> : <small>{STANDS[each].needs} stars to open</small>}
             </button>
           ))}
         </div>
-        <figure>
+        <figure ref={ground}>
           <canvas ref={canvas} width={768} height={448} role="img" aria-label={`The ground of ${def.name}`} />
           <figcaption><b>{def.name}</b><span>{getRunMap(run).situation}</span></figcaption>
         </figure>
@@ -78,7 +80,7 @@ export function StandsPanel({ meta, waits, start, onStart, onClose }: {
         </p>
         <StandGoals id={id} stars={meta.stands?.[id] ?? 0} />
         <div className="daily-actions">
-          <button className="primary-btn" data-testid="stand-begin" onClick={() => onStart(id)}>Take the stand</button>
+          <button className="primary-btn" data-testid="stand-begin" disabled={!open} onClick={() => onStart(id)}>{open ? 'Take the stand' : `Opens at ${def.needs} stars`}</button>
           <button className="ghost-btn" onClick={onClose}>Close</button>
         </div>
         {waits && <p className="daily-ends">Your run will wait exactly as it is until you come back.</p>}
@@ -89,7 +91,8 @@ export function StandsPanel({ meta, waits, start, onStart, onClose }: {
 
 export interface StandOutcome extends StandPay { id: StandId; waves: number }
 
-export function StandResult({ result, waits, onAgain, onMore, onLeave }: {
+export function StandResult({ meta, result, waits, onAgain, onMore, onLeave }: {
+  meta: MetaState
   result: StandOutcome
   waits: boolean
   onAgain: () => void
@@ -98,7 +101,8 @@ export function StandResult({ result, waits, onAgain, onMore, onLeave }: {
 }) {
   const def = STANDS[result.id]
   const held = result.stars > 0
-  const next = STAND_IDS[STAND_IDS.indexOf(result.id) + 1]
+  const after = STAND_IDS[STAND_IDS.indexOf(result.id) + 1]
+  const next = after && standOpen(meta, after) ? after : undefined
   return (
     <div className="modal-backdrop" data-testid="stand-result">
       <section className={`modal daily stands${held ? ' victory' : ''}`} role="dialog" aria-modal="true" aria-label={held ? 'Stand held' : 'Stand lost'}>

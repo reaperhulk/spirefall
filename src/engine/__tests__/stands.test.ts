@@ -5,7 +5,7 @@ import { canPlaceTower } from '../grid'
 import { assertInvariants } from '../invariants'
 import { getRunMap } from '../mapgen'
 import { createMeta, createRun } from '../meta'
-import { settleStand, STANDS, STAND_IDS, standSeed, standWave, starCount, starsFor } from '../stands'
+import { settleStand, STANDS, STAND_IDS, standOpen, standSeed, standWave, starCount, starsFor } from '../stands'
 import { previewNextWave, step } from '../step'
 import type { MetaState, RunState, StandId } from '../types'
 
@@ -28,6 +28,7 @@ describe('last stands', () => {
     const free = Array.from({ length: map.width * map.height }, (_, i) => canPlaceTower(s, map, { cx: i % map.width, cy: Math.floor(i / map.width) }).ok).filter(Boolean)
     expect(free.length).toBeGreaterThan(60)
     expect(previewNextWave(s)!.total).toBe(standWave(def, 1).length)
+    expect(s.towers.map((t) => [t.type, t.cell.cx, t.cell.cy, t.tier])).toEqual(def.garrison ?? [])
     const after = fight(s)
     expect(after.phase === 'defeat' || after.wave === 1).toBe(true)
     expect(validRun(JSON.parse(JSON.stringify(after)))).toBe(true)
@@ -70,6 +71,13 @@ describe('last stands', () => {
     expect(second.meta).toMatchObject({ runs: 0, victories: 0, bestWave: 0, history: [] })
     const nearly = { ...createMeta(), stands: Object.fromEntries(STAND_IDS.slice(1).map((id) => [id, 7])) }
     expect(settleStand(nearly, won('narrow_road')).earned).toEqual(['Stand Fast', 'Constellation'])
+  })
+
+  it('opens the hard ones by stars, never more than can be had without them', () => {
+    expect(standOpen(createMeta(), 'flood')).toBe(true)
+    expect(standOpen(createMeta(), 'last_light')).toBe(false)
+    expect(standOpen({ ...createMeta(), stands: { flood: 7, rookery: 7, paupers: 7 } }, 'old_garrison')).toBe(true)
+    for (const id of STAND_IDS) expect(STANDS[id].needs ?? 0).toBeLessThanOrEqual(3 * STAND_IDS.filter((other) => (STANDS[other].needs ?? 0) < (STANDS[id].needs ?? 0)).length)
   })
 
   it('names only towers, paths and seeds the game has', () => {

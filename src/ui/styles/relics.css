@@ -36,6 +36,7 @@
   .relic-cards .relic-card { animation: none; transition: none; }
 }
 .relic-cards .relic-card > span:not(.reward-fit) { font-size: 13px; line-height: 1.45; color: #b3bdd2; }
+.relic-actions { flex-wrap: wrap; }
 .relic-actions .ghost-btn { white-space: nowrap; font-size: 14px; }
 .relic-cards .relic-card.cataclysm-card { border-color: #7a3540; background: linear-gradient(#321820, #14121a 60%); }
 .relic-cards .relic-card.cataclysm-card strong { color: #ff9e64; }

@@ -19,6 +19,8 @@ export interface StandDef {
   relics?: RelicId[]
   abilities?: AbilityId[]
   most: number // towers standing at the end, for the third star
+  garrison?: [type: TowerType, cx: number, cy: number, tier: 1 | 2 | 3][] // already standing, and already used
+  needs?: number // stars before it opens
   waves: [type: EnemyType, count: number, gap: number, after?: number][][]
 }
 
@@ -78,6 +80,32 @@ export const STANDS: Record<StandId, StandDef> = {
     relics: ['ricochet_strings', 'winters_grip'], abilities: ['meteor'],
     waves: [[['runner', 12, 10], ['boss', 1, 0, 60]], [['shieldbearer', 4, 30], ['boss2', 1, 0, 60]], [['flier', 8, 20], ['boss3', 1, 0, 60]]],
   },
+  old_garrison: {
+    name: 'The Old Garrison', brief: 'Eight towers already stand, and whoever set them never saw the road. Sell, keep or mend: there is hardly any gold.',
+    hint: 'A sold tower returns part of its price. Keep the few that reach the road and move the rest.',
+    biome: 'verdant', field: 'garrison', hpPct: 95, gold: 120, spireHp: 10, towers: ['arrow', 'cannon', 'sniper'], most: 7, needs: 9,
+    garrison: [['arrow', 3, 1, 2], ['arrow', 20, 1, 2], ['cannon', 2, 12, 2], ['arrow', 14, 2, 1], ['sniper', 21, 12, 1], ['cannon', 12, 12, 1], ['arrow', 6, 12, 1], ['arrow', 17, 12, 1]],
+    waves: [[['runner', 15, 12]], [['brute', 5, 36], ['swarmling', 20, 5]], [['brute', 7, 30], ['runner', 20, 8]], [['splitter', 6, 30], ['shieldbearer', 4, 40, 60]]],
+  },
+  nothing_but_nails: {
+    name: 'Nothing but Nails', brief: 'The armory has Spikes, and nothing else at all.',
+    hint: 'Spikes lie on the road and strike everything that crosses. Put them where the crowd is slowest, and upgrade.',
+    biome: 'frostfen', field: 'nails', hpPct: 60, gold: 600, spireHp: 12, towers: ['spikes'], most: 15, needs: 9,
+    waves: [[['runner', 15, 10]], [['swarmling', 24, 6], ['brute', 1, 0, 40]], [['brute', 10, 26]], [['splitter', 8, 30], ['brute', 8, 24, 30]]],
+  },
+  witching_hour: {
+    name: 'The Witching Hour', brief: 'Wraiths step out of the world and back into it. Nothing can touch them while they are gone.',
+    hint: 'Slow them and they spend longer in reach. Overlap your towers so one is always ready when they return.',
+    biome: 'barrows', field: 'witching', hpPct: 85, gold: 680, spireHp: 10, towers: ['frost', 'tesla', 'arrow', 'beacon'], abilities: ['frost_nova'], most: 6, needs: 9,
+    waves: [[['wraith', 5, 30]], [['wraith', 9, 22], ['healer', 2, 60, 40]], [['wraith', 14, 16], ['healer', 3, 50, 30]]],
+  },
+  last_light: {
+    name: 'The Last Light', brief: 'One health. The Hollow Sovereign. Everything you have learned.',
+    hint: 'It raises its guard on a rhythm. Save the Meteor and the heavy shots for when the core lies open.',
+    biome: 'emberwaste', field: 'lastlight', hpPct: 320, gold: 2300, spireHp: 1, towers: ['arrow', 'cannon', 'frost', 'tesla', 'sniper', 'lance', 'beacon', 'spikes'], most: 10, needs: 18,
+    relics: ['longsight', 'heavy_powder', 'keen_sights'], abilities: ['meteor', 'frost_nova', 'bulwark'],
+    waves: [[['swarmling', 40, 5], ['brute', 4, 40]], [['shieldbearer', 6, 26], ['wraith', 6, 26, 40]], [['boss_final', 1, 0]]],
+  },
 }
 export const STAND_IDS = Object.keys(STANDS) as StandId[]
 
@@ -101,6 +129,11 @@ export function takeStand(s: RunState, id: StandId): RunState {
   s.abilities = Object.fromEntries((def.abilities ?? []).map((a) => [a, 0]))
   s.boonOffer = null
   s.hpScalePct = def.hpPct
+  // Old towers have seen use: they sell for a used tower's price.
+  s.towers = (def.garrison ?? []).map(([type, cx, cy, tier], i) => ({
+    id: i + 1, type, tier, spec: null, enhance: 0, cell: { cx, cy }, cooldown: 0, targeting: 'first', kills: 0, damageDealt: 0, shots: 1,
+  }))
+  s.nextEntityId = s.towers.length + 1
   return s
 }
 
@@ -117,6 +150,8 @@ export function starsFor(s: RunState): number {
   if (!def || s.phase !== 'victory') return 0
   return STAR_HELD + ((s.leaks ?? []).length === 0 ? STAR_CLEAN : 0) + (s.towers.length <= def.most ? STAR_SPARE : 0)
 }
+export const starsHeld = (meta: MetaState): number => STAND_IDS.reduce((sum, id) => sum + starCount(meta.stands?.[id] ?? 0), 0)
+export const standOpen = (meta: MetaState, id: StandId): boolean => starsHeld(meta) >= (STANDS[id].needs ?? 0)
 export const starCount = (stars: number): number => STARS.filter((bit) => (stars & bit) !== 0).length
 
 export interface StandPay { stars: number; fresh: number; sparks: number; earned: string[] }

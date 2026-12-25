@@ -1266,7 +1266,7 @@ export default function App() {
         />
       )}
       {standResult && !collapsing && !watching && (
-        <StandResult result={standResult} waits={waiting}
+        <StandResult meta={meta} result={standResult} waits={waiting}
           onAgain={() => startStand(standResult.id)} onMore={(id) => setShowStands(id)} onLeave={() => beginNextRun()} />
       )}
       {summary && !standResult && !collapsing && !watching && (

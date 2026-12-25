@@ -107,7 +107,7 @@ and the release profile for current measurements.
 > - **Calling early** (`src/engine/early.ts`, command `call_wave`): with the gate
 >   empty and nothing due at the clear, the next wave can start over the
 >   stragglers. The clear is paid at the call; `wavesCleared` waits for the road.
-> - **Last stands** (`src/engine/stands.ts`): eight authored battles on the seeds
+> - **Last stands** (`src/engine/stands.ts`): twelve authored battles on the seeds
 >   `stand-<id>`. `RunState.stand` fixes ground, purse, towers and waves; they
 >   settle through `settleStand` (stars in `MetaState.stands`) and touch no other
 >   record. A run in progress is parked in storage (`parkRun`) and resumed.

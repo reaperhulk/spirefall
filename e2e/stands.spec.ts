@@ -62,7 +62,7 @@ test('a held stand shows its stars, pays once, and leads to the next', async ({ 
   await expect(result.getByRole('img', { name: '2 of 3 stars' })).toBeVisible()
   await expect(page.getByTestId('stand-pay')).toContainText('50 Sparks')
   await page.getByTestId('stand-more').click()
-  await expect(page.getByTestId('stands-panel')).toContainText('2 of 24 stars found')
+  await expect(page.getByTestId('stands-panel')).toContainText('2 of 36 stars found')
   await expect(page.getByTestId('stand-rookery')).toHaveAttribute('aria-pressed', 'true')
 })
 

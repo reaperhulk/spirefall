@@ -254,7 +254,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'stand_fast',
     name: 'Stand Fast',
-    description: 'Hold all eight last stands.',
+    description: 'Hold every last stand.',
     sparks: 300,
     earned: (_, meta) => STAND_IDS.every((id) => ((meta.stands?.[id] ?? 0) & STAR_HELD) !== 0),
   },

@@ -184,7 +184,7 @@ export interface Enemy {
 
 export type DecreeId = 'windfall' | 'long_night' | 'giants' | 'reliquary' | 'stampede' | 'paper_walls' | 'roll_call' | 'gilded' | 'market_day' | 'on_parade' | 'bond_day'
 
-export type StandId = 'narrow_road' | 'rookery' | 'shield_line' | 'flood' | 'fever_ward' | 'paupers' | 'lone_giant' | 'three_crowns'
+export type StandId = 'narrow_road' | 'rookery' | 'shield_line' | 'flood' | 'fever_ward' | 'paupers' | 'lone_giant' | 'three_crowns' | 'old_garrison' | 'nothing_but_nails' | 'witching_hour' | 'last_light'
 
 export type WareId = 'relic' | 'blessed_oil' | 'mortar' | 'hourglass' | 'loaded_dice' | 'weighted_scales' | 'signal_horn'
 

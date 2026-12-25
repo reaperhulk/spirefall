@@ -277,7 +277,7 @@ const MECHANICS: MechanicEntry[] = [
   },
   {
     title: 'Last stands',
-    body: `Eight short battles with fixed ground, gold, towers and enemies, found in the menu. Each has three stars, for holding, for letting nothing through and for doing it with few towers. Stars can come from separate attempts and pay ✦${STAR_SPARKS} each, once. Your own run waits while you play one, as it does for the daily siege.`,
+    body: `Twelve short battles with fixed ground, gold, towers and enemies, found in the menu. Each has three stars, for holding, for letting nothing through and for doing it with few towers. The last four open as you collect stars. Stars can come from separate attempts and pay ✦${STAR_SPARKS} each, once. Your own run waits while you play one, as it does for the daily siege.`,
   },
   {
     title: 'The Crucible',

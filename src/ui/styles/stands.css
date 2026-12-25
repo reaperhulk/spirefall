@@ -26,3 +26,7 @@
 .modal.stands { padding-bottom: 0; }
 .stands .daily-actions { position: sticky; bottom: 0; margin-top: 4px; padding: 10px 0 14px; background: inherit; }
 .stands .daily-ends { margin-top: 0; padding-bottom: 14px; }
+.stand-pick.shut { color: #8a93ad; border-style: dashed; }
+.stand-pick small { font-size: 12px; color: #8a93ad; }
+/* Picking one on a small screen brings its story up with its picture. */
+.stands figure { scroll-margin-bottom: 270px; }
