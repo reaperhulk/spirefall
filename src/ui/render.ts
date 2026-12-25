@@ -324,17 +324,44 @@ function drawDaylight(ctx: CanvasRenderingContext2D, session: GameSession, w: nu
   if (shownFor !== session.renderId || Math.abs(hour - shownHour) > 2 || settings.reducedMotion) shownHour = hour
   else shownHour += (hour - shownHour) * 0.02
   shownFor = session.renderId
-  const { tint, depth, lamps } = lightAt(shownHour)
-  ctx.fillStyle = `rgba(${tint.join()}, ${depth.toFixed(3)})`
-  ctx.fillRect(0, 0, w, h)
+  if (Math.abs(hour - shownHour) < 0.01) shownHour = hour
   // A Night March brings its own lamps, and its own dark.
-  if (lamps === 0 || graphicsState.reduced || state.assault?.id === 'night_march') return
-  for (const t of state.towers) {
-    const at = cellCenter(t.cell)
-    glow(ctx, px(at.x), px(at.y), CELL_PX * 1.3, '#ffcf87', 0.36 * lamps)
+  const lit = !graphicsState.reduced && state.assault?.id !== 'night_march'
+  const key = `${shownHour.toFixed(2)}|${lit}|${session.renderId}|${lit ? state.towers.map((t) => t.id).join() : ''}`
+  if (key !== lightKey) {
+    lightKey = key
+    paintLight(state, w, h, lit)
   }
-  const spire = cellCenter(getRunMap(state).spire)
-  glow(ctx, px(spire.x), px(spire.y), CELL_PX * 3.2, '#ffd9a0', 0.3 * lamps)
+  ctx.drawImage(lightLayer!, 0, 0, w, h)
+}
+
+// Light is soft, so it is painted small, once, and laid over the ground whole:
+// one blit a frame instead of a wash and a glow for every tower.
+const LIGHT_SCALE = 0.25
+let lightKey = ''
+let lightLayer: HTMLCanvasElement | null = null
+function paintLight(state: RunState, w: number, h: number, lit: boolean): void {
+  lightLayer ??= document.createElement('canvas')
+  lightLayer.width = Math.ceil(w * LIGHT_SCALE)
+  lightLayer.height = Math.ceil(h * LIGHT_SCALE)
+  const g = lightLayer.getContext('2d')!
+  g.scale(LIGHT_SCALE, LIGHT_SCALE)
+  const { tint, depth, lamps } = lightAt(shownHour)
+  g.fillStyle = `rgba(${tint.join()}, ${depth.toFixed(3)})`
+  g.fillRect(0, 0, w, h)
+  if (lamps === 0 || !lit) return
+  const pool = (cell: CellPos, r: number, color: string, alpha: number): void => {
+    const at = cellCenter(cell)
+    const x = px(at.x)
+    const y = px(at.y)
+    const light = g.createRadialGradient(x, y, 0, x, y, r)
+    light.addColorStop(0, hexToRgba(color, alpha))
+    light.addColorStop(1, hexToRgba(color, 0))
+    g.fillStyle = light
+    g.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+  for (const t of state.towers) pool(t.cell, CELL_PX * 1.3, '#ffcf87', 0.3 * lamps)
+  pool(getRunMap(state).spire, CELL_PX * 3.2, '#ffd9a0', 0.26 * lamps)
 }
 
 // Night March: the ground goes dark and every tower keeps its own pool of
