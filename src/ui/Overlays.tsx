@@ -39,6 +39,7 @@ import { EnemyPortrait } from './EnemyPortrait'
 import { BANNERS } from './banners'
 import { TowerPortrait } from './TowerPortrait'
 import { enemyColor } from './render'
+import { DECREES } from '../engine/decrees'
 import { RAMPART_CONTRACTS } from '../engine/rampart'
 import { VOWS } from '../engine/vows'
 import { BattlefieldPicker } from './BattlefieldPicker'
@@ -340,6 +341,7 @@ export function RunStatsModal({ state, onClose }: { state: RunState; onClose: ()
               : `Frontier: wave ${state.frontierWave}. Waves past it pay +${SPARKS_FRONTIER_BONUS} ✦ extra.`}
           </p>
         )}
+        {state.decree && <p className="run-summary">☀ {DECREES[state.decree].name}: {DECREES[state.decree].rule}</p>}
         {state.trials.length > 0 && (
           <p className="run-summary">{state.trials.map((t) => `⚔ ${TRIALS[t].name} (+${TRIALS[t].sparkBonusPct}% ✦)`).join(' · ')}</p>
         )}

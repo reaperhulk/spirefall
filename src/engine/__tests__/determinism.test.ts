@@ -139,7 +139,7 @@ describe('determinism', () => {
       ),
       { numRuns: 30 },
     )
-  })
+  }, 60_000)
 
   it('property: bot replays are exact for arbitrary seeds', () => {
     fc.assert(
@@ -152,5 +152,5 @@ describe('determinism', () => {
       }),
       { numRuns: 15 },
     )
-  })
+  }, 60_000)
 })

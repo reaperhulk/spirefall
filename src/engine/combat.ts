@@ -86,6 +86,7 @@ import { BRIDGE_DAMAGE_PCT, MARSH_SPEED_PCT, MESA_RANGE_PCT } from '../data/biom
 import { blockedGrid, cellCenter, cellIndex, cellOf, distSq, nextCell, wayOut, sameCell } from './grid'
 import { nextInt } from './rng'
 import { SWORN_DAMAGE_PCT } from './shrine'
+import { decreeOf, giantHealth } from './decrees'
 import { vowOf } from './vows'
 import { raiseRampart } from './rampart'
 import { getRunMap } from './mapgen'
@@ -999,7 +1000,7 @@ export function effectiveTowerRange(state: RunState, type: TowerType, tier: 1 | 
   let base = towerTier(type, tier).range
   if (spec === 'longbow') base = Math.floor((base * LONGBOW_RANGE_PCT) / 100)
   if (state.relics.includes('longsight')) base = Math.floor((base * LONGSIGHT_RANGE_PCT) / 100)
-  return Math.floor((base * (vowOf(state)?.rangePct ?? 100)) / 100)
+  return Math.floor((base * (vowOf(state)?.rangePct ?? 100) * (decreeOf(state)?.rangePct ?? 100)) / 10_000)
 }
 
 // The single source of a PLACED tower's true targeting radius on this board —
@@ -1357,6 +1358,7 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
     if (state.relics.includes('bounty_banner') && state.kills % 2 === 1) bounty += 1
     bounty = Math.floor((bounty * (100 + state.mods.goldPct)) / 100)
     if (state.goldRushTicks > 0) bounty *= 2
+    bounty *= giantHealth(state, e.type)
     // Fortune Idol: a seeded chance for any kill to pay out double.
     let lucky = false
     if (state.relics.includes('fortune_idol')) {

@@ -1,4 +1,5 @@
 import { countTowerWaves, mastered, MASTERY_TOWERS } from './mastery'
+import { decreeFor, layDown } from './decrees'
 import { towerName } from '../data/towerNames'
 import { bankGuardianMilestones, bankRelicSeals, RULES_VERSION, sealedRelics } from './campaign'
 import { COMMAND_CHARGES } from '../data/doctrines'
@@ -356,7 +357,7 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
   const masteries = seed.startsWith('daily-') ? [...MASTERY_TOWERS] : mastered(meta)
   const firstBoons = drawBoonOffer(deriveStream(seed, 'boons'))
 
-  return {
+  const run: RunState = {
     schemaVersion: 1,
     seed,
     tick: 0,
@@ -468,6 +469,8 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
     },
     sparksEarned: 0,
   }
+  const decree = decreeFor(seed)
+  return decree ? layDown(run, decree) : run
 }
 
 // Bank a finished run's Sparks into the meta state.

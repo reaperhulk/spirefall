@@ -2,7 +2,7 @@ import { openPaths } from '../engine/mastery'
 import { EnemyPortrait } from './EnemyPortrait'
 import { ENEMIES, TOWERS, towerTier } from '../data/content'
 import { CHAMPION_TRAITS } from '../engine/champions'
-import { FORMATION_GOLD_PCT, FORMATIONS } from '../engine/formations'
+import { formationGold, FORMATIONS } from '../engine/formations'
 import type { previewNextWave } from '../engine/step'
 import type { Enemy, EnemyType, RunState, TowerType } from '../engine/types'
 import { enemyColor } from './render'
@@ -131,7 +131,7 @@ export function SideBrief({ state, tower, enemy, preview, place = 'side' }: {
         {threats.length > 0 ? <Readiness state={state} types={types} /> : <p>Plain walkers. Damage along the path is all it takes.</p>}
         {preview.formation && (
           <p className="brief-formation">
-            <b>{FORMATIONS[preview.formation].name}:</b> {FORMATIONS[preview.formation].tell}. Clearing it pays {FORMATION_GOLD_PCT}% more.
+            <b>{FORMATIONS[preview.formation].name}:</b> {FORMATIONS[preview.formation].tell}. Clearing it pays {formationGold(state)}% more.
           </p>
         )}
       </>

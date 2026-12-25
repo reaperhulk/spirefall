@@ -26,6 +26,6 @@ describe('the daily record', () => {
   it('counts down to midnight UTC and shares a plain result', () => {
     expect(untilNext(Date.parse('2026-12-25T20:30:00Z'))).toBe('3h 30m')
     expect(untilNext(Date.parse('2026-12-25T23:59:30Z'))).toBe('1m')
-    expect(shareText('2026-12-25', { waves: 13, won: false }, 3, 'https://x/')).toBe('Spirefall daily 2026-12-25\n🟩🟩🟩🟩⬛⬛⬛⬛ wave 13 · 3-day streak\nhttps://x/')
+    expect(shareText('2026-12-25', { waves: 13, won: false }, 3, 'https://x/')).toBe('Spirefall daily 2026-12-25 · Market Day\n🟩🟩🟩🟩⬛⬛⬛⬛ wave 13 · 3-day streak\nhttps://x/')
   })
 })

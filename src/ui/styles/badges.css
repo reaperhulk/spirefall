@@ -16,6 +16,16 @@
   letter-spacing: 0.04em;
 }
 
+/* The day's decree, on a daily siege. */
+.decree-badge {
+  border: 1px solid #e5c07b;
+  color: #e5c07b;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* Trial badges: opt-in handicaps, worn like a dueling scar. */
 .trial-badge {
   background: #33241a;

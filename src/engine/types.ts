@@ -182,6 +182,8 @@ export interface Enemy {
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)
 }
 
+export type DecreeId = 'windfall' | 'long_night' | 'giants' | 'reliquary' | 'stampede' | 'paper_walls' | 'roll_call' | 'gilded' | 'market_day' | 'on_parade' | 'bond_day'
+
 export type WareId = 'relic' | 'blessed_oil' | 'mortar' | 'hourglass' | 'loaded_dice' | 'weighted_scales' | 'signal_horn'
 
 export interface Peddler {
@@ -283,6 +285,7 @@ export interface RunState {
   activeAffix: AffixId | null // wave modifier for the current/last wave
   masteries?: TowerType[] // towers whose third path was open when the run began
   wavesByTower?: Partial<Record<TowerType, number>> // waves cleared with one standing
+  decree?: DecreeId // the day's rule, on a daily siege
   peddler?: Peddler // here until the next wave is sent
   waresBought?: number
   bedrockWave?: number // the last wave whose first blow the Bedrock bond turned

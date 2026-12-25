@@ -25,3 +25,6 @@
 .daily .daily-note { margin: 6px 0 0; font-size: 13px; color: #9ece6a; }
 .daily .daily-note:empty { display: none; }
 @media (max-height: 700px) { .daily figure canvas { aspect-ratio: 4 / 1; } }
+.daily .daily-decree { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid #e5c07b; border-radius: 0 8px 8px 0; background: #1a1c22; }
+.daily-decree b { display: block; color: #e5c07b; }
+.head-decree { color: #e5c07b; }

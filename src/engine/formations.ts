@@ -1,4 +1,5 @@
 import { ENEMIES } from '../data/content'
+import { decreed } from './decrees'
 import { deriveStream, nextInt } from './rng'
 import { bossForWave } from './waves'
 import type { AffixId, EnemyType, PendingSpawn, RunState } from './types'
@@ -24,6 +25,7 @@ export const LULL_TICKS = 180
 // wider intervals.
 export const CLOSED_RANKS_PCT = 150
 export const FORMATION_GOLD_PCT = 25 // on what clearing the wave pays
+export const formationGold = (s: RunState): number => FORMATION_GOLD_PCT * (decreed(s, 'on_parade') ? 2 : 1)
 const FORMATION_CHANCE = 3 // in 4
 const SKYFALL_FLIERS = 4
 const ESCORT_HELPERS = 3 // more of them than this mend and hurry each other past answering
@@ -47,10 +49,10 @@ function suits(spawns: readonly PendingSpawn[]): FormationId[] {
 /** The order a wave marches in, if it takes one. Settled by the seed beside
  *  the wave's own draw. */
 export function formationDue(s: RunState, wave: number, affix: AffixId | null, spawns: readonly PendingSpawn[]): FormationId | null {
-  if (!rules15(s) || wave < FORMATION_FIRST_WAVE || affix !== null || bossForWave(wave) !== null) return null
+  if (!rules15(s) || wave < FORMATION_FIRST_WAVE || (affix !== null && !decreed(s, 'on_parade')) || bossForWave(wave) !== null) return null
   const roll = nextInt(deriveStream(`${s.seed}:${wave}`, 'formation'), 1, 4)
   const fit = suits(spawns)
-  if (roll.value > FORMATION_CHANCE || fit.length === 0) return null
+  if ((roll.value > FORMATION_CHANCE && !decreed(s, 'on_parade')) || fit.length === 0) return null
   return fit[nextInt(roll.rng, 0, fit.length - 1).value]!
 }
 

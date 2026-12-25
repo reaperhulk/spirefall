@@ -1,5 +1,6 @@
 import { ENEMIES } from '../data/content'
 import { goldbackDue, rules10 } from './campaign'
+import { decreed } from './decrees'
 import { deriveStream, nextInt } from './rng'
 import type { ChampionTrait, PendingSpawn, RunState } from './types'
 import { bossForWave } from './waves'
@@ -25,9 +26,9 @@ const NAMES = ['Gorrath', 'Vessk', 'Maruun', 'Old Teeth', 'Hollow Kes', 'Orrin',
 /** Who walks with this wave, if anyone. Read from the seed beside the wave's
  *  own draw, so nothing else about the wave moves. */
 export function championDue(s: RunState, wave: number): { trait: ChampionTrait; name: string } | null {
-  if (!rules10(s) || wave < CHAMPION_FIRST_WAVE || bossForWave(wave) !== null || goldbackDue(s, wave)) return null
+  if (!rules10(s) || wave < (decreed(s, 'roll_call') ? 5 : CHAMPION_FIRST_WAVE) || bossForWave(wave) !== null || goldbackDue(s, wave)) return null
   const due = nextInt(deriveStream(`${s.seed}:${wave}`, 'champion'), 1, 4)
-  if (due.value !== 1) return null
+  if (due.value !== 1 && !decreed(s, 'roll_call')) return null
   const traits = Object.keys(CHAMPION_TRAITS) as ChampionTrait[]
   const trait = nextInt(due.rng, 0, traits.length - 1)
   const name = nextInt(trait.rng, 0, NAMES.length - 1)

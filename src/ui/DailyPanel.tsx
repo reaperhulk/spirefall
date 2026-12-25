@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BIOMES } from '../data/biomes'
+import { RELICS } from '../data/content'
+import { DECREES } from '../engine/decrees'
 import { getRunMap } from '../engine/mapgen'
 import { createMeta, createRun } from '../engine/meta'
 import { lastDays, liveStreak, loadDailyLog, shareText, today, untilNext } from './daily'
@@ -47,6 +49,7 @@ export function DailyPanel({ ends, playing, onStart, onClose }: {
           <canvas ref={canvas} width={768} height={448} role="img" aria-label={`Today's battlefield: ${BIOMES[run.biome].name}`} />
           <figcaption><b>{BIOMES[run.biome].name}</b>{map.situation && <span>{map.situation}</span>}</figcaption>
         </figure>
+        {run.decree && <p className="daily-decree" data-testid="daily-decree"><b>{DECREES[run.decree].name}</b>{DECREES[run.decree].rule}{run.relics.length > 0 && ` Today: ${run.relics.map((r) => RELICS[r].name).join(', ')}.`}</p>}
         <p>{BIOMES[run.biome].description} Everyone fights the same waves on the same ground with the same upgrades, so your own Spire Tree gives no edge here.</p>
         <dl className="daily-marks">
           <div><dt>Today</dt><dd data-testid="daily-today">{mine ? (mine.won ? 'Won' : `Wave ${mine.waves}`) : 'Not yet'}</dd></div>

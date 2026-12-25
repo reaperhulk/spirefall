@@ -1,3 +1,4 @@
+import { decreeFor, DECREES } from '../engine/decrees'
 import { dailySeed, loadDailyRaw, type DailyBest } from './prefs'
 
 // The daily's record: the best of each day, a fortnight deep, and the streak.
@@ -45,9 +46,10 @@ export function untilNext(now: number): string {
 }
 
 export function shareText(date: string, entry: DailyEntry, streak: number, url: string): string {
+  const decree = decreeFor(`daily-${date}`)
   const bar = Array.from({ length: 8 }, (_, i) => (entry.waves >= (i + 1) * 3 ? '🟩' : '⬛')).join('')
   return [
-    `Spirefall daily ${date}`,
+    `Spirefall daily ${date}${decree ? ` · ${DECREES[decree].name}` : ''}`,
     `${bar} ${entry.won ? 'the Spire stands' : `wave ${entry.waves}`}${streak > 1 ? ` · ${streak}-day streak` : ''}`,
     url,
   ].join('\n')

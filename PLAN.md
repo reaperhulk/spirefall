@@ -104,6 +104,9 @@ and the release profile for current measurements.
 > - **Vows** (rules 12, `src/engine/vows.ts`): before the first wave a run may
 >   take one of three seeded trades, a gain and a price that last to its end.
 >   Offered from the second run; `RunState.vow` is absent when none is taken.
+> - **Daily decrees** (rules 19, `src/engine/decrees.ts`): each `daily-` seed is
+>   fought under one of eleven rules, picked by the date in a fixed order so no
+>   two days running are alike. Only dailies carry `RunState.decree`.
 > - **Third paths** (rules 18, `src/engine/mastery.ts`): each fighting tower has
 >   a third specialization, opened for good once an account has cleared 60 waves
 >   with that tower standing. A run carries the list it began with. In matched

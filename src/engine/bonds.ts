@@ -70,6 +70,6 @@ export function callPartner(s: RunState, offer: RelicId[], pool: RelicId[]): Rel
   const partners = pool.filter((r) => bondsCompletedBy(s, r).length > 0).sort((a, b) => (RELICS[a].name < RELICS[b].name ? -1 : 1))
   if (partners.length === 0) return offer
   const due = nextInt(deriveStream(`${s.seed}:${s.wave}:${s.relicRerolled ? 1 : 0}`, 'bond'), 1, 3)
-  if (due.value !== 1) return offer
+  if (due.value !== 1 && s.decree !== 'bond_day') return offer
   return [...offer.slice(0, -1), partners[nextInt(due.rng, 0, partners.length - 1).value]!]
 }

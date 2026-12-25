@@ -2,6 +2,7 @@ import { relicSkipGold, RELICS, TOWERS } from '../data/content'
 import { COMMAND_CHARGES } from '../data/doctrines'
 import { relicPool } from './campaign'
 import { blockedGrid, canPlaceTower, cellCenter, distanceField, pathFrom } from './grid'
+import { decreed } from './decrees'
 import { getRunMap } from './mapgen'
 import { deriveStream, nextInt } from './rng'
 import type { CellPos, GameEvent, RelicId, RunState, Tower, WareId } from './types'
@@ -38,7 +39,7 @@ const CROWDED_WAVE = 18 // a guardian, an assault and a shrine already
 
 export const rules17 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 17
 export const peddlerDue = (s: RunState): boolean =>
-  rules17(s) && s.wave >= FIRST_WAVE && s.wave !== CROWDED_WAVE && (s.wave - FIRST_WAVE) % EVERY === 0
+  rules17(s) && decreed(s, 'market_day') ? s.wave >= 3 : rules17(s) && s.wave >= FIRST_WAVE && s.wave !== CROWDED_WAVE && (s.wave - FIRST_WAVE) % EVERY === 0
 
 /** The tower the oil goes on: the hardest worker not already sworn. */
 export function oilTarget(s: RunState): Tower | null {
@@ -71,7 +72,7 @@ export function peddlerArrives(s: RunState, events: GameEvent[]): void {
     rng = roll.rng
     return from.splice(roll.value, 1)[0]!
   }
-  const price = (id: WareId): number => Math.floor((relicSkipGold(s.wave) * WARES[id].pricePct) / 100)
+  const price = (id: WareId): number => Math.floor((relicSkipGold(s.wave) * WARES[id].pricePct) / (decreed(s, 'market_day') ? 150 : 100))
   const relics = relicPool(s).filter((r) => !s.relicOffer?.includes(r) && RELICS[r].rarity !== 'legendary')
   const left = PLAIN_WARES.filter((id) => id !== 'blessed_oil' || oilTarget(s))
   const wares: { ware: WareId; price: number; relic?: RelicId }[] = []

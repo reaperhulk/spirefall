@@ -286,7 +286,10 @@ test('daily run: shared date seed, best-of-today recorded', async ({ page }) => 
   const errors = await boot(page, 'e2e-daily')
   await clickMenu(page, 'daily-run')
   await expect(page.getByTestId('daily-today')).toHaveText('Not yet')
+  const decree = await page.getByTestId('daily-decree').locator('b').innerText()
   await page.getByTestId('daily-start').click()
+  await expect(page.locator('.head-decree')).toBeVisible()
+  await expect(page.locator('.head-decree')).toContainText(decree)
   const today = new Date().toISOString().slice(0, 10)
   await expect.poll(async () => await page.evaluate(() => window.__harness.getReplay().seed)).toBe(`daily-${today}`)
 

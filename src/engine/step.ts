@@ -74,9 +74,10 @@ import { cellIndex, canPlaceTower, cellCenter, distSq, inBounds } from './grid'
 import { breachCell, breachPath, gateFor } from './breach'
 import { getRunMap } from './mapgen'
 import { rampartRefusal, tickRampart } from './rampart'
-import { FORMATION_GOLD_PCT, formationDue, formUp, type FormationId } from './formations'
+import { formationDue, formationGold, formUp, type FormationId } from './formations'
 import { applyWare, peddlerArrives } from './peddler'
 import { countWave, pathOpen } from './mastery'
+import { decreed, decreeOf, giantHealth, thinOut } from './decrees'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
 import type { MapDef } from '../data/maps'
@@ -577,7 +578,7 @@ function nextWaveBudget(s: RunState): { wave: number; waveBudget: number; fielde
 // comes in behind the vanguard on its own clock.
 function fieldWave(s: RunState, wave: number, fielded: number): GeneratedWave {
   const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
-  generated.spawns = recastNatives(s, generated.spawns, wave)
+  generated.spawns = thinOut(s, recastNatives(s, generated.spawns, wave))
   const formation = formationDue(s, wave, generated.affix, generated.spawns)
   if (formation) {
     generated.spawns = formUp(generated.spawns, formation)
@@ -635,7 +636,7 @@ export function previewNextWave(s: RunState): WavePreview | null {
           crucible) /
           100,
       ),
-    ) * (spawn.champion ? CHAMPION_HP_PCT / 100 : 1)
+    ) * (spawn.champion ? CHAMPION_HP_PCT / 100 : 1) * giantHealth(s, spawn.type)
     if (ENEMIES[spawn.type].elite) elites += 1
   }
   return {
@@ -699,7 +700,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
   const iron = Math.floor((s.trials.includes('iron_horde') ? TRIAL_IRON_HP_PCT : 100) * (assaultOn(s, s.phase === 'build' ? s.wave + 1 : s.wave)?.hpPct ?? 100) / 100)
   const swift = Math.floor((s.trials.includes('swift_horde') ? TRIAL_SWIFT_SPEED_PCT : 100) * (assaultOn(s)?.speedPct ?? 100) / 100)
   const crucible = 100 + CRUCIBLE_HP_PCT_PER_RANK * s.crucible
-  const march = vowOf(s)?.enemySpeedPct ?? 100
+  const march = Math.floor(((vowOf(s)?.enemySpeedPct ?? 100) * (decreeOf(s)?.speedPct ?? 100)) / 100)
   for (const spawn of due) {
     const def = ENEMIES[spawn.type]
     const hp = Math.max(
@@ -709,7 +710,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
           crucible) /
           100,
       ),
-    ) * (spawn.champion ? CHAMPION_HP_PCT / 100 : 1)
+    ) * (spawn.champion ? CHAMPION_HP_PCT / 100 : 1) * giantHealth(s, spawn.type)
     let speed = Math.floor((Math.floor((def.speed * affixSpeedPct(s.activeAffix) * surge) / 10_000) * swift) / 100)
     if (march !== 100) speed = Math.floor((speed * march) / 100)
     if (spawn.champion === 'swift') speed = Math.floor((speed * 130) / 100)
@@ -842,10 +843,10 @@ function checkWaveEnd(s: RunState, events: GameEvent[]): void {
 // Golden Ledger interest (after mints, so hoarding compounds).
 function payWaveClear(s: RunState, events: GameEvent[]): void {
   const clearBonus = s.relics.includes('deep_pockets') ? DEEP_POCKETS_GOLD_PCT : 0
-  const goldAwarded = Math.max(
+  const goldAwarded = decreed(s, 'windfall') ? 0 : Math.max(
     0,
     Math.floor(
-      ((WAVE_CLEAR_GOLD_BASE + s.wave * WAVE_CLEAR_GOLD_PER_WAVE) * (100 + s.mods.goldPct + clearBonus + (s.formation ? FORMATION_GOLD_PCT : 0) + (vowOf(s)?.clearGoldPct ?? 0))) / 100,
+      ((WAVE_CLEAR_GOLD_BASE + s.wave * WAVE_CLEAR_GOLD_PER_WAVE) * (100 + s.mods.goldPct + clearBonus + (s.formation ? formationGold(s) : 0) + (vowOf(s)?.clearGoldPct ?? 0))) / 100,
     ) - vowDebt(s),
   )
   s.gold += goldAwarded

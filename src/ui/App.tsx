@@ -10,6 +10,7 @@ import { TowerCard } from './TowerCard'
 import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
 import { ContractBoard } from './ContractBoard'
+import { DECREES } from '../engine/decrees'
 import { SHRINE_GIFTS } from '../engine/shrine'
 import { vowOpen } from '../engine/vows'
 import { contractDef, fulfilledContracts, swapContract } from '../engine/contracts'
@@ -843,6 +844,7 @@ export default function App() {
             {state.victoryClaimed ? `Wave ${state.wave} · ENDLESS` : `Wave ${state.wave}/${VICTORY_WAVE}`}
             {' · '}
             {BIOMES[state.biome].name}
+            {state.decree && <span className="head-decree" title={DECREES[state.decree].rule}> · {DECREES[state.decree].name}</span>}
           </span>
         </div>
         <div className="hud-spire" title={`Spire ${state.spireHp}/${state.spireMaxHp}`}>
@@ -1289,7 +1291,7 @@ export default function App() {
       <div hidden={!showMenu} className="modal-backdrop" onClick={() => setShowMenu(false)}>
         <section className="modal run-menu" role="dialog" aria-modal={showMenu ? true : undefined} aria-label="Run menu" onClick={e => e.stopPropagation()}>
           <h2>Run menu</h2>
-          <p>{state.seed.startsWith('daily-') ? 'Daily · fixed progression' : BIOMES[state.biome].name}</p>
+          <p>{state.seed.startsWith('daily-') ? `Daily siege${state.decree ? ` · ${DECREES[state.decree].name}: ${DECREES[state.decree].rule}` : ''}` : BIOMES[state.biome].name}</p>
           <button className="primary-btn" onClick={() => setShowMenu(false)}>Resume game</button>
           <div className="run-records"><span data-testid="meta-sparks">✦ {meta.sparks} Sparks</span><span data-testid="meta-embers">❖ {meta.embers} Embers</span>
         {state.phase === 'wave' && state.activeAffix && (
@@ -1329,6 +1331,9 @@ export default function App() {
             {crucibleTiersAt(state.crucible).length > 0 &&
               ` · ${crucibleTiersAt(state.crucible)[crucibleTiersAt(state.crucible).length - 1]!.name}`}
           </span>
+        )}
+        {state.decree && (
+          <span className="decree-badge" data-testid="decree" title={DECREES[state.decree].rule}>☀ {DECREES[state.decree].name}</span>
         )}
         {state.trials.length > 0 && (
           <span className="cataclysm-badges" data-testid="trials">
