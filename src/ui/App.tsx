@@ -47,7 +47,7 @@ import { SideBrief } from './SideBrief'
 import { TowerTooltip } from './TowerTooltip'
 import { respecKeystone, ascend, ascensionSparksKept, buyEmberUpgrade, buyMetaUpgrade, canAscend, createMeta, createRun, emberGainAfterVictory, emberGainOnAscend, setCrucibleRank, settleRun } from '../engine/meta'
 import type { EmberUpgradeId } from '../data/emberTree'
-import { computeSparks, previewNextWave, wavesUntilCataclysm, sellRefundPct } from '../engine/step'
+import { step, computeSparks, previewNextWave, wavesUntilCataclysm, sellRefundPct } from '../engine/step'
 import { cellCenter, sameCell } from '../engine/grid'
 import { BIOME_IDS, BIOMES, type BiomeId } from '../data/biomes'
 import type { MetaUpgradeId } from '../data/metaTree'
@@ -62,6 +62,8 @@ import { installHarness } from './harness'
 import { CataclysmModal, ConfirmModal, RelicModal, RunOverOverlay, RunStatsModal, SettingsModal, SpireTreeModal } from './Overlays'
 import { gunzipBase64Url, gzipBase64Url } from './codec'
 import { settings, updateSettings } from './settings'
+import { DailyPanel } from './DailyPanel'
+import { saveDailyResult } from './daily'
 import { firstSpots } from './firstSpots'
 import { boardPortrait, type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
@@ -154,6 +156,7 @@ export default function App() {
   const [buildOpen, setBuildOpen] = useState(false)
   const [reviewFocus, setReviewFocus] = useState<CellPos | null>(null)
   const [showCodex, setShowCodex] = useState(false)
+  const [showDaily, setShowDaily] = useState(false)
   const [codexFocus, setCodexFocus] = useState<EnemyType | null>(null)
   const [uiSettings, setUiSettings] = useState(() => ({ ...settings }))
   const [shopSelection, setShopSelection] = useState<TowerType | null>(null)
@@ -227,9 +230,9 @@ export default function App() {
 
   useSyncExternalStore(session.subscribe, session.getVersion)
   useEffect(() => {
-    session.setSuspended(showTree || showSettings || showStats || showCodex || showPlan !== false || showMenu || showReview || confirm !== null)
+    session.setSuspended(showTree || showSettings || showStats || showCodex || showDaily || showPlan !== false || showMenu || showReview || confirm !== null)
     return () => { session.setSuspended(false) }
-  }, [session, showTree, showSettings, showStats, showCodex, showPlan, showMenu, showReview, confirm, victoryPrompt])
+  }, [session, showTree, showSettings, showStats, showCodex, showDaily, showPlan, showMenu, showReview, confirm, victoryPrompt])
   const state = session.state
   const saveStatus = useSyncExternalStore(subscribeSaveStatus, getSaveStatus)
 
@@ -324,30 +327,7 @@ export default function App() {
       }
       for (const e of events) {
         if (e.type === 'run_ended') {
-          const dailyDate = /^daily-(\d{4}-\d{2}-\d{2})$/.exec(s.seed)?.[1]
-          if (dailyDate) {
-            // The daily's own date, not the clock's: a run started before
-            // UTC midnight and finished after it still counts for its day.
-            const today = dailyDate
-            const yesterday = new Date(Date.parse(dailyDate) - 86_400_000).toISOString().slice(0, 10)
-            const raw = loadDailyRaw()
-            // Streak: today extends yesterday's chain; a gap resets to 1.
-            const streak =
-              raw?.date === today ? (raw.streak ?? 1) : raw?.date === yesterday ? (raw.streak ?? 1) + 1 : 1
-            const prior = loadDailyBest()
-            if (!prior || s.wavesCleared > prior.waves) {
-              const best = { date: today, waves: s.wavesCleared, streak }
-              try {
-                localStorage.setItem('spirefall-daily', JSON.stringify(best))
-              } catch {
-                // unsaved is fine
-              }
-              setDailyBest(best)
-            }
-          }
-          const settled = settleRun(metaRef.current, s)
-          metaRef.current = settled.meta
-          setMeta(settled.meta)
+          const settled = bankRunRef.current(s)
           setSummary(settled.summary)
           // Only a real defeat, watched live, gets the moment: giving up is
           // a decision already made.
@@ -438,6 +418,46 @@ export default function App() {
       if (text) watchImported(text)
     })
   })
+
+  // A finished run pays out here, and only here: the day's record if it was a
+  // daily, then Sparks, records and achievements.
+  const bankRun = (s: RunState) => {
+    const dailyDate = /^daily-(\d{4}-\d{2}-\d{2})$/.exec(s.seed)?.[1]
+    if (dailyDate) {
+      // The daily's own date, not the clock's: a run started before
+      // UTC midnight and finished after it still counts for its day.
+      const today = dailyDate
+      saveDailyResult(today, s.wavesCleared, s.victoryClaimed)
+      const yesterday = new Date(Date.parse(dailyDate) - 86_400_000).toISOString().slice(0, 10)
+      const raw = loadDailyRaw()
+      // Streak: today extends yesterday's chain; a gap resets to 1.
+      const streak =
+        raw?.date === today ? (raw.streak ?? 1) : raw?.date === yesterday ? (raw.streak ?? 1) + 1 : 1
+      const prior = loadDailyBest()
+      if (!prior || s.wavesCleared > prior.waves) {
+        const best = { date: today, waves: s.wavesCleared, streak }
+        try {
+          localStorage.setItem('spirefall-daily', JSON.stringify(best))
+        } catch {
+          // unsaved is fine
+        }
+        setDailyBest(best)
+      }
+    }
+    const settled = settleRun(metaRef.current, s)
+    metaRef.current = settled.meta
+    setMeta(settled.meta)
+    return settled
+  }
+  const bankRunRef = useRef(bankRun)
+
+  // The daily can be started over a live run, which ends there and is paid.
+  const startDaily = () => {
+    const live = liveSessionRef.current ?? sessionRef.current
+    if (!live.replaying && !live.terminal && live.state.wave > 0) bankRun(step(live.state, [{ type: 'abandon_run' }]).state)
+    setShowDaily(false)
+    beginNextRun(dailySeed())
+  }
 
   const launchRun = (run: RunState) => {
     const next = new GameSession(run)
@@ -627,7 +647,7 @@ export default function App() {
   // victory prompt, run over).
   const autoStart = uiSettings.autoStart
   useEffect(() => {
-    if (!autoStart || summary || victoryPrompt || showTree || showSettings || showStats || showCodex || showPlan || showMenu || showReview || confirm) return
+    if (!autoStart || summary || victoryPrompt || showTree || showSettings || showStats || showCodex || showDaily || showPlan || showMenu || showReview || confirm) return
     // A pending relic or cataclysm choice pauses the conveyor — firing
     // start_wave into the gate would just spam rejections into the log.
     if (state.phase !== 'build' || state.relicOffer !== null || state.cataclysmOffer !== null) return
@@ -637,9 +657,9 @@ export default function App() {
         sessionRef.current.dispatch({ type: 'start_wave' })
     }, 1200)
     return () => clearTimeout(timer)
-  }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showPlan, showMenu, showReview, confirm])
+  }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showDaily, showPlan, showMenu, showReview, confirm])
 
-  useGameKeyboard({armed: shopSelection !== null || abilitySelection !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
+  useGameKeyboard({armed: shopSelection !== null || abilitySelection !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
 
   const renderUi: RenderUiState = {
     reviewCell: reviewFocus,
@@ -1175,6 +1195,7 @@ export default function App() {
           onBuyEmber={buyEmber}
           onAscend={doAscend}
           onNextRun={() => beginNextRun()}
+          onDaily={() => setShowDaily(true)}
           onRematch={() => beginRematch(summary)}
           reducedMotion={uiSettings.reducedMotion}
           mapPref={mapPref}
@@ -1296,17 +1317,13 @@ export default function App() {
 <button
             className="ghost-btn"
             data-testid="daily-run"
-            aria-label="Play today's daily run"
+            aria-label="Daily siege"
             title={
               dailyBest
                 ? `Today's shared seed — your best: wave ${dailyBest.waves}${(dailyBest.streak ?? 1) > 1 ? ` · ${dailyBest.streak}-day streak` : ''}`
                 : "Play today's shared seed — same map and waves for everyone"
             }
-            onClick={() =>
-              askConfirm('Start the Daily run? Your current run will be abandoned (progress-only sparks apply).', () =>
-                beginNextRun(dailySeed()),
-              )
-            }
+            onClick={() => { setShowMenu(false); setShowDaily(true) }}
           >
             <Icon name="calendar" /> Daily{dailyBest ? ` ${dailyBest.waves}` : ''}
             {(dailyBest?.streak ?? 1) > 1 && <span className="streak-mark">🔥{dailyBest!.streak}</span>}
@@ -1409,6 +1426,14 @@ export default function App() {
         onShrine={() => { session.dispatch({type:'defend_shrine'}); setShowPlan(false) }}
         onClose={() => setShowPlan(false)} />}
       {showStats && !summary && <RunStatsModal state={state} onClose={() => setShowStats(false)} />}
+      {showDaily && (
+        <DailyPanel
+          ends={!summary && (state.wave > 0 || state.towers.length > 0)}
+          playing={!summary && state.seed === dailySeed()}
+          onStart={startDaily}
+          onClose={() => setShowDaily(false)}
+        />
+      )}
       {showCodex && !summary && (
         <CodexModal
           state={state}

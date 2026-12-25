@@ -27,6 +27,7 @@ interface KeyboardOptions {
   setShowSettings: Setter<boolean>
   setShowStats: Setter<boolean>
   setShowCodex: Setter<boolean>
+  setShowDaily: Setter<boolean>
   armed: boolean // a tower or ability is in hand
   setShowPlan: Setter<boolean | 'shrine'>
   setShowMenu: Setter<boolean>
@@ -44,7 +45,7 @@ export function useGameKeyboard(options: KeyboardOptions): void {
   useLayoutEffect(() => { latest.current = options })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const {summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId} = latest.current
+      const {summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId} = latest.current
       // Escape always works, even from inside a form control.
       if (e.key === 'Escape') {
         // With nothing to put down or close, Escape is the pause menu.
@@ -60,6 +61,7 @@ export function useGameKeyboard(options: KeyboardOptions): void {
         setShowSettings(false)
         setShowStats(false)
         setShowCodex(false)
+        setShowDaily(false)
         setShowPlan(false)
         setShowMenu(false)
         setShowReview(false)

@@ -286,7 +286,8 @@ test('auto-advance sends the next wave by itself', async ({ page }) => {
 test('daily run: shared date seed, best-of-today recorded', async ({ page }) => {
   const errors = await boot(page, 'e2e-daily')
   await clickMenu(page, 'daily-run')
-  await page.getByTestId('confirm-yes').click() // in-app confirm, not window.confirm
+  await expect(page.getByTestId('daily-today')).toHaveText('Not yet')
+  await page.getByTestId('daily-start').click()
   const today = new Date().toISOString().slice(0, 10)
   await expect.poll(async () => await page.evaluate(() => window.__harness.getReplay().seed)).toBe(`daily-${today}`)
 
@@ -304,5 +305,33 @@ test('daily run: shared date seed, best-of-today recorded', async ({ page }) => 
   const stored = await page.evaluate(() => localStorage.getItem('spirefall-daily'))
   expect(JSON.parse(stored!).date).toBe(today)
   expect(JSON.parse(stored!).streak).toBe(1) // first day of a fresh chain
+  await page.getByTestId('run-over-daily').click()
+  await expect(page.getByTestId('daily-today')).toContainText('Wave')
+  await expect(page.getByTestId('daily-streak')).toHaveText('1 day')
+  expect(errors).toEqual([])
+})
+
+test('starting the daily over a live run pays that run out', async ({ page }) => {
+  const errors = await boot(page, 'e2e-daily-over')
+  await page.evaluate(() => {
+    const h = window.__harness
+    h.getState().gold = 9000
+    for (let cx = 1; cx < 23; cx++) for (let cy = 1; cy < 13; cy += 3) h.dispatch({ type: 'place_tower', tower: 'arrow', cell: { cx, cy } })
+    for (let i = 0; i < 2; i++) {
+      h.dispatch({ type: 'start_wave' })
+      h.fastForward(90)
+    }
+  })
+  expect(await page.evaluate(() => window.__harness.getState().wavesCleared)).toBeGreaterThan(0)
+  await clickMenu(page, 'daily-run')
+  await page.getByTestId('daily-start').click()
+  await expect.poll(() => page.evaluate(() => window.__harness.getState().seed)).toMatch(/^daily-/)
+  const meta = await page.evaluate(() => (JSON.parse(localStorage.getItem('spirefall-save')!) as { meta: { runs: number; sparks: number } }).meta)
+  expect(meta.runs).toBe(1)
+  expect(meta.sparks).toBeGreaterThan(0)
+  // Escape puts the panel away without starting anything.
+  await clickMenu(page, 'daily-run')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('daily-panel')).toHaveCount(0)
   expect(errors).toEqual([])
 })

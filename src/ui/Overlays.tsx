@@ -381,6 +381,7 @@ export function RunOverOverlay({
   onBuyEmber,
   onAscend,
   onNextRun,
+  onDaily,
   onRematch,
   onSwapContract,
   reducedMotion,
@@ -402,6 +403,7 @@ export function RunOverOverlay({
   onBuyEmber: (id: EmberUpgradeId) => void
   onAscend: () => void
   onNextRun: () => void
+  onDaily: () => void
   onRematch: () => void
   onSwapContract: (id: string) => void
   reducedMotion: boolean
@@ -752,6 +754,7 @@ export function RunOverOverlay({
           >
             ⚔ Rematch
           </button>
+          <button className="ghost-btn" onClick={onDaily} data-testid="run-over-daily">Daily siege</button>
           <span className="run-over-setup" data-testid="next-run-setup">
             {[
               mapPref === 'random' || !(mapPref in BIOMES) ? 'Any battlefield' : BIOMES[mapPref as BiomeId].name,

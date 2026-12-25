@@ -1,0 +1,27 @@
+/* The daily siege: today's field, and the fortnight behind it. */
+.modal.daily { width: min(560px, 100%); display: block; }
+.daily h2 { margin-bottom: 2px; }
+.daily p { margin: 8px 0; font-size: 14px; line-height: 1.5; }
+.daily .daily-date { margin: 0 0 8px; color: #a9b5c6; }
+.daily figure { position: relative; margin: 0; }
+.daily figure canvas { display: block; width: 100%; aspect-ratio: 5 / 2; object-fit: cover; border-radius: 8px; border: 1px solid #2c3448; background: #0d121a; }
+.daily figcaption { position: absolute; inset: auto 1px 1px; padding: 22px 12px 8px; display: flex; gap: 10px; align-items: baseline; font-size: 13px; color: #d8dee9; border-radius: 0 0 7px 7px; background: linear-gradient(transparent, rgba(8, 11, 17, 0.88)); }
+.daily figcaption b { font-size: 17px; color: #e5c07b; }
+.daily-marks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.daily-marks div { padding: 8px 10px; border: 1px solid #2c3448; border-radius: 8px; background: #10161f; }
+.daily-marks dt { font-size: 12px; color: #8a93ad; }
+.daily-marks dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; }
+.daily-days { list-style: none; display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; margin: 0; padding: 0; }
+.daily-days li { text-align: center; }
+.daily-days span { display: flex; align-items: flex-end; height: 54px; border-radius: 4px; background: #161d2a; overflow: hidden; }
+.daily-days i { flex: 1; border-radius: 4px 4px 0 0; background: #7aa2f7; }
+.daily-days i.won { background: #e5c07b; }
+.daily-days small { font-size: 11px; color: #8a93ad; }
+.daily-days .today span { box-shadow: 0 0 0 1px #e5c07b; }
+.daily-days .today small { color: #e5c07b; font-weight: 700; }
+.daily .daily-keep { color: #e5c07b; }
+.daily .daily-ends { color: #a9b5c6; font-size: 13px; }
+.daily-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.daily .daily-note { margin: 6px 0 0; font-size: 13px; color: #9ece6a; }
+.daily .daily-note:empty { display: none; }
+@media (max-height: 700px) { .daily figure canvas { aspect-ratio: 4 / 1; } }

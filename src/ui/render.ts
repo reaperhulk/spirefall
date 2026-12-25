@@ -68,15 +68,19 @@ const PORTRAIT_SEEDS: Record<BiomeId, string> = {
 export function fieldPortrait(biome: BiomeId): HTMLCanvasElement {
   const state = createRun(createMeta(), PORTRAIT_SEEDS[biome], biome)
   state.wave = TIDE_WAVES // the shore under water, as its name has it
+  return runPortrait(state, 384, 224, 1.6)
+}
+
+/** The ground of a run before anything is built on it, zoomed about its centre. */
+export function runPortrait(state: RunState, width: number, height: number, zoom: number): HTMLCanvasElement {
   const map = getRunMap(state)
   const theme = mapTheme(map)
   const w = map.width * CELL_PX
   const h = map.height * CELL_PX
   const canvas = document.createElement('canvas')
-  canvas.width = 384
-  canvas.height = 224
+  canvas.width = width
+  canvas.height = height
   const ctx = canvas.getContext('2d')!
-  const zoom = 1.6
   ctx.scale((canvas.width / w) * zoom, (canvas.height / h) * zoom)
   ctx.translate((-w * (1 - 1 / zoom)) / 2, (-h * (1 - 1 / zoom)) / 2)
   ctx.imageSmoothingQuality = 'high'
