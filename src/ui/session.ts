@@ -341,6 +341,14 @@ export class GameSession {
         case 'champion_arrived':
           this.banner(`${e.name}, ${CHAMPION_TRAITS[e.trait].title}`, CHAMPION_TRAITS[e.trait].tell, CHAMPION_COLORS[e.trait], 2400)
           break
+        case 'shrine_resolved': {
+          const shrine = this.state.shrine
+          if (!shrine) break
+          const at = cellCenter(shrine.cell)
+          if (e.won) this.effects.push({ kind: 'nova', at, t0: now, dur: 900 })
+          this.effects.push({ kind: 'float', at, text: e.won ? 'SHRINE HELD' : 'SHRINE LOST', color: e.won ? '#ffe0a0' : '#c98a8a', weight: 3, t0: now, dur: 1600 })
+          break
+        }
         case 'champion_felled':
           this.effects.push({ kind: 'nova', at: e.at, t0: now, dur: 700 })
           this.effects.push({ kind: 'float', at: e.at, text: 'ALL READY', color: '#ffe0a0', weight: 3, t0: now + 120, dur: 1500 })

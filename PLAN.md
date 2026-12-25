@@ -79,6 +79,11 @@ and the release profile for current measurements.
 >   trait (Swift, Ironhide, Warded, Undying), a seeded name. Read beside the
 >   wave draw like the Goldback, never on the same wave. Felling one readies
 >   every ability, the execute and all command charges.
+> - **Shrines** (`src/engine/shrine.ts`): an optional stand on the road, 65%
+>   of the way along the current route. Older rules offer one, after wave 4,
+>   for gold. Rules 11 wakes another every seven waves (4, 11, 18, ...), its
+>   gift read beside the seed: gold, Spire HP, or a lasting +20% damage for
+>   the towers that stood guard. Losing or ignoring one costs nothing.
 > - **Contracts** (`src/data/contracts.ts`, `src/engine/contracts.ts`): three
 >   standing per-run goals held in `MetaState`, drawn from the account's own
 >   record so a reload cannot reroll them, with target and pay fixed at the

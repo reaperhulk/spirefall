@@ -100,6 +100,8 @@ export interface RngStreams {
   boons: Rng // wave-boon offers — own stream so boons never reshuffle relic draws
 }
 
+export type ShrineGift = 'coffer' | 'hearth' | 'oath'
+
 export interface Tower {
   id: number
   type: TowerType
@@ -119,6 +121,7 @@ export interface Tower {
   siegeTarget?: number
   siegeAim?: number
   stormCharge?: number
+  sworn?: boolean // guarded an Oath shrine to its end
   jamTicks?: number // Sapper charge: the tower cannot act while > 0
   overcharged?: boolean // armed: the next shot lands at OVERCHARGE_DAMAGE_PCT
   overchargeCd?: number // ticks until this tower can be overcharged again
@@ -202,7 +205,8 @@ export interface RunState {
   assault?: { id: AssaultId; fromWave: number; untilWave: number } | null
   waveStats?: { wave: number; kills: number; bankedGold: number; bonusCollected: number; bonusMissed: number; damageTaken: number }
   layoutVersion?: number
-  shrine?: { cell: CellPos; status: 'offered' | 'active' | 'won' | 'lost'; wave: number; guardTicks?: number } | null
+  shrine?: { cell: CellPos; status: 'offered' | 'active' | 'won' | 'lost'; wave: number; guardTicks?: number; gift?: ShrineGift } | null
+  shrinesHeld?: number // defences won this run
   leaks?: { tick: number; wave: number; enemy: EnemyType; damage: number }[]
   mapSeed: string // '' = legacy fixed map, else seed for generateMap
   wave: number // wave currently active or last started
@@ -288,6 +292,7 @@ export type GameEvent =
   | { type: 'assault_chosen'; assault: AssaultId }
   | { type: 'assault_reward'; assault: AssaultId; gold: number }
   | { type: 'doctrine_trigger'; doctrine: DoctrineId; id: number; at: Vec }
+  | { type: 'shrine_offered'; gift: ShrineGift }
   | { type: 'shrine_resolved'; won: boolean; gold: number }
   | { type: 'boss_warning'; id: number }
   | { type: 'doctrine_chosen'; doctrine: DoctrineId }

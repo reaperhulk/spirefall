@@ -76,6 +76,7 @@ import {
 import { BRIDGE_DAMAGE_PCT, MARSH_SPEED_PCT, MESA_RANGE_PCT } from '../data/biomes'
 import { blockedGrid, cellCenter, cellIndex, cellOf, distSq, nextCell, sameCell } from './grid'
 import { nextInt } from './rng'
+import { SWORN_DAMAGE_PCT } from './shrine'
 import type { TowerSpecId } from '../data/content'
 import type { AbilityId, CellPos, Coin, Enemy, GameEvent, RelicId, RunState, Tower, TowerType, Vec } from './types'
 import { scaledHp } from './waves'
@@ -128,6 +129,7 @@ export function damageBreakdown(
   if (tower.enhance > 0) parts.push({ source: `Enhance +${tower.enhance}`, pct: ENHANCE_DAMAGE_PCT * tower.enhance })
   const veteran = veteranDamagePct(state, tower)
   if (veteran > 0) parts.push({ source: `Battle-Hardened ${'★'.repeat(veterancyStars(tower.kills))}`, pct: veteran })
+  if (tower.sworn) parts.push({ source: 'Sworn (shrine)', pct: SWORN_DAMAGE_PCT })
   const aura = beaconAuraPct(state, tower)
   if (aura > 0) parts.push({ source: 'Beacon aura', pct: aura })
   // Lance ramp: the LIVE stack count, so the panel reads what the next shot
@@ -474,7 +476,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
       }
     }
     if (siegeBurst || stormBurst) events.push({ type: 'doctrine_trigger', doctrine: siegeBurst ? 'siege' : 'storm', id: tower.id, at: origin })
-    const pct = effectiveDamagePct(state, tower.type) + ENHANCE_DAMAGE_PCT * tower.enhance + beaconAuraPct(state, tower) + veteranDamagePct(state, tower)
+    const pct = effectiveDamagePct(state, tower.type) + ENHANCE_DAMAGE_PCT * tower.enhance + beaconAuraPct(state, tower) + veteranDamagePct(state, tower) + (tower.sworn ? SWORN_DAMAGE_PCT : 0)
     let baseDamage = Math.floor((def.damage * pct) / 100)
     if (tower.spec === 'mortar') baseDamage = Math.floor((baseDamage * MORTAR_DAMAGE_PCT) / 100)
     else if (tower.spec === 'breaker') baseDamage = Math.floor((baseDamage * BREAKER_DAMAGE_PCT) / 100)

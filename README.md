@@ -69,7 +69,7 @@ npm run dev     # then open http://localhost:5173
   Guardian kills at waves 6/12/18 permanently unlock the next biomes and award
   first-kill Sparks at settlement. Accept three-wave Iron Column or Swift Swarm
   assaults for explicit rewards, or skip the extra danger. Take an
-  optional shrine defense for extra gold, take an opt-in Trial for bonus sparks (Glass Spire, Swift Horde, Iron Horde, Famine,
+  optional shrine defenses for gold, Spire health or sworn towers, take an opt-in Trial for bonus sparks (Glass Spire, Swift Horde, Iron Horde, Famine,
   No Mercy, Blackout), race the normalized **Daily** (fixed progression, arsenal and rules, with day streaks),
   or share any run as a link with `?seed=<anything>`.
 

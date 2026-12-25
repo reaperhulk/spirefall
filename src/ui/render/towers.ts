@@ -14,6 +14,7 @@ import { getRunMap } from '../../engine/mapgen'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
 import { animTime, circle, drawStar, glow, px, roundRect } from './primitives'
+import { SHRINE_COLORS } from './shrine'
 import { CELL_PX, COLORS } from './theme'
 import { drawTowerBody } from './tower-bodies'
 import type { RenderUiState } from './types'
@@ -70,6 +71,13 @@ export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, 
       ctx.lineTo(cx - 3.5, gy + 4.5)
       ctx.closePath()
       ctx.fill()
+    }
+
+    // Sworn at an Oath shrine: a violet band across the foot of the plate.
+    if (t.sworn) {
+      glow(ctx, cx, gy + CELL_PX - 5, 9, SHRINE_COLORS.oath, 0.5)
+      ctx.fillStyle = SHRINE_COLORS.oath
+      ctx.fillRect(cx - 6, gy + CELL_PX - 6, 12, 2)
     }
 
     // Recoil: attackers kick back along their aim for a blink after firing.

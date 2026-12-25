@@ -1,3 +1,4 @@
+import { SHRINE_GIFTS, shrineGuards } from '../engine/shrine'
 import { ASSAULTS, assaultOptions, type AssaultId } from '../engine/campaign'
 import { getRunMap } from '../engine/mapgen'
 import type { DoctrineId } from '../data/doctrines'
@@ -30,8 +31,9 @@ export function RunPlanning({state, meta, watching, onChoose, onShrine, onAssaul
       {!watching && <BuildDoctrine state={state} choose={onChoose} />}
       {!state.doctrine && (state.wave < 2 || state.phase !== 'build') && <p>Choose a permanent doctrine between waves after clearing wave 2.</p>}
       {state.shrine && <section className="doctrine-panel" aria-label="Relic shrine">
-        <strong>Shrine at column {state.shrine.cell.cx + 1}, row {state.shrine.cell.cy + 1}</strong>
-        <p>Station two combat towers within three cells for at least three seconds, and keep enemies outside its ring for one wave to earn {100 + state.shrine.wave * 12} gold. Failure costs no Spire health.</p>
+        <h3>{SHRINE_GIFTS[state.shrine.gift ?? 'coffer'].name}</h3>
+        <p>Hold it for one wave: no enemy inside its ring, and two combat towers within three cells for at least three seconds. {shrineGuards(state).length} in reach now.</p>
+        <p>It grants <b>{SHRINE_GIFTS[state.shrine.gift ?? 'coffer'].gift(state.shrine.status === 'offered' ? state.wave + 1 : state.shrine.wave)}</b>. Losing it costs nothing.</p>
         {state.shrine.status === 'offered' && !watching && state.phase === 'build' ? <button className="primary-btn" data-testid="accept-shrine" onClick={onShrine}>Accept shrine defense</button> : <b>{state.shrine.status === 'offered' ? (state.phase === 'build' ? 'Shrine available' : 'Accept it between waves') : state.shrine.status === 'active' ? 'Defending this wave' : state.shrine.status === 'won' ? 'Shrine secured' : 'Shrine lost'}</b>}
       </section>}
       {state.relics.length > 0 && <section className="doctrine-panel" aria-label="Relics held" data-testid="held-relics">

@@ -167,6 +167,10 @@ const MECHANICS: MechanicEntry[] = [
     body: `Heavy units marked ⚔ are elites — Snipers deal +${SNIPER_ELITE_BONUS_PCT}% damage to them. Waves 6, 12, 18 and 24 close an act; every ${BOSS_WAVE_INTERVAL}th wave after victory is led by a boss, and the boss roster rotates as you go deeper.`,
   },
   {
+    title: 'Shrines',
+    body: 'A shrine wakes on the road after wave 4, and again every seven waves. Select it to hear its terms. To hold it, keep two combat towers within three cells and let nothing into its ring for a wave. It pays gold, Spire health, or a lasting oath to the towers that stood guard. Losing it costs nothing.',
+  },
+  {
     title: 'Champions',
     body: `From wave ${CHAMPION_FIRST_WAVE}, some waves are led by a champion: one named elite with a crown, three times its kind's health and one trait. ${Object.values(CHAMPION_TRAITS).map((t) => `${t.title.replace('the ', '')}: ${t.tell}`).join(' ')} When it falls, every ability, the execute and all command charges are ready again, so spend them on it.`,
   },

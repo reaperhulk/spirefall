@@ -65,7 +65,8 @@ import {
 } from './combat'
 import { cloneRun } from './clone'
 import { VENT_DAMAGE_BASE, VENT_PERIOD_TICKS, VENT_RADIUS } from '../data/biomes'
-import { blockedGrid, canPlaceTower, cellCenter, distanceField, distSq, inBounds, pathFrom } from './grid'
+import { guardShrine, settleShrine } from './shrine'
+import { canPlaceTower, cellCenter, distSq, inBounds } from './grid'
 import { getRunMap } from './mapgen'
 import type { MapDef } from '../data/maps'
 import type { PendingSpawn,
@@ -106,11 +107,7 @@ export function step(state: RunState, commands: Command[]): StepResult {
     const field = navigation(map, s.towers).field
     spawnDue(s, events)
     moveEnemies(s, map, field, events)
-    if (s.shrine?.status === 'active' && s.towers.filter(t => !TOWERS[t.type].support && distSq(cellCenter(t.cell), cellCenter(s.shrine!.cell)) <= 3000 * 3000).length >= 2) s.shrine.guardTicks = (s.shrine.guardTicks ?? 0) + 1
-    if (s.shrine?.status === 'active' && s.enemies.some(e => e.hp > 0 && distSq(e.pos, cellCenter(s.shrine!.cell)) < 1200 * 1200)) {
-      s.shrine.status = 'lost'
-      events.push({ type: 'shrine_resolved', won: false, gold: 0 })
-    }
+    guardShrine(s, events)
     ventsErupt(s, map, events)
     if (s.spireHp === 0) {
       endRun(s, events)
@@ -858,23 +855,6 @@ function offerCataclysm(s: RunState, events: GameEvent[]): void {
   const secondIdx = second.value >= first.value ? second.value + 1 : second.value
   s.cataclysmOffer = [CATACLYSM_IDS[first.value]!, CATACLYSM_IDS[secondIdx]!]
   events.push({ type: 'cataclysm_offered', options: [...s.cataclysmOffer], wave: s.wave })
-}
-
-// The shrine: an active defence resolves on its wave's clear; after wave 4
-// one is offered two-thirds of the way down the current route.
-function settleShrine(s: RunState, events: GameEvent[]): void {
-  if (s.shrine?.status === 'active') {
-    const won = (s.shrine.guardTicks ?? 0) >= 90
-    const shrineGold = won ? 100 + s.wave * 12 : 0
-    s.gold += shrineGold
-    s.shrine.status = won ? 'won' : 'lost'
-    events.push({ type: 'shrine_resolved', won, gold: shrineGold })
-  }
-  if (s.wave === 4 && !s.shrine) {
-    const map = getRunMap(s)
-    const path = pathFrom(map, distanceField(map, blockedGrid(map, s.towers)), map.spawn)
-    s.shrine = { cell: path[Math.floor((path.length * 65) / 100)] ?? { cx: 16, cy: map.spire.cy }, status: 'offered', wave: 5, guardTicks: 0 }
-  }
 }
 
 // Relic offers at a build phase: Ashen Road's debt first, then the regular

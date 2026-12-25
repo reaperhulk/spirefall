@@ -9,6 +9,7 @@ import { Icon } from './Icon'
 import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
 import { ContractBoard } from './ContractBoard'
+import { SHRINE_GIFTS } from '../engine/shrine'
 import { contractDef, fulfilledContracts, swapContract } from '../engine/contracts'
 import { commandChargeCap, DOCTRINES } from '../data/doctrines'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -279,6 +280,13 @@ export default function App() {
           // Once a run: the counter is a button players may not connect to it.
           jamTaught.current = s.seed
           setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: 'A Sapper jammed a tower. Select it and overcharge (O) to free it.' }))
+        } else if (e.type === 'shrine_offered' && !session.replaying) {
+          setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: `${SHRINE_GIFTS[e.gift].name}: select it on the field to hear its terms.` }))
+        } else if (e.type === 'shrine_resolved') {
+          const shrine = s.shrine
+          const terms = shrine ? SHRINE_GIFTS[shrine.gift ?? 'coffer'].gift(shrine.wave) : ''
+          const text = e.won ? `The shrine holds: ${terms}.` : 'The shrine went dark. The Spire is no worse for it.'
+          setNotice((last) => ({ id: (last?.id ?? 0) + 1, text }))
         } else if (e.type === 'command_rejected' && !session.replaying) {
           const text = explainRejection(s, e.command, e.reason)
           if (text !== null) setNotice((last) => ({ id: (last?.id ?? 0) + 1, text }))
@@ -603,6 +611,8 @@ export default function App() {
         return
       }
     }
+    // The shrine answers for itself: its terms are in the plan.
+    if (!tower && live.phase === 'build' && live.shrine?.status === 'offered' && sameCell(live.shrine.cell, cell)) setShowPlan(true)
     setSelectedTowerId(tower ? tower.id : null)
   }
 

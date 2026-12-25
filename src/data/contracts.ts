@@ -127,7 +127,7 @@ export const CONTRACTS: ContractDef[] = [
     goal: () => 'Accept the shrine and hold it for a wave',
     available: always,
     target: () => 1,
-    progress: (run) => Number(run.shrine?.status === 'won'),
+    progress: (run) => run.shrinesHeld ?? Number(run.shrine?.status === 'won'),
     payPct: 90,
   },
   {
