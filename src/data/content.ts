@@ -576,7 +576,7 @@ export const BOONS = {
   swift: { name: 'Quickened Air', effect: '2× recharge', description: 'Ability cooldowns recover +1/tick this wave.' },
   frosted: { name: 'Hoarfrost Wind', effect: '−10% speed', description: 'Enemies move 10% slower this wave.' },
   bounty: { name: 'War Levy', effect: '+2g/kill', description: '+2 gold per kill this wave.' },
-  // From rules 20:
+  // Offered under rules 20 only (see boonPool):
   clear_air: { name: 'Clear Air', effect: '+12% range', description: 'Towers see 12% farther this wave.' },
   keen_edge: { name: 'Keen Edge', effect: '+10% crit', description: 'Towers have +10% critical hit chance this wave.' },
   rust: { name: 'Rust Rain', effect: '½ armor', description: 'Enemies march this wave with half their armor, and shields 2 thinner.' },
@@ -585,7 +585,7 @@ export const BOONS = {
 
 export type BoonId = keyof typeof BOONS
 export const BOON_IDS = Object.keys(BOONS) as BoonId[]
-/** The four every run has known; the rest joined with rules 20. */
+/** The four on offer; the rest belong to runs begun under rules 20. */
 export const FIRST_BOONS: readonly BoonId[] = ['sharpened', 'swift', 'frosted', 'bounty']
 export const BOON_RANGE_PCT = 112
 export const BOON_CRIT_PCT = 10

@@ -11,7 +11,7 @@ import { bossForWave } from './waves'
 export const modernRules = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 5
 // Rules 6: the incremental layer — depth-scaled spark pay, guardian spoils,
 // the sealed relic pool. Rules-5 runs and replays keep their exact outcomes.
-export const RULES_VERSION: number = 20
+export const RULES_VERSION: number = 21
 export const rules6 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 6
 // Rules 7: correctness fixes that move outcomes. An enemy at 0 hp can no
 // longer reach the Spire (an executed or burned one used to walk in), gale haste no longer counts as a slow, a regular relic
@@ -36,9 +36,11 @@ export const rules14 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 14
 export const rules11 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 11
 // Rules 12: vows (vows.ts). Rules 13: natives (natives.ts).
 // Rules 15: formations (formations.ts). Rules 16: relic bonds (bonds.ts). Rules 17: the peddler (peddler.ts). Rules 18: third paths (mastery.ts). Rules 19: daily decrees (decrees.ts).
-// Rules 20: four more wave blessings. Mending is only offered where it can mend.
+// Rules 20 offered four more wave blessings (mending only where it can mend).
+// Rules 21 went back to the first four: with all eight on offer the deep build
+// hunt found cheap wins on four seeds. Runs begun under 20 keep theirs.
 export function boonPool(s: Pick<RunState, 'rulesVersion' | 'trials' | 'spireHp' | 'spireMaxHp'>): readonly BoonId[] {
-  if ((s.rulesVersion ?? 4) < 20) return FIRST_BOONS
+  if (s.rulesVersion !== 20) return FIRST_BOONS
   const canMend = s.spireHp < s.spireMaxHp && !s.trials.includes('no_mercy')
   return canMend ? BOON_IDS : BOON_IDS.filter((b) => b !== 'masons')
 }

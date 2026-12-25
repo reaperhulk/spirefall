@@ -4,7 +4,7 @@ import type { MetaUpgradeId } from '../data/metaTree'
 import { META_TREE } from '../data/metaTree'
 import { nextInt, type Rng } from '../engine/rng'
 import { familyRelicsAvailable } from '../engine/campaign'
-import { BOON_IDS, type BoonId, EXECUTE_THRESHOLD_PCT, relicSkipGold, TOWERS } from '../data/content'
+import { FIRST_BOONS, type BoonId, EXECUTE_THRESHOLD_PCT, relicSkipGold, TOWERS } from '../data/content'
 import type { RelicId, RunState, Targeting, TowerType } from '../engine/types'
 import { type Bot, type BuildKnobs, buildActions, RELIC_PRIORITY, waveActions } from './bots'
 import { PLACEMENT_STRATEGIES, type PlacementStrategy } from './placement'
@@ -47,7 +47,7 @@ export interface PolicyGenome {
   // attention-free CEILING — requesting every ready tower, with the engine
   // enforcing the shared charge pool. Attention-limited pilots live separately.
   overchargePolicy?: 'never' | 'boss' | 'ready'
-  // Boon doctrine: preference ranking over BOON_IDS; absent = always skip.
+  // Boon doctrine: preference ranking over FIRST_BOONS; absent = always skip.
   boonPriority?: BoonId[]
   // Execute doctrine: true = finish every ready wounded enemy (the
   // attention-free ceiling). Absent/false = never.
@@ -138,7 +138,7 @@ export function randomGenome(rng: Rng): { genome: PolicyGenome; rng: Rng } {
   }
   const oc = pickOne(r, OVERCHARGE_POLICIES)
   r = oc.rng
-  const boons = shuffled(r, BOON_IDS)
+  const boons = shuffled(r, FIRST_BOONS)
   r = boons.rng
   const exec = draw(r, 0, 1)
   r = exec.rng
@@ -284,7 +284,7 @@ export function mutateGenome(rng: Rng, genome: PolicyGenome): { genome: PolicyGe
       }
       case 12: {
         // Reshuffle the boon doctrine (or grant one to a boon-blind genome).
-        const b = shuffled(r, BOON_IDS)
+        const b = shuffled(r, FIRST_BOONS)
         r = b.rng
         g.boonPriority = b.value
         break
@@ -360,7 +360,7 @@ export function makePolicyBot(genome: PolicyGenome): Bot {
       const acts = buildActions(state, (s) => pickWeighted(s, genome), knobs)
       if (state.boonOffer !== null && genome.boonPriority) {
         // A boon the genome never ranked comes last.
-        const rank = (b: BoonId) => (genome.boonPriority!.includes(b) ? genome.boonPriority!.indexOf(b) : BOON_IDS.length)
+        const rank = (b: BoonId) => (genome.boonPriority!.includes(b) ? genome.boonPriority!.indexOf(b) : FIRST_BOONS.length)
         const pick = [...state.boonOffer].sort((a, b) => rank(a) - rank(b))[0]!
         acts.unshift({ type: 'choose_boon', boon: pick })
       }

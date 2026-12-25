@@ -173,10 +173,11 @@ describe('wave boons', () => {
       return step(s, []).state.spireHp
     }
     expect(cleared('masons')).toBe(cleared(null) + BOON_MASONS_HP)
-    const s = createRun(createMeta(), 'boon-lab')
+    const s = { ...createRun(createMeta(), 'boon-lab'), rulesVersion: 20 }
     expect(boonPool(s)).not.toContain('masons')
     expect(boonPool({ ...s, spireHp: 3 })).toEqual(BOON_IDS)
     expect(boonPool({ ...s, spireHp: 3, trials: ['no_mercy'] })).not.toContain('masons')
-    expect(boonPool({ ...s, spireHp: 3, rulesVersion: 19 })).toEqual(FIRST_BOONS) // runs begun before keep their four
+    expect(boonPool({ ...s, spireHp: 3, rulesVersion: 19 })).toEqual(FIRST_BOONS)
+    expect(boonPool({ ...createRun(createMeta(), 'boon-lab'), spireHp: 3 })).toEqual(FIRST_BOONS) // withdrawn from new runs
   })
 })
