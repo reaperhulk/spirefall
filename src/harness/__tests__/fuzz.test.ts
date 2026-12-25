@@ -525,8 +525,9 @@ describe('build fuzzer', () => {
   // the depth bound is a wave tighter.
   //
   // Rules 20's blessings moved it once more: 4 of these 48. Over 112 runs on
-  // seeds of their own the comp won 6 before the blessings and 4 after, at a
-  // mean of 17.9 and 17.2 waves, so it is the seeds that are kind and not the
+  // seeds of their own the comp won 6 before the blessings and 4 after (with
+  // Clear Air at 10%, and two champion traits since withdrawn), at a mean of
+  // 17.9 and 17.2 waves, so it is the seeds that are kind and not the
   // rules. Twice the seeds, then, at the same one in sixteen.
   it('the cannon comp cannot reach below its rebalanced floor', () => {
     const wins: string[] = []

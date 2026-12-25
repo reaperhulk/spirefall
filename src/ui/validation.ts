@@ -42,7 +42,7 @@ export function validRun(value: unknown): value is RunState {
     if (s.schemaVersion !== 1 || typeof s.seed !== 'string' || s.seed.length > 512 || typeof s.mapSeed !== 'string') return false
     if (!BIOME_IDS.includes(s.biome) || !nat(s.mapId) || !nat(s.tick) || s.mapSeed.length > 512 || (s.mapSeed === '' && s.mapId >= MAPS.length)) return false
     if (s.layoutVersion !== undefined && ![1,2,3].includes(s.layoutVersion)) return false
-    if (s.rulesVersion !== undefined && ![4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].includes(s.rulesVersion)) return false
+    if (s.rulesVersion !== undefined && ![4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].includes(s.rulesVersion)) return false
     if (s.frontierWave !== undefined && !nat(s.frontierWave)) return false
     if (s.sealedRelics !== undefined && (!Array.isArray(s.sealedRelics) || !s.sealedRelics.every(r => known(RELICS, r)))) return false
     if (s.relicSpoils !== undefined && typeof s.relicSpoils !== 'boolean') return false
@@ -133,7 +133,7 @@ export function parseRecording(text: string): Recording | null {
     const legacy = (d as {v: number}).v === 2 && RULES_VERSION === 1
     // Rules 5 snapshots new mechanics in initial.rulesVersion. Absent markers
     // preserve all rules-3/4 command semantics and RNG consumption.
-    if ((!legacy && (d.v !== 3 || ![3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, RULES_VERSION].includes(d.rules))) || !validRun(d.initial) || !Array.isArray(d.log) || d.log.length > 120000) return null
+    if ((!legacy && (d.v !== 3 || ![3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, RULES_VERSION].includes(d.rules))) || !validRun(d.initial) || !Array.isArray(d.log) || d.log.length > 120000) return null
     let previous = d.initial.tick
     for (const c of d.log) {
       if (!object(c) || !nat(c.tick) || c.tick < previous || !validCommand(c.command)) return null

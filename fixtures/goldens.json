@@ -5,7 +5,7 @@
     "kills": 1239,
     "outcome": "defeat",
     "sparks": 715,
-    "stateHash": "64fbf20a"
+    "stateHash": "2bf07a43"
   },
   "afk-fresh": {
     "ticks": 211,
@@ -13,7 +13,7 @@
     "kills": 0,
     "outcome": "defeat",
     "sparks": 0,
-    "stateHash": "05a8e633"
+    "stateHash": "03722e1a"
   },
   "greedy-fresh": {
     "ticks": 3701,
@@ -21,7 +21,7 @@
     "kills": 276,
     "outcome": "defeat",
     "sparks": 235,
-    "stateHash": "112255cf"
+    "stateHash": "62e463d0"
   },
   "balanced-fresh": {
     "ticks": 5711,
@@ -29,7 +29,7 @@
     "kills": 433,
     "outcome": "defeat",
     "sparks": 352,
-    "stateHash": "f2f87672"
+    "stateHash": "4f13e6c4"
   },
   "balanced-rich": {
     "ticks": 7573,
@@ -37,22 +37,22 @@
     "kills": 667,
     "outcome": "defeat",
     "sparks": 448,
-    "stateHash": "f4d037cd"
+    "stateHash": "54194a7a"
   },
   "active-fresh": {
-    "ticks": 8364,
+    "ticks": 8518,
     "wavesCleared": 15,
-    "kills": 822,
+    "kills": 823,
     "outcome": "defeat",
     "sparks": 544,
-    "stateHash": "5a542068"
+    "stateHash": "d06de534"
   },
   "active-rich": {
-    "ticks": 13259,
+    "ticks": 13159,
     "wavesCleared": 17,
-    "kills": 1164,
+    "kills": 1165,
     "outcome": "defeat",
     "sparks": 662,
-    "stateHash": "bf7683b4"
+    "stateHash": "24ac8193"
   }
 }

@@ -4,7 +4,6 @@
 
 import { getRunMap } from '../../engine/mapgen'
 import { ENEMIES, MANTRAP_IMMUNE_TICKS, EXECUTE_THRESHOLD_PCT } from '../../data/content'
-import { MARSHAL_RADIUS } from '../../engine/champions'
 import { nativePacePct } from '../../engine/natives'
 import type { Enemy, EnemyType, Vec } from '../../engine/types'
 import { drawBossBody } from './bosses'
@@ -135,13 +134,6 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
       ctx.translate(x, y)
       ctx.strokeStyle = trait
       ctx.lineWidth = 1.8
-      if (e.champion === 'marshal') {
-        // How far its orders carry.
-        ctx.globalAlpha = 0.3
-        circle(ctx, 0, 0, px(MARSHAL_RADIUS))
-        ctx.stroke()
-        ctx.globalAlpha = 1
-      }
       circle(ctx, 0, 0, r + 6)
       ctx.setLineDash([7, 4])
       ctx.lineDashOffset = settings.reducedMotion ? 0 : -t0 * 0.25

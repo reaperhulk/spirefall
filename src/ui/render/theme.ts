@@ -46,8 +46,6 @@ export const CHAMPION_COLORS: Record<ChampionTrait, string> = {
   ironhide: '#c3ccd9',
   warded: '#8ab8ff',
   undying: '#8ee08a',
-  marshal: '#ff9a5c',
-  twice_born: '#d79bff',
 }
 
 // High-visibility alternates, derived from the Okabe–Ito colorblind-safe
