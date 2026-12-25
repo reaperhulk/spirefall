@@ -334,6 +334,9 @@ export class GameSession {
             case 'arrow':
               this.effects.push({ kind: 'bolt', from: e.from, to: e.to, color, crit: e.crit, t0: now, dur: 110 })
               break
+            case 'spikes':
+              this.effects.push({ kind: 'splash', at: e.from, t0: now, dur: 160 })
+              break
             default:
               this.effects.push({ kind: 'beam', from: e.from, to: e.to, color, t0: now, dur: e.crit ? 180 : 120 })
               break

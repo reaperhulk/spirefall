@@ -4,7 +4,7 @@ import { densestEnemyCell } from '../engine/combat'
 import { cellCenter, distSq, sameCell } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
 import type { CataclysmId, Command, RelicId, RunState, Targeting, TowerType } from '../engine/types'
-import { buildCandidates, pickBuildCell, type PlacementStrategy } from './placement'
+import { buildCandidates, pickBuildCell, pickLaidCell, type PlacementStrategy } from './placement'
 
 // Bots are deterministic pure functions of the state — no randomness, so a
 // (seed, bot) pair always produces the same run. Called once per tick; they
@@ -81,8 +81,8 @@ export const RELIC_PRIORITY: RelicId[] = [
 // (arrows shred it, cannons are slow overkill), but armor scales on the hp
 // curve, so from the midgame the competent answer leans on cannons and
 // snipers — heavy hits barely feel flat reduction, rapid fire bleeds it.
-const EARLY_RATIO: Record<TowerType, number> = { arrow: 5, cannon: 2, frost: 1, tesla: 3, sniper: 2, mint: 1, beacon: 1, lance: 0 }
-const LATE_RATIO: Record<TowerType, number> = { arrow: 4, cannon: 4, frost: 1, tesla: 2, sniper: 3, mint: 1, beacon: 1, lance: 0 }
+const EARLY_RATIO: Record<TowerType, number> = { arrow: 5, cannon: 2, frost: 1, tesla: 3, sniper: 2, mint: 1, beacon: 1, lance: 0, spikes: 0 }
+const LATE_RATIO: Record<TowerType, number> = { arrow: 4, cannon: 4, frost: 1, tesla: 2, sniper: 3, mint: 1, beacon: 1, lance: 0, spikes: 0 }
 const HEAVY_META_WAVE = 9 // armor starts to bite; the build plan pivots
 
 // Transformative relics reward building AROUND them — that's their point.
@@ -108,7 +108,7 @@ function pickBuildType(state: RunState): TowerType {
       ratio[type] += 2
     }
   }
-  const counts: Record<TowerType, number> = { arrow: 0, cannon: 0, frost: 0, tesla: 0, sniper: 0, mint: 0, beacon: 0, lance: 0 }
+  const counts: Record<TowerType, number> = { arrow: 0, cannon: 0, frost: 0, tesla: 0, sniper: 0, mint: 0, beacon: 0, lance: 0, spikes: 0 }
   for (const t of state.towers) counts[t.type] += 1
   let best: TowerType = 'arrow'
   let bestScore = -Infinity
@@ -225,7 +225,7 @@ export function buildActions(
     const type = pickType(state)
     const cost = towerTier(type, 1).cost
     if (state.gold >= cost) {
-      const spot = pickBuildCell(state, knobs.placement)
+      const spot = TOWERS[type].laid ? pickLaidCell(state) : pickBuildCell(state, knobs.placement)
       if (spot) return [...collect, { type: 'place_tower', tower: type, cell: spot }]
     }
   }

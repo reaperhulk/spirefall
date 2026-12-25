@@ -14,12 +14,16 @@ import { PLACEMENT_STRATEGIES, type PlacementStrategy } from './placement'
 // for strategies that break the intended difficulty curve. Everything is
 // JSON, so any find is trivially reproducible and pinnable as a regression.
 
-export const TOWER_TYPES: TowerType[] = ['arrow', 'cannon', 'frost', 'tesla', 'sniper', 'mint', 'beacon', 'lance']
+export const TOWER_TYPES: TowerType[] = ['arrow', 'cannon', 'frost', 'tesla', 'sniper', 'mint', 'beacon', 'lance', 'spikes']
+
+// Spikes came later: genomes pinned before them say nothing about them and
+// never lay one.
+type PerTower<T> = Record<Exclude<TowerType, 'spikes'>, T> & { spikes?: T }
 
 export interface PolicyGenome {
   doctrine?: DoctrineId | null
   focusRelics?: boolean
-  ratio: Record<TowerType, number> // build weights, 0 = never build
+  ratio: PerTower<number> // build weights, 0 = never build
   earlyType: TowerType // what to build before wave 3
   upgradeAtTowers: number
   targetBase: number
@@ -36,7 +40,7 @@ export interface PolicyGenome {
   // and absent fields must reproduce the exact behavior they were pinned
   // with — makePolicyBot defaults each to the pre-axis semantics.
   placement?: PlacementStrategy // spatial doctrine incl. mazing (placement.ts)
-  specByType?: Record<TowerType, 0 | 1> // per-type tier-3 paths (32 combos, not 2)
+  specByType?: PerTower<0 | 1> // per-type tier-3 paths (32 combos, not 2)
   enhanceFocus?: 'spread' | 'focus' // focus = max ONE tower out
   targetingByType?: Partial<Record<TowerType, Targeting>> // per-type fire doctrine
   // Overcharge doctrine (2026-07, active-play package). The bot plays the
@@ -92,7 +96,7 @@ export function randomGenome(rng: Rng): { genome: PolicyGenome; rng: Rng } {
     r = w.rng
     ratio[t] = w.value
   }
-  if (TOWER_TYPES.every((t) => ratio[t] === 0)) ratio.arrow = 1 // never a build-nothing genome
+  if (TOWER_TYPES.every((t) => !ratio[t])) ratio.arrow = 1 // never a build-nothing genome
   const early = pickOne(r, ['arrow', 'arrow', 'cannon', 'frost'] as const) // cheap openers dominate the draw
   r = early.rng
   const upgradeAt = draw(r, 3, 12)
@@ -192,7 +196,7 @@ export function mutateGenome(rng: Rng, genome: PolicyGenome): { genome: PolicyGe
         const w = draw(r, 0, 8)
         r = w.rng
         g.ratio[t.value] = w.value
-        if (TOWER_TYPES.every((k) => g.ratio[k] === 0)) g.ratio[t.value] = 1
+        if (TOWER_TYPES.every((k) => !g.ratio[k])) g.ratio[t.value] = 1
         break
       }
       case 1: {
@@ -252,7 +256,7 @@ export function mutateGenome(rng: Rng, genome: PolicyGenome): { genome: PolicyGe
         const t = pickOne(r, TOWER_TYPES)
         r = t.rng
         g.specByType ??= Object.fromEntries(TOWER_TYPES.map((k) => [k, g.specChoice])) as Record<TowerType, 0 | 1>
-        g.specByType[t.value] = (1 - g.specByType[t.value]) as 0 | 1
+        g.specByType[t.value] = (1 - (g.specByType[t.value] ?? 0)) as 0 | 1
         break
       }
       case 9: {
@@ -318,7 +322,7 @@ function pickWeighted(state: RunState, genome: PolicyGenome): TowerType {
   let best: TowerType = 'arrow'
   let bestScore = -Infinity
   for (const type of state.availableTowers) {
-    const w = genome.ratio[type]
+    const w = genome.ratio[type] ?? 0
     if (w <= 0) continue
     const score = w - counts[type] * (10 / w)
     if (score > bestScore) {

@@ -161,5 +161,5 @@ export function warSupply(s: RunState): number {
 }
 export const TOWER_ROLES: Record<TowerType, string> = {
   arrow: 'Air defense', cannon: 'Crowd breaker', frost: 'Control', tesla: 'Chain damage',
-  sniper: 'Elite hunter', mint: 'Income', beacon: 'Support aura', lance: 'Boss damage',
+  sniper: 'Elite hunter', mint: 'Income', beacon: 'Support aura', lance: 'Boss damage', spikes: 'Road trap',
 }

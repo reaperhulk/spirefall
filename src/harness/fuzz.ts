@@ -121,7 +121,7 @@ export function archetype(genome: PolicyGenome): string {
   let dominant: TowerType = 'arrow'
   let bestW = -1
   for (const t of TOWER_TYPES) {
-    const w = genome.ratio[t]
+    const w = genome.ratio[t] ?? 0
     if (w > bestW) {
       bestW = w
       dominant = t

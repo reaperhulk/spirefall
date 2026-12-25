@@ -16,7 +16,7 @@ import { settings } from '../settings'
 import { animTime, circle, drawStar, glow, px, roundRect } from './primitives'
 import { SHRINE_COLORS } from './shrine'
 import { CELL_PX, COLORS } from './theme'
-import { drawTowerBody } from './tower-bodies'
+import { drawTowerBody, spikes } from './tower-bodies'
 import type { RenderUiState } from './types'
 export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, ui: RenderUiState): void {
   const state = session.state
@@ -34,20 +34,22 @@ export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, 
 
     // Shared base plate, edged in the tower's color so types read at a
     // glance — tier 3 earns a bright edge, enhancements make it burn.
-    ctx.fillStyle = '#17232d'
+    // A plate in the road has no pad of its own.
+    const laid = t.type === 'spikes'
+    ctx.fillStyle = laid ? 'rgba(0, 0, 0, 0)' : '#17232d'
     roundRect(ctx, gx + 4.5, gy + 4.5, CELL_PX - 9, CELL_PX - 9, 5)
     ctx.fill()
     ctx.save()
     ctx.globalAlpha = t.tier >= 3 ? 1 : 0.8
     ctx.strokeStyle = color
     ctx.lineWidth = t.tier >= 3 ? 1.5 : 1
-    ctx.stroke()
+    if (!laid) ctx.stroke()
     ctx.restore()
     if (t.enhance > 0) {
       glow(ctx, cx, cy, CELL_PX * 0.55, color, Math.min(0.5, 0.12 + t.enhance * 0.07))
     }
     // Tier ≥ 2 wears corner studs on the plate.
-    if (t.tier >= 2) {
+    if (t.tier >= 2 && !laid) {
       ctx.fillStyle = color
       for (const [ox, oy] of [
         [7, 7],
@@ -90,7 +92,12 @@ export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, 
     ctx.save()
     ctx.translate(cx - Math.cos(aim) * recoil, cy - Math.sin(aim) * recoil)
     ctx.scale(s, s)
-    drawTowerBody(ctx, t, aim, t0)
+    if (laid) {
+      // The teeth leap on a strike and sink back while the plate resets.
+      ctx.scale(1.25 / s, 1.25 / s)
+      const still = settings.reducedMotion
+      spikes(ctx, t, firedAge < 90 ? 1 : firedAge < 700 && !still ? 1 - (firedAge - 90) / 610 : t.cooldown > 0 && !still ? 0 : 0.35)
+    } else drawTowerBody(ctx, t, aim, t0)
     ctx.restore()
 
     // The lance's ramp reads on the battlefield, not just in the panel: a

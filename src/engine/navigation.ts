@@ -1,9 +1,10 @@
 import type { MapDef } from '../data/maps'
 import type { Tower } from './types'
+import { TOWERS } from '../data/content'
 import { blockedGrid, cellIndex, distanceField, pathFrom } from './grid'
 const cache = new WeakMap<MapDef, Map<string, { blocked: Uint8Array; field: Int32Array; path: { cx: number; cy: number }[] }>>()
 export function navigation(map: MapDef, towers: Tower[]) {
-  const key = towers.map(t => cellIndex(map, t.cell)).join(',')
+  const key = towers.filter(t => !TOWERS[t.type].laid).map(t => cellIndex(map, t.cell)).join(',')
   let entries = cache.get(map)
   if (!entries) { entries = new Map(); cache.set(map, entries) }
   let found = entries.get(key)

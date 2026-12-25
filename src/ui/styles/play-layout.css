@@ -31,9 +31,9 @@
 .control-column { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
 .construction-panel { position: relative; flex: 1; min-height: 0; width: 100%; }
 .construction-close { display: none; }
-.shop-towers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: visible; }
-.shop-card { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 64px; padding: 6px; gap: 3px; }
-.shop-card-top { justify-content: flex-start; flex-wrap: nowrap; gap: 5px; width: 100%; }
+.shop-towers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; }
+.shop-card { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 84px; padding: 5px; gap: 2px; }
+.shop-card-top { flex-direction: column; flex-wrap: nowrap; gap: 1px; width: 100%; text-align: center; }
 .shop-card-bottom { flex-direction: row; justify-content: space-between; gap: 2px; width: 100%; }
 .shop-card .tower-dot { display: none; }
 .shop-card .tower-portrait { width: 32px; height: 32px; flex-basis: 32px; }
@@ -100,7 +100,7 @@
   .construction-panel { display: none; position: fixed; z-index: 9; inset: auto 8px 8px auto; width: min(440px, calc(100% - 16px)); max-height: calc(100dvh - 72px); padding: 44px 8px 8px; background: #101722; border: 1px solid #596174; border-radius: 12px; box-shadow: 0 -12px 36px #0009; }
   .build-open .construction-panel, .inspecting .construction-panel { display: block; }
   .construction-close { display: block; position: absolute; right: 4px; top: 2px; min-height: 40px; }
-  .construction-panel .shop-towers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .construction-panel .shop-towers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .construction-panel .shop-card { min-height: 60px; }
   .construction-panel .shop-card-name { font-size: 12px; letter-spacing: normal; }
   .construction-panel .shop-card .cost { font-size: 11px; }
@@ -131,7 +131,7 @@
   .command-dock { gap: 3px; }
   .command-dock .btn-wave { min-width: 96px; }
   .construction-panel { width: min(420px, calc(100% - 16px)); max-height: calc(100dvh - 16px); }
-  .construction-panel .shop-towers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .construction-panel .shop-towers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .construction-panel .shop-card { flex-direction: column; min-height: 76px; }
   .construction-panel .shop-card-top { flex-direction: column; }
   .construction-panel .shop-card-name { font-size: 11px; }

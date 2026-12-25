@@ -3,7 +3,7 @@
 
 
 import { getRunMap } from '../../engine/mapgen'
-import { ENEMIES, EXECUTE_THRESHOLD_PCT } from '../../data/content'
+import { ENEMIES, MANTRAP_IMMUNE_TICKS, EXECUTE_THRESHOLD_PCT } from '../../data/content'
 import type { Enemy, EnemyType, Vec } from '../../engine/types'
 import { drawBossBody } from './bosses'
 import { drawCreatureBody } from './creatures'
@@ -70,6 +70,9 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
   const wallNow = performance.now()
   const spire = getRunMap(state).spire
 
+  // One number per spot: in a crush the labels under the first bodies speak
+  // for the ones packed against them, instead of printing over each other.
+  const labelled: { x: number; y: number }[] = []
   for (const e of session.state.enemies) {
     const prev = prevById.get(e.id)
     const pos: Vec = prev
@@ -149,6 +152,21 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
       ctx.beginPath()
       ctx.arc(x, y, r + 3, 0, Math.PI * 2)
       ctx.stroke()
+    }
+    if ((e.heldTicks ?? 0) > MANTRAP_IMMUNE_TICKS) {
+      // Jaws shut around its feet until the hold runs out.
+      ctx.fillStyle = '#c3ccd9'
+      ctx.strokeStyle = '#2b3440'
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + 0.39
+        ctx.beginPath()
+        ctx.moveTo(x + Math.cos(a - 0.2) * (r + 5), y + Math.sin(a - 0.2) * (r + 5))
+        ctx.lineTo(x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2))
+        ctx.lineTo(x + Math.cos(a + 0.2) * (r + 5), y + Math.sin(a + 0.2) * (r + 5))
+        ctx.closePath()
+        ctx.fill()
+        ctx.stroke()
+      }
     }
     if (e.slowTicks > 0 && e.slowFactor > 100) {
       // Keep the wake behind the creature through bends in the path.
@@ -251,12 +269,14 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
       // so a shield value remains legible over pale terrain and other foes.
       const baseline = y + r * (e.type.startsWith('boss') ? 1.35 : 1) + ((e.frostStacks ?? 0) > 0 ? 18 : 9)
       const label = parts.join(' ')
+      const covered = e.id !== focusedId && labelled.some((l) => Math.abs(l.x - x) < 12 + label.length * 3 && Math.abs(l.y - baseline) < 9)
+      if (!covered) labelled.push({ x, y: baseline })
       ctx.strokeStyle = '#101522'
       ctx.lineWidth = 2.5
-      ctx.strokeText(label, x, baseline)
+      if (!covered) ctx.strokeText(label, x, baseline)
       ctx.lineWidth = 1
       ctx.fillStyle = e.shield > 0 ? '#c0caf5' : '#a8b0c8'
-      ctx.fillText(label, x, baseline)
+      if (!covered) ctx.fillText(label, x, baseline)
       ctx.textAlign = 'left'
     }
     // HP bar: color tells the story at a glance — green, amber, then red.

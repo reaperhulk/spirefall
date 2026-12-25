@@ -1,4 +1,6 @@
-import { blockedGrid, canPlaceTower, distanceField, inBounds, pathFrom } from '../engine/grid'
+import { TOWERS } from '../data/content'
+import { towerRangeOnBoard } from '../engine/combat'
+import { blockedGrid, canPlaceTower, cellCenter, distanceField, distSq, inBounds, pathFrom } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
 import type { CellPos, RunState } from '../engine/types'
 
@@ -41,6 +43,26 @@ export function buildCandidates(state: RunState): CellPos[] {
     }
   }
   return candidates
+}
+
+// Where a plate goes: the open road cell under the most guns, so the horde is
+// already being shot (and slowed) when it steps there. Ties keep walk order.
+export function pickLaidCell(state: RunState): CellPos | null {
+  const map = getRunMap(state)
+  const guns = state.towers
+    .filter((t) => !TOWERS[t.type].support && !TOWERS[t.type].laid)
+    .map((t) => ({ at: cellCenter(t.cell), reach: towerRangeOnBoard(state, map, t) ** 2 }))
+  let best: CellPos | null = null
+  let bestCover = -1
+  for (const c of pathFrom(map, distanceField(map, blockedGrid(map, state.towers)), map.spawn)) {
+    if (!canPlaceTower(state, map, c, 'spikes').ok) continue
+    const cover = guns.filter((g) => distSq(cellCenter(c), g.at) <= g.reach).length
+    if (cover > bestCover) {
+      best = c
+      bestCover = cover
+    }
+  }
+  return best
 }
 
 // Choose where the next tower goes. All strategies pick from the same

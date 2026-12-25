@@ -198,7 +198,7 @@ export function useGameKeyboard(options: KeyboardOptions): void {
         sessionRef.current.setSpeed(SPEEDS[next]!)
         return
       }
-      const towerIdx = ['1', '2', '3', '4', '5', '6', '7', '8'].indexOf(e.key)
+      const towerIdx = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].indexOf(e.key)
       if (towerIdx !== -1) {
         const type = TOWER_KEYS[towerIdx]!
         if (sessionRef.current.state.availableTowers.includes(type)) {

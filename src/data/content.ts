@@ -116,6 +116,7 @@ export interface TowerDef {
   name: string
   hitsAir: boolean // can this tower target fliers?
   support?: boolean // never fires (mint, beacon) — combat skips it entirely
+  laid?: boolean // lies on the ground: never blocks the road, and may be laid on it
   tiers: [TowerTierDef, TowerTierDef, TowerTierDef]
 }
 
@@ -188,6 +189,19 @@ export const TOWERS: Record<TowerType, TowerDef> = {
       { cost: 340, damage: 30, range: 4600, cooldown: 10 },
     ],
   },
+  spikes: {
+    // Laid ON the road: the horde walks over it, and every ground creature
+    // on the plate takes it from below, past its armor. The short reach is
+    // the price: one plate catches a walker about once.
+    name: 'Spikes',
+    hitsAir: false,
+    laid: true,
+    tiers: [
+      { cost: 45, damage: 24, range: 700, cooldown: 60 },
+      { cost: 70, damage: 54, range: 700, cooldown: 56 },
+      { cost: 160, damage: 110, range: 750, cooldown: 52 },
+    ],
+  },
   beacon: {
     name: 'Beacon',
     hitsAir: false,
@@ -223,6 +237,8 @@ export type TowerSpecId =
   | 'capacitor'
   | 'executor'
   | 'overpen'
+  | 'caltrops'
+  | 'mantrap'
 
 export interface TowerSpecDef {
   id: TowerSpecId
@@ -252,6 +268,10 @@ export const TOWER_SPECS: Partial<Record<TowerType, [TowerSpecDef, TowerSpecDef]
     { id: 'executor', name: 'Executor', description: 'Hits execute non-boss enemies below 10% HP.', cost: 250 },
     { id: 'overpen', name: 'Overpenetration', description: 'The slug carries through: one more enemy near the target takes full damage.', cost: 250 },
   ],
+  spikes: [
+    { id: 'caltrops', name: 'Caltrops', description: 'Everything it wounds limps at 55% speed for 2 seconds.', cost: 140 },
+    { id: 'mantrap', name: 'Mantrap', description: 'Its jaws hold the toughest creature on the plate for 1.5 seconds. Guardians tear free.', cost: 140 },
+  ],
   lance: [
     { id: 'momentum', name: 'Momentum', description: 'The ramp climbs faster: +22% per consecutive hit instead of +15%.', cost: 260 },
     { id: 'skewer', name: 'Skewer', description: 'Shots pierce shields outright — nothing blunts a committed lance.', cost: 260 },
@@ -279,6 +299,12 @@ export const CAPACITOR_EVERY_SHOTS = 4
 export const CAPACITOR_DAMAGE_PCT = 300
 export const EXECUTOR_THRESHOLD_PCT = 10
 export const OVERPEN_RANGE = 1200
+export const CALTROPS_SLOW_FACTOR = 55
+export const CALTROPS_SLOW_TICKS = 60
+export const MANTRAP_HOLD_TICKS = 45
+// After a hold a creature shrugs off every other mantrap for this long, so a
+// road of them delays the horde instead of stopping it.
+export const MANTRAP_IMMUNE_TICKS = 150
 export const LANCE_RAMP_PCT = 15 // per consecutive hit on the same target
 export const LANCE_MAX_STACKS = 10
 export const MOMENTUM_RAMP_PCT = 22 // Momentum spec: steeper ramp

@@ -36,6 +36,7 @@ type SoundKind = TacticalCue
   | 'shot_tesla'
   | 'shot_sniper'
   | 'shot_lance'
+  | 'shot_spikes'
   | 'shot_longbow'
   | 'shot_mortar'
   | 'shot_breaker'
@@ -192,6 +193,12 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   shot_lance: [
     { freq: 660, dur: 0.105, type: 'pluck', gain: 0.028, at: 0 },
     { freq: 1400, dur: 0.1, type: 'sine', gain: 0.014, sweep: 1.35, at: 0.015, pure: true },
+  ],
+  // Spikes: a spring let go under the road, and iron through the boards.
+  shot_spikes: [
+    { freq: 150, dur: 0.09, type: 'sine', gain: 0.05, sweep: 0.5, at: 0 },
+    { freq: 2600, dur: 0.05, type: 'noise', gain: 0.03, q: 1.6, sweep: 0.5, at: 0.004 },
+    { freq: 880, dur: 0.12, type: 'fm', gain: 0.012, ratio: 2.76, index: 3, at: 0.01 },
   ],
   // Specialized towers change their voice along with their shape.
   // Longbow: a deeper string and a longer flight.
@@ -424,6 +431,7 @@ const SHOT_BY_TOWER: Partial<Record<TowerType, SoundKind>> = {
   tesla: 'shot_tesla',
   sniper: 'shot_sniper',
   lance: 'shot_lance',
+  spikes: 'shot_spikes',
   // mint/beacon never fire projectiles
 }
 
@@ -466,6 +474,7 @@ const MIN_GAP: Partial<Record<SoundKind, number>> = {
   shot_frost: 90,
   shot_tesla: 90,
   shot_lance: 80,
+  shot_spikes: 130,
   shot_cannon: 120,
   shot_sniper: 120,
   shot_mortar: 200,

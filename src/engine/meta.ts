@@ -307,7 +307,7 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
   const chosenBiome = biome !== undefined && BIOME_IDS.includes(biome) ? biome : rolled
   const chosenTrials = [...new Set((trials ?? []).filter((t) => Object.prototype.hasOwnProperty.call(TRIALS, t)))]
 
-  const availableTowers: TowerType[] = ['arrow', 'cannon', 'frost', 'sniper']
+  const availableTowers: TowerType[] = ['arrow', 'cannon', 'frost', 'sniper', 'spikes']
   if (metaLevel(meta, 'unlock_tesla') > 0) availableTowers.push('tesla')
   if (metaLevel(meta, 'unlock_mint') > 0) availableTowers.push('mint')
   if (metaLevel(meta, 'unlock_beacon') > 0) availableTowers.push('beacon')

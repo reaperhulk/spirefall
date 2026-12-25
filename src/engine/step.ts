@@ -242,7 +242,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       if (!s.availableTowers.includes(command.tower)) return reject(command, 'tower not unlocked', events)
       const cost = def.tiers[0].cost
       if (s.gold < cost) return reject(command, 'not enough gold', events)
-      const placement = canPlaceTower(s, map, command.cell)
+      const placement = canPlaceTower(s, map, command.cell, command.tower)
       if (!placement.ok) return reject(command, placement.reason, events)
       const id = s.nextEntityId
       s.nextEntityId += 1
@@ -264,7 +264,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
         shots: 0,
       })
       // Placement changed the maze: force enemies to re-path from their cells.
-      for (const e of s.enemies) e.targetCell = null
+      if (!def.laid) for (const e of s.enemies) e.targetCell = null
       events.push({ type: 'tower_placed', id, tower: command.tower, cell: { ...command.cell } })
       return
     }

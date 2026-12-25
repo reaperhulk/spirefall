@@ -84,6 +84,7 @@ const TOWER_BEAM_COLORS: Record<string, string> = {
   tesla: '#bb9af7',
   sniper: '#73daca',
   lance: '#f7768e',
+  spikes: '#c3ccd9',
 }
 // Okabe–Ito hues: arrow green vs lance red is the classic confusable pair.
 const TOWER_BEAM_COLORS_ASSIST: Record<string, string> = {
@@ -93,6 +94,7 @@ const TOWER_BEAM_COLORS_ASSIST: Record<string, string> = {
   tesla: '#cc79a7', // reddish purple
   sniper: '#009e73', // bluish green
   lance: '#d55e00', // vermillion
+  spikes: '#e8eef6',
 }
 export function towerBeamColor(type: string): string {
   return (settings.colorAssist ? TOWER_BEAM_COLORS_ASSIST[type] : TOWER_BEAM_COLORS[type]) ?? '#ffffff'
@@ -115,6 +117,7 @@ export const COLORS = {
     mint: '#e5c07b',
     beacon: '#ff9e64',
     lance: '#f7768e',
+    spikes: '#c3ccd9',
   } as Record<TowerType, string>,
   hpBack: '#30354a',
   hpFill: '#9ece6a',

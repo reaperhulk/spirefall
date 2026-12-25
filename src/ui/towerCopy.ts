@@ -5,7 +5,7 @@ import { towerTier } from '../data/content'
 import type { AbilityId, Targeting, TowerType } from '../engine/types'
 
 
-export const TOWER_KEYS: TowerType[] = ['arrow', 'cannon', 'frost', 'tesla', 'sniper', 'mint', 'beacon', 'lance']
+export const TOWER_KEYS: TowerType[] = ['arrow', 'cannon', 'frost', 'tesla', 'sniper', 'mint', 'beacon', 'lance', 'spikes']
 
 export const SPEEDS = [0, 1, 2, 3, 5, 10]
 
@@ -17,6 +17,7 @@ export function towerRole(type: TowerType): string {
   if (type === 'tesla') return 'hits ground & air ✈'
   if (type === 'beacon') return 'support — amplifies towers in range, never fires'
   if (type === 'lance') return 'hits ground & air ✈ · ramps +15%/hit on a held target'
+  if (type === 'spikes') return 'laid on the road · hits everything that steps on it, past armor · ground only'
   return 'ground only — cannot hit fliers'
 }
 
@@ -32,7 +33,7 @@ export function upgradeDelta(type: TowerType, tier: 1 | 2): string {
   const parts = [
     `DMG ${a.damage} → ${b.damage}`,
     `${(30 / a.cooldown).toFixed(1)} → ${(30 / b.cooldown).toFixed(1)} shots/s`,
-    `range ${(a.range / 1000).toFixed(1)} → ${(b.range / 1000).toFixed(1)}`,
+    ...(type === 'spikes' && a.range === b.range ? [] : [`range ${(a.range / 1000).toFixed(1)} → ${(b.range / 1000).toFixed(1)}`]),
   ]
   if (a.splashRadius !== undefined && a.splashRadius !== b.splashRadius) {
     parts.push(`splash ${((b.splashRadius ?? 0) / 1000).toFixed(1)}`)

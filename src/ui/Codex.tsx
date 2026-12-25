@@ -143,6 +143,7 @@ const TOWER_NOTES: Partial<Record<TowerType, string>> = {
   sniper: `Executes elites (+${SNIPER_ELITE_BONUS_PCT}% to them) and its heavy single shots punch through shields and armor.`,
   mint: 'Never attacks — pays gold every cleared wave. An investment against future waves.',
   beacon: 'Never attacks — boosts towers in range. Auras do NOT stack: a tower takes only the strongest beacon.',
+  spikes: 'Lies on the road, or anywhere the horde might walk, and never blocks it. Strikes up through armor at everything on the plate. A walker crosses once, so lay it where the column bunches or slows: a corner, a frost field, a marsh.',
   lance: 'Commits to one mark: every consecutive hit lands harder. It ships aimed at the Strongest — let it duel the boss; against hordes it keeps starting over. Watch the rose dial fill around the tower: full is ×10, and the tether names its mark.',
 }
 

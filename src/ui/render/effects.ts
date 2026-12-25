@@ -39,6 +39,8 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
             ctx.strokeStyle = '#a9eeff'
             for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.moveTo(Math.cos(a) * 4, Math.sin(a) * 4); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) }
             break
+          case 'caltrops': for (let i = 0; i < 5; i++) { const a = i * 1.257; ctx.moveTo(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) } break
+          case 'mantrap': for (const sign of [-1, 1]) { ctx.moveTo(-r, sign * (1 - age) * 10); ctx.quadraticCurveTo(0, sign * (4 + (1 - age) * 12), r, sign * (1 - age) * 10) } break
           case 'permafrost': ctx.strokeStyle = '#a9eeff'; ctx.rect(-r, -4, r * 2, 8); break
           case 'lattice': ctx.strokeStyle = '#dac4ff'; ctx.moveTo(-r, 0); ctx.lineTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.closePath(); break
           case 'capacitor': ctx.strokeStyle = '#dac4ff'; ctx.arc(0, 0, r, -0.8, 0.8); ctx.moveTo(-r * 0.7, r * 0.7); ctx.arc(0, 0, r, Math.PI - 0.8, Math.PI + 0.8); break

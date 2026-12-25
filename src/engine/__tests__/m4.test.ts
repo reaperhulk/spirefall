@@ -75,7 +75,7 @@ describe('fliers', () => {
   })
 
   it('ground-only towers cannot touch them; air towers can', () => {
-    // The FULL roster, pinned — a ninth tower must declare its air stance
+    // The FULL roster, pinned — a tenth tower must declare its air stance
     // here, and the derived UI roster must match the flags exactly.
     expect(Object.fromEntries(Object.entries(TOWERS).map(([t, d]) => [t, d.hitsAir]))).toEqual({
       arrow: true,
@@ -86,6 +86,7 @@ describe('fliers', () => {
       mint: false,
       lance: true,
       beacon: false,
+      spikes: false,
     })
     expect(AA_TOWER_NAMES).toEqual(['Arrow', 'Tesla', 'Sniper', 'Lance'])
 

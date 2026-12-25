@@ -190,6 +190,7 @@ const TOWER_BAR_COLORS: Record<string, string> = {
   mint: '#e5c07b',
   beacon: '#ff9e64',
   lance: '#f7768e',
+  spikes: '#c3ccd9',
 }
 
 // Compact share bars: who did the work this run, and what died.

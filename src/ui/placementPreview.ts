@@ -25,9 +25,9 @@ export function placementPreview(state: RunState, type: TowerType, cell: CellPos
   const range = type === 'beacon' ? towerTier(type,1).range : towerRangeOnBoard(state,map,ghost)
   const key = `${type}:${cell.cx},${cell.cy}|${state.relics.join(',')}|${state.towers.map(t => `${t.id}:${t.cell.cx},${t.cell.cy}:${t.type}:${t.tier}:${t.spec}`).join(';')}`
   if (!cached || map !== cachedMap || key !== cachedKey) {
-    cachedValidity=canPlaceTower({...state,enemies:[]},map,cell)
+    cachedValidity=canPlaceTower({...state,enemies:[]},map,cell,type)
     const before = navigation(map,state.towers).path
-    const field = distanceField(map,blockedGrid(map,state.towers,cell))
+    const field = distanceField(map,blockedGrid(map,state.towers,TOWERS[type].laid ? undefined : cell))
     cachedField=field
     const after = field[cellIndex(map,map.spawn)]! < 0 ? [] : [map.spawn,...pathFrom(map,field,map.spawn)]
     const combat = state.towers.filter(t => !TOWERS[t.type].support).map(t => ({at:cellCenter(t.cell),range:towerRangeOnBoard(state,map,t)}))
@@ -43,6 +43,7 @@ export function placementPreview(state: RunState, type: TowerType, cell: CellPos
     cachedKey=key; cachedMap=map
   }
   let validation=cachedValidity
+  if (TOWERS[type].laid) return {...cached,...validation,affordable:state.gold>=towerTier(type,1).cost}
   if(validation.ok && state.enemies.some(e=>sameCell(cellOf(e.pos),cell))) validation={ok:false,reason:'cell occupied by enemy'}
   else if(validation.ok && state.enemies.some(e=>cachedField[cellIndex(map,cellOf(e.pos))]===-1)) validation={ok:false,reason:'would trap an enemy'}
   return {...cached,...validation,affordable:state.gold>=towerTier(type,1).cost}
@@ -59,6 +60,7 @@ function formationAdvice(state: RunState, ghost: Tower): string {
 export function placementSummary(p: PlacementPreview, type: TowerType): string {
   if (!p.ok) return `Cannot build: ${p.reason}.`
   const budget = p.affordable ? '' : 'Not enough gold. '
+  if (type === 'spikes') return `${budget}${p.newCoverage > 0 ? `The horde walks over this plate now. ${p.coverageAdvice.startsWith('Overlaps') ? 'Your other towers cover it too.' : 'No other tower covers this stretch.'}` : 'Nothing walks here now: lay it on the road.'}${p.formation} Never blocks the route.`
   const role = type === 'mint' ? 'Mint produces income; no attack coverage.' : type === 'beacon' ? `Aura reaches ${p.supportTargets} combat towers.` : `New tower covers ${p.newCoverage} route cells.`
   return `${budget}${role} ${TOWERS[type].support ? '' : p.coverageAdvice}${p.formation} Route ${p.routeDelta >= 0 ? '+' : ''}${p.routeDelta} cells. Existing defense: ${p.gained.length} covered cells gained, ${p.lost.length} lost.`
 }

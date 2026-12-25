@@ -1,4 +1,4 @@
-// The eight towers, seen from just above: machines on plinths, not icons. A
+// The nine towers, seen from just above: machines on plinths, not icons. A
 // tier adds mass (plinth, bands, limbs, stones); a specialization changes the
 // machine itself, so a build can be read off the board without selecting it.
 // Local units: a cell is about 26 across at tier 3, and +x is the aim.
@@ -426,6 +426,61 @@ function mint(ctx: Ctx, t: Body): void {
   }
 }
 
+/** A plate in the road. `up` is how far the teeth stand out of it, 0 to 1. */
+export function spikes(ctx: Ctx, t: Body, up: number): void {
+  const r = 10.6
+  ctx.fillStyle = 'rgba(4, 7, 11, 0.55)'
+  roundRect(ctx, -r - 1, -r, (r + 1) * 2, (r + 1) * 2, 3)
+  ctx.fill()
+  ctx.fillStyle = ['#3a332c', '#38404a', '#454450'][t.tier - 1]!
+  ctx.strokeStyle = ['#6e5c48', '#7d8a98', '#c2a866'][t.tier - 1]!
+  ctx.lineWidth = 1.1
+  roundRect(ctx, -r, -r, r * 2, r * 2, 2.4)
+  ctx.fill()
+  ctx.stroke()
+  if (t.spec === 'mantrap') {
+    // Two toothed jaws that snap across the plate.
+    const gape = 8.4 - up * 5.4
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.ellipse(0, 0, 9, gape, 0, side < 0 ? Math.PI : 0, side < 0 ? Math.PI * 2 : Math.PI)
+      ctx.strokeStyle = STEEL[1]
+      ctx.lineWidth = 2.2
+      ctx.stroke()
+      for (let i = -2; i <= 2; i++) {
+        const y = side * gape * Math.sqrt(1 - (i * 3.4) ** 2 / 81)
+        shape(ctx, [[i * 3.4 - 1.5, y], [i * 3.4, y - side * 4.2], [i * 3.4 + 1.5, y]], STEEL[2])
+      }
+    }
+    circle(ctx, 0, 0, 2)
+    ctx.fillStyle = '#e0af68'
+    ctx.fill()
+    return
+  }
+  const loose = t.spec === 'caltrops'
+  const rows = t.tier === 1 ? 2 : 3
+  const gap = (r * 2) / (rows + 1)
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < rows; col++) {
+      // Caltrops lie where they were thrown; the rest stand in ranks.
+      const jx = loose ? ((row * 5 + col * 3) % 4) - 1.5 : 0
+      const jy = loose ? ((row * 3 + col * 7) % 4) - 1.5 : 0
+      const x = -r + gap * (col + 1) + jx
+      const y = -r + gap * (row + 1) + jy
+      ctx.fillStyle = '#12161c'
+      ellipse(ctx, x, y + 1, 2.3, 1.5)
+      ctx.fill()
+      const tall = 2.4 + up * (5.4 + t.tier)
+      if (loose) {
+        for (const a of [0.4, 2.5, 4.6]) shape(ctx, [[x, y], [x + Math.cos(a) * (4 + up * 2), y + Math.sin(a) * (3.4 + up * 2)], [x + Math.cos(a + 0.7) * 1.4, y + Math.sin(a + 0.7) * 1.4]], STEEL[2])
+        continue
+      }
+      shape(ctx, [[x - 1.9, y + 1], [x, y - tall], [x, y + 1.4]], STEEL[2])
+      shape(ctx, [[x, y - tall], [x + 1.9, y + 1], [x, y + 1.4]], STEEL[1])
+    }
+  }
+}
+
 export function drawTowerBody(ctx: Ctx, t: Body, aim: number, t0: number): void {
   switch (t.type) {
     case 'arrow': return arrow(ctx, t, aim)
@@ -436,5 +491,6 @@ export function drawTowerBody(ctx: Ctx, t: Body, aim: number, t0: number): void 
     case 'beacon': return beacon(ctx, t, t0)
     case 'lance': return lance(ctx, t, aim, t0)
     case 'mint': return mint(ctx, t)
+    case 'spikes': return spikes(ctx, t, 0.6)
   }
 }

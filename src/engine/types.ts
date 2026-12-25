@@ -9,7 +9,7 @@ import type { Rng } from './rng'
 // (determinism.test.ts proves it).
 
 export type Phase = 'build' | 'wave' | 'defeat' | 'victory'
-export type TowerType = 'arrow' | 'cannon' | 'frost' | 'tesla' | 'sniper' | 'mint' | 'beacon' | 'lance'
+export type TowerType = 'arrow' | 'cannon' | 'frost' | 'tesla' | 'sniper' | 'mint' | 'beacon' | 'lance' | 'spikes'
 export type Targeting = 'first' | 'last' | 'strongest' | 'weakest' | 'nearest' | 'elites'
 export type EnemyType =
   | 'runner'
@@ -161,6 +161,7 @@ export interface Enemy {
   mechActiveTicks: number // bosses: ticks the mechanic stays active (carapace)
   frostStacks?: number // Shatter doctrine: consumed by heavy hits
   exposed?: boolean // Riftlands: on a bridge, taking BRIDGE_DAMAGE_PCT
+  heldTicks?: number // caught by a Mantrap; past the hold it counts out the immunity
   brittleTicks: number // Permafrost: +25% damage taken while > 0
   champion?: ChampionTrait // rules 10: a named elite, see champions.ts
   jamCooldown?: number // sappers: ticks until the next charge is thrown

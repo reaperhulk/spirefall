@@ -1,5 +1,6 @@
+import { TOWERS } from '../data/content'
 import { MAPS, type MapDef } from '../data/maps'
-import type { CellPos, RunState, Tower, Vec } from './types'
+import type { CellPos, RunState, Tower, TowerType, Vec } from './types'
 
 export const CELL = 1000 // millicells per grid cell
 
@@ -41,7 +42,7 @@ export function blockedGrid(map: MapDef, towers: Tower[], extraBlocked?: CellPos
   for (let i = 0; i < map.rocks.length; i++) if (map.rocks[i]) blocked[i] = 1
   // Mesas: high ground the horde cannot climb (but towers can build on).
   for (let i = 0; i < map.mesa.length; i++) if (map.mesa[i]) blocked[i] = 1
-  for (const t of towers) blocked[cellIndex(map, t.cell)] = 1
+  for (const t of towers) if (!TOWERS[t.type].laid) blocked[cellIndex(map, t.cell)] = 1
   if (extraBlocked) blocked[cellIndex(map, extraBlocked)] = 1
   return blocked
 }
@@ -113,13 +114,15 @@ export function pathFrom(map: MapDef, field: Int32Array, start: CellPos): CellPo
   return path
 }
 
-export function canPlaceTower(state: RunState, map: MapDef, cell: CellPos): { ok: boolean; reason: string } {
+export function canPlaceTower(state: RunState, map: MapDef, cell: CellPos, type?: TowerType): { ok: boolean; reason: string } {
   if (!inBounds(map, cell)) return { ok: false, reason: 'out of bounds' }
   if (map.rocks[cellIndex(map, cell)]) return { ok: false, reason: 'blocked by rock' }
   if (map.marsh[cellIndex(map, cell)]) return { ok: false, reason: 'too soft to build on' }
-  if (map.bridge?.[cellIndex(map, cell)]) return { ok: false, reason: 'the bridge will not bear a tower' }
+  const laid = type !== undefined && TOWERS[type].laid === true
+  if (!laid && map.bridge?.[cellIndex(map, cell)]) return { ok: false, reason: 'the bridge will not bear a tower' }
   if (sameCell(cell, map.spawn) || sameCell(cell, map.spire)) return { ok: false, reason: 'cannot build on gate or Spire' }
   if (state.towers.some((t) => sameCell(t.cell, cell))) return { ok: false, reason: 'cell occupied by tower' }
+  if (laid) return { ok: true, reason: '' } // walked over, so it can wall nothing in
   if (state.enemies.some((e) => sameCell(cellOf(e.pos), cell))) return { ok: false, reason: 'cell occupied by enemy' }
 
   // The placement must keep the Spire reachable from the spawn gate and from

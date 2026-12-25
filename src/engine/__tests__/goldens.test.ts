@@ -33,6 +33,8 @@ function playAll(legacy = false, rules5 = false, rules6 = false): Record<string,
   for (const scenario of SCENARIOS) {
     const run = createRun(scenario.meta(), scenario.seed)
     // Rules 7 added no fields: a rules-6 replay only differs in its marker.
+    // Spikes came later: a run that began before them never had them to build.
+    if (legacy || rules5 || rules6) run.availableTowers = run.availableTowers.filter((t) => t !== 'spikes')
     if (rules6) run.rulesVersion = 6
     if (rules5 || legacy) {
       run.rulesVersion = 5

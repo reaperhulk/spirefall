@@ -27,6 +27,10 @@ import {
   OVERCHARGE_DAMAGE_PCT,
   LANCE_MAX_STACKS,
   LANCE_RAMP_PCT,
+  CALTROPS_SLOW_FACTOR,
+  CALTROPS_SLOW_TICKS,
+  MANTRAP_HOLD_TICKS,
+  MANTRAP_IMMUNE_TICKS,
   MOMENTUM_RAMP_PCT,
   CAPACITOR_EVERY_SHOTS,
   EXECUTOR_THRESHOLD_PCT,
@@ -195,7 +199,7 @@ export function effectiveCritDamagePct(state: RunState): number {
   return pct
 }
 
-export function applyHit(enemy: Enemy, damage: number, pierceShield = false): number {
+export function applyHit(enemy: Enemy, damage: number, pierceShield = false, pierceArmor = false): number {
   // Permafrost brittleness amplifies EVERYTHING — the hit is judged (and
   // dealt) at its amplified weight.
   if (enemy.type === 'boss_final' && enemy.mechActiveTicks === 0 && enemy.mechCooldown > 90) damage = Math.floor(damage * 135 / 100)
@@ -217,7 +221,7 @@ export function applyHit(enemy: Enemy, damage: number, pierceShield = false): nu
   // Armor: flat reduction per hit, min 1 always lands. Chip damage bleeds a
   // large fraction to it; heavy shells barely notice — the midgame
   // composition pressure that shields (a late threshold) never provided.
-  const dealt = Math.min(enemy.hp, Math.max(1, damage - enemy.armor))
+  const dealt = Math.min(enemy.hp, Math.max(1, damage - (pierceArmor ? 0 : enemy.armor)))
   enemy.hp -= dealt
   return dealt
 }
@@ -248,6 +252,7 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
   const horns = state.enemies.filter((e) => e.hp > 0 && ENEMIES[e.type].rally)
 
   for (const enemy of state.enemies) {
+    if ((enemy.heldTicks ?? 0) > MANTRAP_IMMUNE_TICKS) continue // in the jaws
     let budget = enemy.slowTicks > 0 ? Math.max(1, Math.floor((enemy.speed * enemy.slowFactor) / 100)) : enemy.speed
     // Frostfen pools: soft ground drags at ground enemies (fliers skip it).
     if (map.marsh.length > 0 && !ENEMIES[enemy.type].flying && map.marsh[cellIndex(map, cellOf(enemy.pos))]) {
@@ -584,7 +589,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
       if (stormCoils) enemy.overcharge = Math.min(STORM_COILS_MAX_STACKS, enemy.overcharge + 1)
       if (!pierceShield && preCrit <= enemy.shield) { blocked = true; if (modernRules(state)) tower.waveBlocked = (tower.waveBlocked ?? 0) + 1; return } // fully blocked
       const dmg = crit ? Math.floor((preCrit * critPct) / 100) : preCrit
-      const dealt = applyHit(enemy, dmg, pierceShield)
+      const dealt = applyHit(enemy, dmg, pierceShield, tower.type === 'spikes')
       tower.damageDealt += dealt
       if (modernRules(state)) tower.waveDamage = (tower.waveDamage ?? 0) + dealt
       if (crystals > 0 && dealt > 0) {
@@ -786,6 +791,31 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
         hit(target)
         break
       }
+      case 'spikes': {
+        // Every body on the plate, with the cannon's falloff so a packed
+        // column is worth more than one walker but never ten times one. The
+        // charge of an overcharged strike belongs to the first body alone.
+        hit(target)
+        const caught = alive.filter((e) => e.hp > 0 && e.id !== target.id && distSq(origin, e.pos) <= rangeSq)
+        const chargeDivisor = wasOvercharged ? OVERCHARGE_DAMAGE_PCT : 100
+        let sharePct = 100
+        for (const e of caught) {
+          sharePct = Math.max(SPLASH_MIN_PCT, Math.floor((sharePct * SPLASH_FALLOFF_PCT) / 100))
+          hit(e, Math.max(1, Math.floor((sharePct * 100) / chargeDivisor)))
+          hitIds.push(e.id)
+        }
+        const standing = [target, ...caught].filter((e) => e.hp > 0)
+        if (tower.spec === 'caltrops') for (const e of standing) applySlow(e, CALTROPS_SLOW_FACTOR, CALTROPS_SLOW_TICKS, state)
+        if (tower.spec === 'mantrap') {
+          let toughest: Enemy | null = null
+          for (const e of standing) {
+            if (e.type.startsWith('boss') || (e.heldTicks ?? 0) > 0) continue
+            if (toughest === null || e.hp > toughest.hp) toughest = e
+          }
+          if (toughest) toughest.heldTicks = MANTRAP_HOLD_TICKS + MANTRAP_IMMUNE_TICKS
+        }
+        break
+      }
     }
 
     tower.cooldown = effectiveTowerCooldown(state, tower.type, tower.tier, tower.spec)
@@ -909,6 +939,7 @@ export function tickStatuses(state: RunState): void {
       if (dealt > 0) state.damageByTower.cannon = (state.damageByTower.cannon ?? 0) + dealt
       if (e.burnTicks === 0) e.burnPerTick = 0
     }
+    if (e.heldTicks) e.heldTicks -= 1
     if (e.brittleTicks > 0) e.brittleTicks -= 1
     if (e.slowTicks > 0) {
       e.slowTicks -= 1
@@ -990,7 +1021,9 @@ export function sappersThrow(state: RunState, events: GameEvent[]): void {
     let best: Tower | null = null
     let bestSq = jam.radius * jam.radius + 1
     for (const tower of state.towers) {
-      if (TOWERS[tower.type].support || (tower.jamTicks ?? 0) > 0) continue
+      // Plates in the ground are beneath a Sapper's notice, or a cheap one
+      // would draw every charge meant for the towers behind it.
+      if (TOWERS[tower.type].support || TOWERS[tower.type].laid || (tower.jamTicks ?? 0) > 0) continue
       const d = distSq(e.pos, cellCenter(tower.cell))
       if (d < bestSq) {
         best = tower

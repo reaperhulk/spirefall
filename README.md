@@ -23,10 +23,11 @@ npm run dev     # then open http://localhost:5173
 - **Build**: pick a tower in the shop (hotkeys 1–8), click the field to place.
   On phones, open Build; picking a tower returns to the full battlefield.
   The preview shows route changes and coverage gained/lost before committing.
-  Towers block the path — build mazes. Eight types: Arrow (2× vs fliers), Cannon
+  Towers block the path — build mazes. Nine types: Arrow (2× vs fliers), Cannon
   (splash), Frost (slows), Tesla (chains), Sniper (pierces shields, 1.5× vs
   elites), Mint (earns gold each wave), Beacon (amplifies neighbors), Lance
-  (ramps +15%/hit on a held target — the boss-killer). Click a
+  (ramps +15%/hit on a held target — the boss-killer), Spikes (laid on the road
+  itself; never block it, and strike past armor). Click a
   tower for its itemized damage breakdown, upgrades, and targeting (six modes,
   including Weakest and Elite Hunter).
 - **Fight**: press *Send wave* (or Space; auto-advance lives in Menu). The scouting report
