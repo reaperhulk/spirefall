@@ -279,3 +279,9 @@ button.preview-unit:hover {
   color: #9aa5ce;
   font-weight: 700;
 }
+/* On a phone the tabs take a row of their own, under the title and close. */
+@media (max-width: 700px) {
+  .codex-head { gap: 8px; }
+  .codex-head .codex-tabs { order: 1; flex: 1 0 100%; flex-wrap: wrap; gap: 5px; }
+  .codex-head .codex-tab { flex: 1 1 auto; padding: 5px 8px; }
+}

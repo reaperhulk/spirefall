@@ -208,3 +208,27 @@ test('reload preserves a complete replay and the timeline seeks back to the star
   expect((await page.evaluate(() => window.__harness.snapshot())).towers).toBe(0)
   expect(errors).toEqual([])
 })
+
+test('buying an upgrade during a replay keeps the replayed run out of the save', async ({ page }) => {
+  const errors = await boot(page, 'e2e-replay-save')
+  await page.evaluate(() => {
+    const h = window.__harness
+    h.dispatch({ type: 'start_wave' })
+    h.fastForward(300)
+  })
+  await expect(page.getByTestId('run-over')).toBeVisible()
+  await page.getByTestId('watch-replay').first().click()
+  await expect(page.getByTestId('replay-banner')).toBeVisible()
+  await page.evaluate(() => {
+    const h = window.__harness
+    h.setSpeed(0)
+    h.getMeta().sparks += 500
+    h.buyMeta('spire_hp')
+  })
+  await page.reload()
+  await page.getByTestId('playfield').waitFor()
+  // The run was over: what comes back is a fresh one, not a rerun to be paid
+  // for twice.
+  expect(await page.evaluate(() => window.__harness.getState().seed)).not.toBe('e2e-replay-save')
+  expect(errors).toEqual([])
+})

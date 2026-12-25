@@ -658,16 +658,4 @@
        rather than as a layout bug. */
     flex-shrink: 0;
   }
-
-  .codex-tabs {
-    gap: 3px;
-    overflow-x: auto;
-    max-width: 100%;
-    flex-shrink: 0; /* same crush hazard as .tab-bar above */
-  }
-
-  .codex-tab {
-    padding: 5px 7px;
-    font-size: 12px;
-  }
 }

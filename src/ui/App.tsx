@@ -531,7 +531,8 @@ export default function App() {
   const commitMeta = (next: MetaState) => {
     metaRef.current = next
     setMeta(next)
-    const live = sessionRef.current
+    // While a replay plays, the run to keep is the one parked behind it.
+    const live = liveSessionRef.current ?? sessionRef.current
     persistSave({ version: 1, meta: next, run: live.terminal ? null : live.state })
   }
 

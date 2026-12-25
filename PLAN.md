@@ -98,6 +98,13 @@ and the release profile for current measurements.
 > - **Vows** (rules 12, `src/engine/vows.ts`): before the first wave a run may
 >   take one of three seeded trades, a gain and a price that last to its end.
 >   Offered from the second run; `RunState.vow` is absent when none is taken.
+> - **Formations** (rules 15, `src/engine/formations.ts`): from wave 7, about
+>   half the waves without an affix or a guardian march in one of five orders.
+>   `formUp` reorders the drawn spawns and never adds or removes one, so the
+>   weight stands; the orders that gather heavies keep 150% intervals, which is
+>   what holds the balance level. Clearing one pays 25% more.
+> - **Eased endless** (rules 14): past wave 24 budget and health grow more
+>   slowly, so a finished build has an endless to fight in.
 > - **Formation and hand relics** (rules 11): Lone Sentinel, Phalanx, Burning
 >   Glass, Headsman's Due and Caravan reward layout or the player's own aim.
 >   Older runs never draw them (`relicPool`).
@@ -107,8 +114,9 @@ and the release profile for current measurements.
 >   draw. They read the finished `RunState` at settle and never touch the
 >   simulation, so replays and goldens are unaffected. Dailies pay none.
 > - **Assaults** (`ASSAULTS` in `src/engine/campaign.ts`): opt-in three-wave
->   stakes after waves 6, 12 and 18, now five, each a row of modifiers the
->   engine reads through `assaultOn`. The planner offers three per milestone,
+>   stakes after waves 6, 12 and 18, now six, each a row of modifiers the
+>   engine reads through `assaultOn`. Second Front (`breach.ts`) also opens a
+>   second gate, whose cell is stored on the assault. The planner offers three per milestone,
 >   drawn from the seed; the engine accepts any while an offer stands, so
 >   older replays still play.
 > - **Battle Standard** (fifth ability): earned by keeping eight contracts
