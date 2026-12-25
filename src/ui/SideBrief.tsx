@@ -1,5 +1,6 @@
 import { EnemyPortrait } from './EnemyPortrait'
 import { ENEMIES, TOWER_SPECS, TOWERS, towerTier } from '../data/content'
+import { CHAMPION_TRAITS } from '../engine/champions'
 import type { previewNextWave } from '../engine/step'
 import type { Enemy, EnemyType, RunState, TowerType } from '../engine/types'
 import { enemyColor } from './render'
@@ -61,7 +62,7 @@ function EnemyBrief({ state, enemy }: { state: RunState; enemy: Enemy }) {
   if (enemy.bounty > 0) facts.push(['Bounty', `⛀${enemy.bounty}`])
   return (
     <>
-      <h3 className="with-portrait" style={{ color: enemyColor(enemy.type) }}><EnemyPortrait type={enemy.type} />{def.name}</h3>
+      <h3 className="with-portrait" style={{ color: enemyColor(enemy.type) }}><EnemyPortrait type={enemy.type} />{enemy.champion ? `${def.name} ${CHAMPION_TRAITS[enemy.champion].title}` : def.name}</h3>
       <div className="brief-hp" role="img" aria-label={`${enemy.hp} of ${enemy.maxHp} health`}>
         <span style={{ width: `${(enemy.hp * 100) / enemy.maxHp}%`, background: enemyColor(enemy.type) }} />
         <b>
@@ -76,6 +77,7 @@ function EnemyBrief({ state, enemy }: { state: RunState; enemy: Enemy }) {
           </div>
         ))}
       </dl>
+      {enemy.champion && <p className="brief-champion">♛ {CHAMPION_TRAITS[enemy.champion].tell} Fell it to ready every ability and charge.</p>}
       {conditions.length > 0 && <p>Now: {conditions.join(', ')}</p>}
       <Readiness state={state} types={[enemy.type]} />
     </>
@@ -119,6 +121,11 @@ export function SideBrief({ state, tower, enemy, preview, place = 'side' }: {
         <h3>
           Wave {preview.wave} <small>{state.towers.length === 0 ? 'nothing built yet' : open > 0 ? `${open} threat${open === 1 ? '' : 's'} unanswered` : threats.length > 0 ? 'your defense answers it' : ''}</small>
         </h3>
+        {preview.champion && (
+          <p className="brief-champion">
+            <b>♛ {preview.champion.name}, {CHAMPION_TRAITS[preview.champion.trait].title}</b> — {ENEMIES[preview.champion.enemy].name}. {CHAMPION_TRAITS[preview.champion.trait].tell} Fell it to ready every ability and charge.
+          </p>
+        )}
         {threats.length > 0 ? <Readiness state={state} types={types} /> : <p>Plain walkers. Damage along the path is all it takes.</p>}
       </>
     )

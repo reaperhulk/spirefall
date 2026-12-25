@@ -126,6 +126,8 @@ export interface Tower {
   rampStacks?: number // lances only: consecutive hits on rampTarget (capped)
 }
 
+export type ChampionTrait = 'swift' | 'ironhide' | 'warded' | 'undying'
+
 export interface Enemy {
   id: number
   type: EnemyType
@@ -151,6 +153,7 @@ export interface Enemy {
   frostStacks?: number // Shatter doctrine: consumed by heavy hits
   exposed?: boolean // Riftlands: on a bridge, taking BRIDGE_DAMAGE_PCT
   brittleTicks: number // Permafrost: +25% damage taken while > 0
+  champion?: ChampionTrait // rules 10: a named elite, see champions.ts
   jamCooldown?: number // sappers: ticks until the next charge is thrown
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)
 }
@@ -158,6 +161,7 @@ export interface Enemy {
 export interface PendingSpawn {
   type: EnemyType
   tick: number // absolute tick to spawn at
+  champion?: ChampionTrait
 }
 
 // Additive % modifiers snapshotted from meta at run creation, so a run never
@@ -291,6 +295,8 @@ export type GameEvent =
   | { type: 'enemy_spawned'; id: number; enemy: EnemyType }
   | { type: 'enemy_killed'; id: number; enemy: EnemyType; at: Vec; bounty: number; lucky: boolean }
   | { type: 'enemy_reached_spire'; id: number; enemy: EnemyType; damage: number; spireHp: number }
+  | { type: 'champion_arrived'; id: number; enemy: EnemyType; trait: ChampionTrait; name: string }
+  | { type: 'champion_felled'; at: Vec }
   | { type: 'treasure_escaped'; id: number; at: Vec } // a Goldback got away with its gold
   | { type: 'tower_placed'; id: number; tower: TowerType; cell: CellPos }
   | { type: 'tower_upgraded'; id: number; tier: number }

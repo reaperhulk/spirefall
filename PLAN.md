@@ -74,6 +74,11 @@ and the release profile for current measurements.
 >   four from wave 4, never beside a guardian. `goldbackDue` settles it from
 >   the seed and `fieldWave` adds it after the draw, so it costs no wave
 >   budget. Escaping breaks no streak; felling it pays 2 gold per wave reached.
+> - **Champions** (rules 10, `src/engine/champions.ts`): from wave 10, about
+>   one wave in five crowns one of its own ground elites: triple health, one
+>   trait (Swift, Ironhide, Warded, Undying), a seeded name. Read beside the
+>   wave draw like the Goldback, never on the same wave. Felling one readies
+>   every ability, the execute and all command charges.
 > - **Contracts** (`src/data/contracts.ts`, `src/engine/contracts.ts`): three
 >   standing per-run goals held in `MetaState`, drawn from the account's own
 >   record so a reload cannot reroll them, with target and pay fixed at the

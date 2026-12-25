@@ -4,7 +4,7 @@
 
 
 import type { MapDef } from '../../data/maps'
-import type { TowerType } from '../../engine/types'
+import type { ChampionTrait, TowerType } from '../../engine/types'
 import { settings } from '../settings'
 export const CELL_PX = 34
 
@@ -32,6 +32,14 @@ export const ENEMY_COLORS: Record<string, string> = {
   boss_final: '#ffe6ad',
 }
 
+
+// A champion wears its trait.
+export const CHAMPION_COLORS: Record<ChampionTrait, string> = {
+  swift: '#ffd166',
+  ironhide: '#c3ccd9',
+  warded: '#8ab8ff',
+  undying: '#8ee08a',
+}
 
 // High-visibility alternates, derived from the Okabe–Ito colorblind-safe
 // palette: hues separate under deuteranopia/protanopia and lightness steps

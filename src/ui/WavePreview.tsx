@@ -1,5 +1,6 @@
 import { EnemyPortrait } from './EnemyPortrait'
 import { AA_TOWER_LIST, AFFIXES, CARAPACE_BREAK_DAMAGE, ENEMIES, TRIALS } from '../data/content'
+import { CHAMPION_TRAITS } from '../engine/champions'
 import type { previewNextWave } from '../engine/step'
 import type { EnemyType, RunState } from '../engine/types'
 
@@ -50,6 +51,16 @@ export function WavePreview({
             <span className="preview-elites" title="Elite units — snipers deal bonus damage to these">
               ⚔ {preview.elites} elite{preview.elites > 1 ? 's' : ''}
             </span>
+          )}
+          {preview.champion && (
+            <button
+              className="preview-unit champion"
+              data-testid="preview-champion"
+              title={`${ENEMIES[preview.champion.enemy].name} champion. ${CHAMPION_TRAITS[preview.champion.trait].tell} Felling it readies every ability and command charge.`}
+              onClick={() => onFocusEnemy(preview.champion!.enemy)}
+            >
+              ♛ {preview.champion.name}
+            </button>
           )}
           {(Object.entries(preview.counts) as [keyof typeof ENEMIES, number][])
             .sort(([ta, a], [tb, b]) =>

@@ -50,6 +50,7 @@ type SoundKind = TacticalCue
   | 'felled'
   | 'boss_fall'
   | 'goldback'
+  | 'champion'
   | 'treasure'
   | 'ramp_capped'
   | 'coin'
@@ -364,6 +365,12 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { freq: 900, dur: 0.3, type: 'fm', gain: 0.05, ratio: 3.02, index: 2, sweep: 1.8, at: 0 },
     { freq: 3600, dur: 0.3, type: 'noise', gain: 0.02, q: 1.2, sweep: 1.6, at: 0.04 },
   ],
+  // Champion: two horns out of the dark, the second one nearer.
+  champion: [
+    { freq: 147, dur: 0.4, type: 'sawtooth', gain: 0.045, attack: 0.05, at: 0 },
+    { freq: 196, dur: 0.7, type: 'sawtooth', gain: 0.055, attack: 0.05, at: 0.32 },
+    { freq: 73, dur: 0.9, type: 'fm', gain: 0.05, ratio: 0.5, index: 4, indexEnd: 1, at: 0 },
+  ],
   // Goldback: something shiny skitters in, twice, quick.
   goldback: [
     { freq: 1568, dur: 0.05, type: 'fm', gain: 0.04, ratio: 3, index: 1, at: 0 },
@@ -510,6 +517,7 @@ const REVERB_SEND: Partial<Record<SoundKind, number>> = {
   frost_nova: 0.22,
   gold_rush: 0.16,
   goldback: 0.2,
+  champion: 0.3,
   treasure: 0.2,
   bulwark: 0.3,
   battle_standard: 0.24,
@@ -784,6 +792,12 @@ export class Sfx {
           break
         case 'tower_overcharged':
           this.play('overcharge', panFromX((e.cell.cx + 0.5) * 1000))
+          break
+        case 'champion_arrived':
+          this.play('champion')
+          break
+        case 'champion_felled':
+          this.play('boss_fall', panFromX(e.at.x))
           break
         case 'assault_chosen':
           this.play('boss')

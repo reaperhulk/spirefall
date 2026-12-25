@@ -1,0 +1,50 @@
+import { ENEMIES } from '../data/content'
+import { goldbackDue, rules10 } from './campaign'
+import { deriveStream, nextInt } from './rng'
+import type { ChampionTrait, PendingSpawn, RunState } from './types'
+import { bossForWave } from './waves'
+
+// Rules 10: now and then one of a wave's elites is somebody. A champion has
+// three times the health and one plain trait, and is worth the player's best
+// effort: when it falls, every ability and command charge comes back at once.
+
+export const CHAMPION_FIRST_WAVE = 10
+export const CHAMPION_HP_PCT = 300
+export const CHAMPION_BOUNTY = 2 // times its kind's
+const MEND_EVERY_TICKS = 30
+const MEND_PCT = 1
+
+export const CHAMPION_TRAITS: Record<ChampionTrait, { title: string; tell: string }> = {
+  swift: { title: 'the Swift', tell: 'Moves 30% faster. Slow it early.' },
+  ironhide: { title: 'the Ironhide', tell: 'Heavy armor. Bring big single hits.' },
+  warded: { title: 'the Warded', tell: 'Shielded against light hits. Pierce it or hit hard.' },
+  undying: { title: 'the Undying', tell: 'Mends as it walks. Focus it down.' },
+}
+const NAMES = ['Gorrath', 'Vessk', 'Maruun', 'Old Teeth', 'Hollow Kes', 'Orrin', 'Brakka', 'Sute', 'Ninefold', 'Thane Uld', 'Yarrow', 'Cindermaw']
+
+/** Who walks with this wave, if anyone. Read from the seed beside the wave's
+ *  own draw, so nothing else about the wave moves. */
+export function championDue(s: RunState, wave: number): { trait: ChampionTrait; name: string } | null {
+  if (!rules10(s) || wave < CHAMPION_FIRST_WAVE || bossForWave(wave) !== null || goldbackDue(s, wave)) return null
+  const due = nextInt(deriveStream(`${s.seed}:${wave}`, 'champion'), 1, 4)
+  if (due.value !== 1) return null
+  const traits = Object.keys(CHAMPION_TRAITS) as ChampionTrait[]
+  const trait = nextInt(due.rng, 0, traits.length - 1)
+  const name = nextInt(trait.rng, 0, NAMES.length - 1)
+  return { trait: traits[trait.value]!, name: NAMES[name.value]! }
+}
+
+/** One of the wave's own elites steps up: the middle one, so it arrives with
+ *  company ahead of it and behind. */
+export function crownChampion(spawns: PendingSpawn[], trait: ChampionTrait): PendingSpawn[] {
+  const elites = spawns.flatMap((p, i) => (ENEMIES[p.type].elite && !ENEMIES[p.type].flying ? [i] : []))
+  const chosen = elites[Math.floor(elites.length / 2)]
+  return spawns.map((p, i) => (i === chosen ? { ...p, champion: trait } : p))
+}
+
+export function championsMend(state: RunState): void {
+  if (state.tick % MEND_EVERY_TICKS !== 0) return
+  for (const e of state.enemies) {
+    if (e.champion === 'undying' && e.hp > 0) e.hp = Math.min(e.maxHp, e.hp + Math.max(1, Math.floor((e.maxHp * MEND_PCT) / 100)))
+  }
+}

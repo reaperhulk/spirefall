@@ -1,3 +1,4 @@
+import { CHAMPION_BOUNTY, CHAMPION_HP_PCT, championDue, championsMend, crownChampion } from './champions'
 import { ASSAULTS, assaultOn, canSpecialize, familyRelicsAvailable, goldbackDue, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
 import { BUILD_FAMILIES } from '../data/buildFamilies'
 import { navigation } from './navigation'
@@ -70,7 +71,7 @@ import type { MapDef } from '../data/maps'
 import type { PendingSpawn,
   AffixId,
   CataclysmId,
-  Command,
+  ChampionTrait, Command,
   EnemyType,
   GameEvent,
   RelicId,
@@ -117,6 +118,7 @@ export function step(state: RunState, commands: Command[]): StepResult {
       enemyAuras(s, events)
       bossMechanics(s, events)
       sappersThrow(s, events)
+      championsMend(s)
       carrierBroods(s, events)
       towersFire(s, map, field, events)
       beamFire(s, map, events)
@@ -229,7 +231,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       const generated = fieldWave(s, wave, fielded)
       s.rng.waves = generated.rng
       s.activeAffix = generated.affix
-      s.pendingSpawns = generated.spawns.map((p) => ({ type: p.type, tick: s.tick + p.tick }))
+      s.pendingSpawns = generated.spawns.map((p) => ({ ...p, tick: s.tick + p.tick }))
       s.phase = 'wave'
       if (modernRules(s)) {
         s.assaultOffer = false // sending the standard assault is a valid choice
@@ -553,6 +555,8 @@ function fieldWave(s: RunState, wave: number, fielded: number): GeneratedWave {
     const middle = Math.floor(generated.spawns.length / 2)
     generated.spawns.splice(middle, 0, { type: 'goldback', tick: generated.spawns[middle]?.tick ?? 0 })
   }
+  const champion = championDue(s, wave)
+  if (champion) generated.spawns = crownChampion(generated.spawns, champion.trait)
   if (s.assault?.id !== 'sky_raid' || !assaultOn(s, wave)) return generated
   const flight: PendingSpawn[] = []
   for (let i = 0; i < 4 + Math.floor(wave / 3); i++) flight.push({ type: 'flier', tick: 120 + i * 12 })
@@ -566,6 +570,7 @@ export interface WavePreview {
   counts: Partial<Record<EnemyType, number>>
   total: number
   totalHp: number // exact effective HP the wave will field (affixes + cataclysms included)
+  champion: { trait: ChampionTrait; name: string; enemy: EnemyType } | null
   elites: number // count of elite units in the wave
 }
 
@@ -585,6 +590,8 @@ export function previewNextWave(s: RunState): WavePreview | null {
   const crucible = 100 + CRUCIBLE_HP_PCT_PER_RANK * s.crucible
   let totalHp = 0
   let elites = 0
+  const crowned = generated.spawns.find((p) => p.champion)
+  const due = championDue(s, wave)
   for (const spawn of generated.spawns) {
     counts[spawn.type] = (counts[spawn.type] ?? 0) + 1
     totalHp += Math.max(
@@ -594,7 +601,7 @@ export function previewNextWave(s: RunState): WavePreview | null {
           crucible) /
           100,
       ),
-    )
+    ) * (spawn.champion ? CHAMPION_HP_PCT / 100 : 1)
     if (ENEMIES[spawn.type].elite) elites += 1
   }
   return {
@@ -604,6 +611,7 @@ export function previewNextWave(s: RunState): WavePreview | null {
     counts,
     total: generated.spawns.length,
     totalHp,
+    champion: crowned && due ? { ...due, enemy: crowned.type } : null,
     elites,
   }
 }
@@ -654,8 +662,9 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
           crucible) /
           100,
       ),
-    )
+    ) * (spawn.champion ? CHAMPION_HP_PCT / 100 : 1)
     let speed = Math.floor((Math.floor((def.speed * affixSpeedPct(s.activeAffix) * surge) / 10_000) * swift) / 100)
+    if (spawn.champion === 'swift') speed = Math.floor((speed * 130) / 100)
     // Named Crucible tiers: texture on top of the flat HP ramp.
     let crucibleArmor = 0
     for (const tier of crucibleTiersAt(s.crucible)) {
@@ -668,9 +677,10 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
     // permanently above rapid-fire chip damage, below cannon shells until
     // deep endless, and always pierced by snipers.
     const shieldScalePct = 100 + Math.floor((s.hpScalePct - 100) / 2)
+    const ward = spawn.champion === 'warded' ? Math.max(3, def.shield + 1) : def.shield
     const baseShield =
-      def.shield > 0
-        ? Math.max(def.shield, Math.floor((def.shield * shieldScalePct * ironclad) / 10_000))
+      ward > 0
+        ? Math.max(ward, Math.floor((ward * shieldScalePct * ironclad) / 10_000))
         : 0
     // Shielded affix: a flat, unscaled shield on EVERYONE — the shield
     // composition check spread across a whole wave instead of one unit type.
@@ -680,7 +690,8 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
     // knife's edge), ~1 point by wave 8, a third of every arrow by the late
     // teens while heavy shells barely notice. Gradual midgame composition
     // pressure, never an early-game cliff; min 1 damage always lands.
-    const armor = (def.armor ? Math.floor((def.armor * Math.max(0, s.hpScalePct - 100)) / 100) : 0) + crucibleArmor + (assaultOn(s)?.armor ?? 0)
+    const plate = (def.armor ?? 0) + (spawn.champion === 'ironhide' ? 1 : 0)
+    const armor = (plate ? Math.floor((plate * Math.max(0, s.hpScalePct - 100)) / 100) : 0) + crucibleArmor + (assaultOn(s)?.armor ?? 0)
     const id = s.nextEntityId
     s.nextEntityId += 1
     s.enemies.push({
@@ -692,7 +703,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
       speed,
       slowFactor: 100,
       slowTicks: 0,
-      bounty: spawn.type === 'goldback' ? def.bounty * s.wave : def.bounty,
+      bounty: spawn.type === 'goldback' ? def.bounty * s.wave : def.bounty * (spawn.champion ? CHAMPION_BOUNTY : 1),
       damage: def.damage,
       shield,
       armor,
@@ -700,6 +711,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
       burnTicks: 0,
       burnPerTick: 0,
       overcharge: 0,
+      ...(spawn.champion ? { champion: spawn.champion } : {}),
       ...(def.jam ? { jamCooldown: Math.floor(def.jam.everyTicks / 2) } : {}),
       mechCooldown: def.mech ? def.mech.everyTicks : 0,
       mechActiveTicks: 0,
@@ -710,6 +722,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
       targetCell: null,
     })
     events.push({ type: 'enemy_spawned', id, enemy: spawn.type })
+    if (spawn.champion) events.push({ type: 'champion_arrived', id, enemy: spawn.type, trait: spawn.champion, name: championDue(s, s.wave)?.name ?? ENEMIES[spawn.type].name })
   }
 }
 

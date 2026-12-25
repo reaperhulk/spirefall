@@ -1,6 +1,8 @@
 import { graphicsState } from './graphics'
 import { measure } from './performance'
 import { settings } from './settings'
+import { CHAMPION_TRAITS } from '../engine/champions'
+import { CHAMPION_COLORS } from './render/theme'
 import { RULES_VERSION, type Recording } from './validation'
 import { AFFIXES, CATACLYSMS, ENEMIES, RELICS, specForTower, type TowerSpecId } from '../data/content'
 import { ASSAULTS } from '../engine/campaign'
@@ -336,6 +338,13 @@ export class GameSession {
           if (e.crit && e.tower !== 'cannon') this.effects.push({ kind: 'splash', at: e.to, t0: now, dur: 250 })
           break
         }
+        case 'champion_arrived':
+          this.banner(`${e.name}, ${CHAMPION_TRAITS[e.trait].title}`, CHAMPION_TRAITS[e.trait].tell, CHAMPION_COLORS[e.trait], 2400)
+          break
+        case 'champion_felled':
+          this.effects.push({ kind: 'nova', at: e.at, t0: now, dur: 700 })
+          this.effects.push({ kind: 'float', at: e.at, text: 'ALL READY', color: '#ffe0a0', weight: 3, t0: now + 120, dur: 1500 })
+          break
         case 'treasure_escaped':
           this.effects.push({ kind: 'float', at: { x: e.at.x - 900, y: e.at.y - 500 }, text: 'GOT AWAY', color: '#c9b27a', t0: now, dur: 1100 })
           break

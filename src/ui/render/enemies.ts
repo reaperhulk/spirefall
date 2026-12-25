@@ -9,7 +9,7 @@ import { drawBossBody } from './bosses'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
 import { animTime, circle, drawStar, easeOutBack, ellipse, glow, px, roundRect } from './primitives'
-import { COLORS, enemyColor } from './theme'
+import { CHAMPION_COLORS, COLORS, enemyColor } from './theme'
 const ENEMY_RADIUS: Record<string, number> = {
   runner: 8,
   swarmling: 5,
@@ -78,7 +78,7 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
     const heading = headings.get(e.id) ?? 0
     const x = px(pos.x)
     const y = px(pos.y)
-    const r = ENEMY_RADIUS[e.type] ?? 8
+    const r = (ENEMY_RADIUS[e.type] ?? 8) * (e.champion ? 1.35 : 1)
     const color = enemyColor(e.type)
     // Walk phase scales with the creature's own speed so slows visibly
     // drag the gait too.
@@ -98,6 +98,37 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
       ctx.fillStyle = 'rgba(0, 0, 0, 0.32)'
       ellipse(ctx, x, y + r * 0.55, r * 0.95 * pop, r * 0.32 * pop)
       ctx.fill()
+    }
+
+    if (e.champion) {
+      // Somebody: a turning ring of runes in its trait's color, and a crown.
+      const trait = CHAMPION_COLORS[e.champion]
+      glow(ctx, x, y, r * 2.4, trait, 0.5)
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.strokeStyle = trait
+      ctx.lineWidth = 1.8
+      circle(ctx, 0, 0, r + 6)
+      ctx.setLineDash([7, 4])
+      ctx.lineDashOffset = settings.reducedMotion ? 0 : -t0 * 0.25
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.fillStyle = '#ffd67a'
+      ctx.strokeStyle = '#3a2708'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      const top = -r - 20
+      ctx.moveTo(-7, top + 8)
+      ctx.lineTo(-8, top)
+      ctx.lineTo(-3.5, top + 4)
+      ctx.lineTo(0, top - 2)
+      ctx.lineTo(3.5, top + 4)
+      ctx.lineTo(8, top)
+      ctx.lineTo(7, top + 8)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+      ctx.restore()
     }
 
     ctx.save()

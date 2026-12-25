@@ -182,3 +182,5 @@
 .boon-strip.beside .boon-label { display: block; flex: 1 0 100%; color: #e5c07b; font-size: 12px; }
 .boon-strip.beside .boon-btn { min-height: 44px; padding: 3px 4px; font-size: 12px; line-height: 1.3; }
 .boon-strip.beside .boon-effect { display: block; }
+.side-brief .brief-champion { margin: 2px 0 6px; padding: 5px 8px; color: #e8d5ab; background: #2a2010; border-left: 3px solid #d9a441; }
+.preview-unit.champion { color: #ffd67a; border-color: #a87c30; background: #2a2010; font-weight: 700; }

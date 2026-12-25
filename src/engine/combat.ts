@@ -1,5 +1,5 @@
 import { addFrostBrittleness, assaultOn, isHeavy, isSlowed, modernRules, rules7, stormNetwork } from './campaign'
-import { doctrineDamage } from '../data/doctrines'
+import { commandChargeCap, doctrineDamage } from '../data/doctrines'
 import type { MapDef } from '../data/maps'
 import {
   ABILITIES,
@@ -1230,6 +1230,14 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
     state.kills += 1
     state.killsByEnemy[e.type] = (state.killsByEnemy[e.type] ?? 0) + 1
     events.push({ type: 'enemy_killed', id: e.id, enemy: e.type, at: { ...e.pos }, bounty, lucky })
+    if (e.champion) {
+      // The prize is tempo: everything the player can do, ready again.
+      for (const id of Object.keys(state.abilities) as AbilityId[]) state.abilities[id] = 0
+      state.executeCd = 0
+      state.commandCharges = commandChargeCap(state.mods)
+      state.commandRecharge = 0
+      events.push({ type: 'champion_felled', at: { ...e.pos } })
+    }
     // Shatterheart: a slowed death detonates. Elemental — ignores shields
     // and armor. Rules 7 applies every burst after this pass, so victims
     // dropped to zero are collected next tick: no cascades within a tick.
