@@ -156,16 +156,37 @@
 
 /* Itemized damage multipliers in the tower panel. */
 .dmg-breakdown {
+  margin: 0;
+  padding: 0;
   list-style: none;
-  margin: 2px 0 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
   font-size: 11px;
-  color: #7982a9;
+  color: #8a93ad;
 }
+.dmg-breakdown li { padding: 1px 6px; border-radius: 4px; background: #18202e; }
+.dmg-breakdown b { color: #cfe3a8; font-weight: 600; }
 
-.dmg-breakdown li::before {
-  content: '▸ ';
-  color: #565f89;
-}
+/* The selected tower's card. */
+.tower-card-head { display: flex; align-items: center; gap: 10px; }
+.tower-card-head .tower-portrait { width: 52px; height: 52px; flex: none; border-radius: 8px; background: radial-gradient(circle at 50% 40%, #243044, #10161f 72%); }
+.tower-card-head h3 { font-size: 17px; line-height: 1.2; }
+.tower-card-head em { font-style: normal; color: #e0af68; }
+.tower-card-rank { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #e0af68; }
+.tower-card-rank i { width: 7px; height: 7px; transform: rotate(45deg) scale(0.85); border: 1px solid #6d5a35; }
+.tower-card-rank i.on { background: #e0af68; border-color: #e0af68; }
+.tower-card-rank i:last-of-type { margin-right: 5px; }
+.tower-stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.tower-stats-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tower-stat { padding: 5px 2px; text-align: center; border-radius: 6px; background: #161d29; }
+.tower-stat b { display: block; font-size: 15px; line-height: 1.15; color: #eaf0fa; font-variant-numeric: tabular-nums; }
+.tower-stat small { font-size: 10px; color: #93a0b8; }
+.tower-career { font-size: 12px; color: #a3aec4; }
+.tower-career-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: #1c2433; overflow: hidden; }
+.tower-career-bar i { display: block; height: 100%; background: #e0af68; }
+.tower-panel .spec-btn { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 6px 8px; text-align: left; font-size: 13px; }
+.tower-panel .spec-btn small { grid-column: 1 / -1; font-size: 11px; line-height: 1.3; color: #a3aec4; }
 
 /* Dismiss button for the tower panel — the only escape hatch on touch. */
 .panel-close {

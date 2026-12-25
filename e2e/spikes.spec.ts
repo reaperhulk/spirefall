@@ -17,3 +17,26 @@ test('Spikes are laid on the road with a click and leave the route alone', async
   await expect.poll(() => page.evaluate(() => window.__harness.getState().damageByTower.spikes ?? 0)).toBeGreaterThan(0)
   expect(errors).toEqual([])
 })
+
+test('the tower card offers both paths before the numbers on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await boot(page, 'spikes')
+  const at = (await page.evaluate(() => window.__harness.getMapInfo().path))[5]!
+  await page.evaluate((cell) => {
+    const h = window.__harness
+    h.getState().gold = 9000
+    h.dispatch({ type: 'place_tower', tower: 'spikes', cell })
+  }, at)
+  await expect.poll(() => page.evaluate(() => window.__harness.getState().towers.length)).toBe(1)
+  await page.evaluate(() => {
+    const h = window.__harness
+    const { id } = h.getState().towers[0]!
+    h.dispatch({ type: 'upgrade_tower', id })
+    h.dispatch({ type: 'upgrade_tower', id })
+  })
+  await clickCell(page, at.cx, at.cy)
+  await expect(page.getByTestId('spec-caltrops')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByTestId('spec-mantrap')).toBeInViewport({ ratio: 1 })
+  await page.getByTestId('spec-mantrap').click()
+  await expect(page.getByTestId('tower-panel')).toContainText('Mantrap')
+})

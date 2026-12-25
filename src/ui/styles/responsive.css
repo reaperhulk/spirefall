@@ -114,5 +114,6 @@
 @media (max-width: 480px) {
   .tab-bar { gap: 2px; }
   .tab-bar .tab { flex: 1 1 auto; padding-inline: 6px; font-size: 13px; white-space: nowrap; }
-  .board-notice { width: max-content; padding: 5px 12px; font-size: 11px; }
+  /* A tower sheet covers the foot of a phone board: speak from the top. */
+  .board-notice { top: 2%; bottom: auto; width: max-content; padding: 5px 12px; font-size: 11px; }
 }

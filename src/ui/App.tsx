@@ -1,11 +1,12 @@
 import { useCompactLandscape, useWideColumn } from './useMediaQuery'
 import { WaveReview } from './WaveReview'
 import { TOWER_ROLES, stormNetwork } from '../engine/campaign'
-import { bankGuardianMilestones, canSpecialize, specializationCost, warSupply } from '../engine/campaign'
+import { bankGuardianMilestones, warSupply } from '../engine/campaign'
 import { TacticalControls } from './TacticalControls'
 import { useGameKeyboard } from './useGameKeyboard'
 import { useRunCheckpoint } from './useRunCheckpoint'
 import { Icon } from './Icon'
+import { TowerCard } from './TowerCard'
 import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
 import { ContractBoard } from './ContractBoard'
@@ -16,8 +17,6 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import {
   ABILITIES,
   AFFIXES,
-  specForTower,
-  TOWER_SPECS,
   CATACLYSMS,
   ENHANCE_DAMAGE_PCT,
   enhanceCost,
@@ -37,18 +36,14 @@ import {
   towerInvested,
   towerTier,
   TRIALS,
-  VETERANCY_TIERS,
-  veterancyStars,
   VICTORY_WAVE,
 } from '../data/content'
 import {
   effectiveAbilityCooldown,
-  effectiveCritChancePct,
 } from '../engine/combat'
 import { getRunMap } from '../engine/mapgen'
 import { SideBrief } from './SideBrief'
 import { TowerTooltip } from './TowerTooltip'
-import { towerStats } from './towerStats'
 import { respecKeystone, ascend, ascensionSparksKept, buyEmberUpgrade, buyMetaUpgrade, canAscend, createMeta, createRun, emberGainAfterVictory, emberGainOnAscend, setCrucibleRank, settleRun } from '../engine/meta'
 import type { EmberUpgradeId } from '../data/emberTree'
 import { computeSparks, previewNextWave, wavesUntilCataclysm, sellRefundPct } from '../engine/step'
@@ -73,7 +68,7 @@ import { parseRecording } from './validation'
 import { GameSession, TRIUMPH_MS } from './session'
 import { explainRejection } from './rejections'
 import { dailySeed, loadDailyBest, loadDailyRaw, loadMapPref, loadTrialPref, MAP_PREF_KEY, newSeed, TRIAL_PREF_KEY, type DailyBest } from './prefs'
-import { ABILITY_HOTKEYS, ABILITY_KEYS, SPEEDS, TARGETING_OPTIONS, TOWER_KEYS, towerRole, upgradeDelta } from './towerCopy'
+import { ABILITY_HOTKEYS, ABILITY_KEYS, SPEEDS, TARGETING_OPTIONS, TOWER_KEYS, upgradeDelta } from './towerCopy'
 
 const MAX_REPLAY_LINK_CHARS = 32_000
 
@@ -659,7 +654,6 @@ export default function App() {
   const hoveredTower = hoveredTowerId !== null ? state.towers.find((t) => t.id === hoveredTowerId) : undefined
   const focusedEnemy = state.enemies.find((e) => e.id === focusedEnemyId)
   const hpPct = Math.round((state.spireHp / state.spireMaxHp) * 100)
-  const critChance = effectiveCritChancePct(state)
 
   // Repair is a gold trade, not a freebie — surface exactly what a click buys.
   const repairPerHp = repairCostPerHp(state.wave)
@@ -892,70 +886,10 @@ export default function App() {
               ✕
             </button>
             <div className="tower-panel-info">
-            <h3>
-              {TOWERS[selectedTower.type].name} · Tier {selectedTower.tier}
-              {selectedTower.spec !== null && ` · ${specForTower(selectedTower.type, selectedTower.spec)?.name ?? ''}`}
-              {selectedTower.enhance > 0 && ` +${selectedTower.enhance}`}
-            </h3>
-            {(selectedTower.jamTicks ?? 0) > 0 && <p className="jam-note">Jammed for {(selectedTower.jamTicks! / 30).toFixed(1)}s. Overcharge frees it now.</p>}
-            {TOWERS[selectedTower.type].support ? (
-              <p>
-                {selectedTower.type === 'beacon'
-                  ? `+${towerTier('beacon', selectedTower.tier).auraPct}% damage to towers in range`
-                  : `${towerTier('mint', selectedTower.tier).mintYield} gold per cleared wave — ⛀ ${selectedTower.earned ?? 0} earned of ⛀ ${towerInvested('mint', selectedTower.tier)} invested${(selectedTower.earned ?? 0) >= towerInvested('mint', selectedTower.tier) ? ' ✓ paid off' : ''}`}
-              </p>
-            ) : (
-              (() => {
-                const { breakdown: b, rate, ratePct, dps } = towerStats(state, selectedTower)
-                const specDef = selectedTower.spec !== null ? specForTower(selectedTower.type, selectedTower.spec) : null
-                return (
-                  <>
-                    <p>
-                      DMG {b.effective}
-                      {(b.parts.length > 0 || b.specPct !== 100) && ` (base ${b.base})`} · {rate.toFixed(1)} shots/s · ≈
-                      {dps} DPS
-                    </p>
-                    {(b.parts.length > 0 || ratePct > 0 || specDef !== null || selectedTower.overcharged) && (
-                      <ul className="dmg-breakdown" data-testid="dmg-breakdown">
-                        {b.parts.map((p) => (
-                          <li key={p.source}>
-                            +{p.pct}% {p.source}
-                          </li>
-                        ))}
-                        {b.specPct !== 100 && <li>×{(b.specPct / 100).toFixed(2)} {specDef?.name} (T3 path)</li>}
-                        {selectedTower.spec === 'capacitor' && <li>every 4th shot ×3 — Capacitor (T3 path)</li>}
-                        {selectedTower.overcharged && <li>next shot ×{OVERCHARGE_DAMAGE_PCT / 100} — Overcharged</li>}
-                        {ratePct > 0 && <li>+{ratePct}% fire rate Quickdraw (relic)</li>}
-                      </ul>
-                    )}
-                  </>
-                )
-              })()
-            )}
-            <p data-testid="tower-stats">
-              {veterancyStars(selectedTower.kills) > 0 && (
-                <span className="vet-stars" title={`Veterancy — stars at ${VETERANCY_TIERS.join('/')} kills`}>
-                  {'★'.repeat(veterancyStars(selectedTower.kills))}{' '}
-                </span>
-              )}
-              {selectedTower.kills} kills · {selectedTower.damageDealt} dmg dealt
-            </p>
-            {canSpecialize(state, selectedTower) && (TOWER_SPECS[selectedTower.type] ?? []).map(sp => (
-              <button key={sp.id} className="ghost-btn spec-btn" data-testid={`spec-${sp.id}`} title={sp.description}
-                disabled={state.gold < specializationCost(state, selectedTower, sp.id)}
-                onClick={() => session.dispatch({ type: 'specialize_tower', id: selectedTower.id, spec: sp.id })}>
-                ★ {sp.name} (⛀ {specializationCost(state, selectedTower, sp.id)})
-              </button>
-            ))}
+            <TowerCard state={state} tower={selectedTower} onSpecialize={(spec) => session.dispatch({ type: 'specialize_tower', id: selectedTower.id, spec })} />
             {warSupply(state) > 0 && !TOWERS[selectedTower.type].support && <button className="ghost-btn" data-testid="requisition"
               disabled={state.phase !== 'wave' || selectedTower.overcharged}
               onClick={() => session.dispatch({ type: 'requisition', id: selectedTower.id })}>Requisition · {warSupply(state)} crates</button>}
-            {!TOWERS[selectedTower.type].support && (
-              <p className="tower-air-note">
-                {towerRole(selectedTower.type)}
-                {critChance > 0 && ` · ${critChance}% crit`}
-              </p>
-            )}
             </div>
             {state.doctrine === 'storm' && selectedTower.type === 'tesla' && <p className="doctrine-meter">Network: {stormNetwork(state, selectedTower).length} Teslas · discharge {stormNetwork(state, selectedTower)[0]?.stormCharge ?? 0}/6</p>}
             {state.doctrine === 'siege' && ['sniper','lance'].includes(selectedTower.type) && <p className="doctrine-meter">Held aim: {Math.floor((selectedTower.siegeAim ?? 0) * 100 / 45)}% · next aimed hit +40%</p>}
@@ -1064,7 +998,7 @@ export default function App() {
                 disabled={!unlocked}
                 onPointerEnter={() => setShopHover(type)}
                 onPointerLeave={() => setShopHover(null)}
-                title={unlocked ? `Hotkey ${i + 1}` : 'Unlock in the Spire Tree'}
+                title={unlocked ? `Hotkey ${i + 1}` : type === 'spikes' ? 'Yours from the next run' : 'Unlock in the Spire Tree'}
                 onClick={() => {
                   setShopSelection((cur) => (cur === type ? null : type))
                   setAbilitySelection(null)

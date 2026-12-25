@@ -547,3 +547,9 @@
   .tree-gnode-label { font-size: 3.6px; }
   .tree-gnode-lv, .tree-gnode-price { font-size: 3px; }
 }
+
+.tree-gnode-glyph { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; opacity: 0.9; }
+.tree-gnode.state-affordable .tree-gnode-glyph { stroke: #fff3d2; opacity: 1; }
+.tree-gnode.state-locked .tree-gnode-glyph { opacity: 0.45; }
+.tree-gnode.state-maxed .tree-gnode-glyph { stroke: #0b0e14; stroke-width: 2.5; opacity: 1; }
+.tree-gnode-label .tree-gnode-lv { font-weight: 600; fill: #8fa0bd; }

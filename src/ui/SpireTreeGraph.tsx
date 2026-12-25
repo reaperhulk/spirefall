@@ -22,6 +22,38 @@ import type { MetaState } from '../engine/types'
 // `compact` layouts); this file only stretches that square to the shape of
 // the screen, so labels and prices have room around every node.
 
+// What each node is, engraved on its face: 24-unit strokes, like the relics.
+const GLYPHS: Record<MetaUpgradeId, string> = {
+  tower_damage: 'M5 19L18 6 M14 5h5v5 M5 14l5 5',
+  tower_damage_2: 'M4 15L15 4 M11 3h5v5 M9 21L20 10 M16 9h5v5',
+  tower_damage_3: 'M3 12l9-9 M12 21l9-9 M6 18L18 6 M13 5h6v6',
+  spire_hp: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+  crit_chance: 'M12 5a7 7 0 1 0 .1 0 M12 2v6 M12 16v6 M2 12h6 M16 12h6',
+  battle_hardened: 'M12 3l2.6 5.8 6.4.7-4.8 4.3 1.4 6.2-5.6-3.2L6.4 20l1.4-6.2L3 9.5l6.4-.7z',
+  unlock_tesla: 'M13 2L6 13h5l-1 9 8-12h-5z',
+  unlock_lance: 'M4 20L15 9 M15 9l1-5 4 4-5 1 M4 15l5 5',
+  ks_glassforge: 'M12 2l7 9-7 11L5 11z M5 11h14 M12 2l-3 9 3 11 3-11z',
+  ks_bastion: 'M4 21V7h4v3h2.5V7h3v3H16V7h4v14z M10 21v-5h4v5',
+  starting_gold: 'M4 11h16v9H4z M4 11c0-7 16-7 16 0 M12 13v3',
+  gold_income: 'M5 8c0-4 14-4 14 0s-14 4-14 0 M5 8v8c0 4 14 4 14 0V8 M5 12c0 4 14 4 14 0',
+  magnet_reach: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z M6 8h4 M14 8h4',
+  spire_magnet: 'M8 9v5a4 4 0 0 0 8 0V9 M8 11h2 M14 11h2 M3 9c0-9 18-9 18 0 M12 20v2',
+  unlock_mint: 'M12 5a7 7 0 1 0 .1 0 M12 8.5v7 M9.5 12h5',
+  unlock_beacon: 'M12 3c1 4 5 5 5 9a5 5 0 0 1-10 0c0-3 2-3 2-6 2 1 3 2 3 4 M6 21h12',
+  spark_gain: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
+  relic_cartography: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14',
+  deep_reserves: 'M13 3L7 12h4l-1 7 6-9h-4z M4 21h16',
+  unlock_gold_rush: 'M3 17l6-6 4 4 8-9 M16 6h5v5',
+  unlock_bulwark: 'M4 5h16v7c0 5-4 8-8 9-4-1-8-4-8-9z M12 5v16 M4 12h16',
+  ks_patron: 'M12 21l-8-8c-3-5 4-10 8-5 4-5 11 0 8 5z M9 12h6 M12 9v6',
+  ks_treasury: 'M4 4l14 14 M20 4L6 18 M4 15l5 5 M20 15l-5 5',
+  ks_executioner: 'M9 21L15 4 M13 3c5-1 8 3 7 8-3-2-6-2-9-1z',
+  ks_conductor: 'M7 18a2.5 2.5 0 1 0 .1 0 M10 19V5l9-2v13 M17 16a2 2 0 1 0 .1 0',
+  quick_hands: 'M12 6a7 7 0 1 0 .1 0 M12 9v4l3 2 M10 2h4 M2 9h3 M1 13h3',
+  steady_aim: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0 M12 9a3 3 0 1 0 .1 0',
+  wave_skip: 'M3 5l8 7-8 7z M13 5l8 7-8 7z',
+}
+
 const ROOT = { wide: { x: 53, y: 93 }, compact: { x: 50, y: 4 } }
 
 // Node radius and the viewBox padding around the authored 0-100 space.
@@ -304,6 +336,7 @@ export function SpireTreeGraph({
               />
               <text className="tree-gnode-label" y={R * 1.95} textAnchor="middle">
                 {node.short}
+                {level > 0 && level < node.maxLevel && <tspan className="tree-gnode-lv">{` ${level}/${node.maxLevel}`}</tspan>}
               </text>
               {/* The price is the question this screen answers, so it is on
                   the node rather than one click away. */}
@@ -317,9 +350,11 @@ export function SpireTreeGraph({
                   −✦{spent.cost}
                 </text>
               )}
-              <text className="tree-gnode-lv" y={0.95} textAnchor="middle">
-                {state === 'keystone-out' ? '×' : node.maxLevel > 1 ? `${level}/${node.maxLevel}` : level > 0 ? '✓' : state === 'locked' ? '' : '+'}
-              </text>
+              {state === 'keystone-out' ? (
+                <text className="tree-gnode-lv" y={0.95} textAnchor="middle">×</text>
+              ) : (
+                <path className="tree-gnode-glyph" d={GLYPHS[node.id]} transform="scale(0.21) translate(-12 -12)" />
+              )}
             </g>
           )
         })}
