@@ -1,3 +1,4 @@
+import { bondsHeld } from '../engine/bonds'
 import { GUARDIAN_MILESTONES, modernRules } from '../engine/campaign'
 import { BIOME_IDS } from './biomes'
 import { LANCE_MAX_STACKS } from './content'
@@ -77,6 +78,20 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Clear eight waves that marched in formation in one run.',
     sparks: 200,
     earned: (run) => (run.formationsBroken ?? 0) >= 8,
+  },
+  {
+    id: 'bound',
+    name: 'Bound Together',
+    description: 'Hold both halves of a relic bond.',
+    sparks: 150,
+    earned: (run) => bondsHeld(run).length >= 1,
+  },
+  {
+    id: 'twice_bound',
+    name: 'Twice Bound',
+    description: 'Hold two relic bonds at once.',
+    sparks: 300,
+    earned: (run) => bondsHeld(run).length >= 2,
   },
   {
     id: 'both_ways',

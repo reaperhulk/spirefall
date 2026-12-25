@@ -1,3 +1,4 @@
+import { AVALANCHE_RADIUS, bondDamagePct, bonded, BRINK_HP_PCT, HERMITAGE_PCT, THUNDER_SLOW_FACTOR, THUNDER_SLOW_TICKS, WILDFIRE_PCT, WILDFIRE_RADIUS } from './bonds'
 import { addFrostBrittleness, assaultOn, isHeavy, isSlowed, modernRules, rules7, stormNetwork } from './campaign'
 import { commandChargeCap, doctrineDamage } from '../data/doctrines'
 import type { MapDef } from '../data/maps'
@@ -96,13 +97,19 @@ import { scaledHp } from './waves'
 // All functions in this file mutate a draft RunState that step() has already
 // cloned — mutation never escapes the step boundary.
 
+function lastStandHolds(state: RunState): boolean {
+  if (!state.relics.includes('last_stand')) return false
+  return state.spireHp * 100 <= state.spireMaxHp * (bonded(state, 'the_brink') ? BRINK_HP_PCT : 50)
+}
+
 export function effectiveDamagePct(state: RunState, tower: Tower['type']): number {
   let pct = 100 + state.mods.damagePct + doctrineDamage(state.doctrine, tower, modernRules(state)) + (vowOf(state)?.damagePct ?? 0)
   if (state.activeBoon === 'sharpened') pct += BOON_DAMAGE_PCT // wave boon, dies with the wave
   if (tower === 'arrow' && state.relics.includes('piercing_arrows')) pct += PIERCING_ARROWS_PCT
   if (state.relics.includes('glass_cannon')) pct += GLASS_CANNON_PCT
   if (state.relics.includes('colossus')) pct += COLOSSUS_DAMAGE_PCT
-  if (state.relics.includes('last_stand') && state.spireHp * 2 <= state.spireMaxHp) pct += LAST_STAND_PCT
+  if (lastStandHolds(state)) pct += LAST_STAND_PCT
+  pct += bondDamagePct(state)
   // Stacked Dampening cataclysms can drive mods negative; towers never go
   // below a tenth of their base output.
   return Math.max(10, pct)
@@ -128,7 +135,7 @@ export function formationPct(state: RunState, tower: Tower): number {
     near += 1
     if (dx + dy === 1 && other.type === tower.type) beside += 1
   }
-  return (alone && near === 0 ? LONE_SENTINEL_PCT : 0) + (ranks ? PHALANX_PCT * beside : 0)
+  return (alone && near === 0 ? LONE_SENTINEL_PCT + (bonded(state, 'hermitage') ? HERMITAGE_PCT : 0) : 0) + (ranks ? PHALANX_PCT * beside : 0)
 }
 
 export interface DamagePart {
@@ -156,8 +163,10 @@ export function damageBreakdown(
     parts.push({ source: 'Piercing Arrows (relic)', pct: PIERCING_ARROWS_PCT })
   if (state.relics.includes('glass_cannon')) parts.push({ source: 'Glass Cannon (relic)', pct: GLASS_CANNON_PCT })
   if (state.relics.includes('colossus')) parts.push({ source: 'Colossus (relic)', pct: COLOSSUS_DAMAGE_PCT })
-  if (state.relics.includes('last_stand') && state.spireHp * 2 <= state.spireMaxHp)
+  if (lastStandHolds(state))
     parts.push({ source: 'Last Stand (relic, active)', pct: LAST_STAND_PCT })
+  const bonds = bondDamagePct(state)
+  if (bonds > 0) parts.push({ source: 'Relic bonds', pct: bonds })
   if (tower.enhance > 0) parts.push({ source: `Enhance +${tower.enhance}`, pct: ENHANCE_DAMAGE_PCT * tower.enhance })
   const veteran = veteranDamagePct(state, tower)
   if (veteran > 0) parts.push({ source: `Battle-Hardened ${'★'.repeat(veterancyStars(tower.kills))}`, pct: veteran })
@@ -249,6 +258,7 @@ function bonusPctVs(tower: Tower['type'], enemy: Enemy): number {
 function applySlow(enemy: Enemy, slowFactor: number, slowTicks: number, state: RunState): void {
   let factor = slowFactor
   if (state.relics.includes('winters_grip')) factor = Math.max(20, factor - 15)
+  if (bonded(state, 'deep_winter')) slowTicks = Math.floor((slowTicks * 3) / 2)
   const current = enemy.slowTicks > 0 ? enemy.slowFactor : 100
   enemy.slowFactor = Math.min(current, factor) // strongest slow wins
   enemy.slowTicks = Math.max(enemy.slowTicks, slowTicks) // longest duration wins
@@ -375,6 +385,7 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
   if (arrived.length > 0) {
     const leakPct = assaultOn(state)?.leakPct ?? 100
     const stoneskin = state.relics.includes('stoneskin')
+    const bedrock = bonded(state, 'bedrock')
     state.enemies = state.enemies.filter((e) => {
       if (!arrived.includes(e.id)) return true
       if (e.type === 'goldback') {
@@ -387,7 +398,10 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
       state.combo = 0
       state.comboTicks = 0
       // Bulwark: the spire absorbs arrivals entirely while the sigil burns.
-      const damage = state.bulwarkTicks > 0 ? 0 : Math.floor(((stoneskin ? Math.max(1, e.damage - 1) : e.damage) * leakPct) / 100)
+      // Bedrock: the first blow of a wave breaks on the wall.
+      const turned = bedrock && state.bedrockWave !== state.wave && !e.type.startsWith('boss')
+      if (turned) state.bedrockWave = state.wave
+      const damage = state.bulwarkTicks > 0 || turned ? 0 : Math.floor(((stoneskin ? Math.max(1, e.damage - 1) : e.damage) * leakPct) / 100)
       state.spireHp = Math.max(0, state.spireHp - damage)
       events.push({ type: 'enemy_reached_spire', id: e.id, enemy: e.type, damage, spireHp: state.spireHp })
       return false
@@ -560,7 +574,8 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
       } else {
         tower.rampTarget = target.id
         // Duelist's Oath: the climb never starts from nothing.
-        tower.rampStacks = state.relics.includes('duelists_oath') ? Math.floor((tower.rampStacks ?? 0) / 2) : 0
+        // High Noon: nor does it lose a step.
+        tower.rampStacks = bonded(state, 'high_noon') ? (tower.rampStacks ?? 0) : state.relics.includes('duelists_oath') ? Math.floor((tower.rampStacks ?? 0) / 2) : 0
       }
       const perStack = tower.spec === 'momentum' ? MOMENTUM_RAMP_PCT : LANCE_RAMP_PCT
       const rampBonus = perStack * (tower.rampStacks ?? 0)
@@ -597,7 +612,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
     // bonuses (arrow vs air, sniper vs elites) apply on top of crits.
     // Shields judge a shot by its HONEST (pre-crit) weight: a lucky crit
     // never slips a light shot through — piercing or heavy hits only.
-    const pierceShield = tower.type === 'sniper' || tower.spec === 'longbow' || tower.spec === 'skewer'
+    const pierceShield = tower.type === 'sniper' || tower.spec === 'longbow' || tower.spec === 'skewer' || (crit && bonded(state, 'red_thread'))
     const shatter = state.relics.includes('shatter')
     const stormCoils = tower.type === 'tesla' && state.relics.includes('storm_coils')
     const cinder = tower.type === 'cannon' && state.relics.includes('cinder_shells')
@@ -666,19 +681,24 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
         // deterministic rule tesla chains use).
         if (state.relics.includes('ricochet_strings')) {
           const rangeSq2 = RICOCHET_RANGE * RICOCHET_RANGE
-          let next: Enemy | null = null
-          let nextDist = 0
-          for (const e of alive) {
-            if (e.hp <= 0 || e.id === target.id) continue
-            const d = distSq(target.pos, e.pos)
-            if (d <= rangeSq2 && (next === null || d < nextDist || (d === nextDist && e.id < next.id))) {
-              next = e
-              nextDist = d
+          let from = target
+          const bounced = [target.id]
+          for (let left = bonded(state, 'splinterstorm') ? 2 : 1; left > 0; left--) {
+            let next: Enemy | null = null
+            let nextDist = 0
+            for (const e of alive) {
+              if (e.hp <= 0 || bounced.includes(e.id)) continue
+              const d = distSq(from.pos, e.pos)
+              if (d <= rangeSq2 && (next === null || d < nextDist || (d === nextDist && e.id < next.id))) {
+                next = e
+                nextDist = d
+              }
             }
-          }
-          if (next !== null) {
+            if (next === null) break
             hit(next, RICOCHET_PCT)
             hitIds.push(next.id)
+            bounced.push(next.id)
+            from = next
           }
         }
         break
@@ -812,6 +832,8 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
           hitIds.push(next.id)
           current = next
         }
+        if (bonded(state, 'rolling_thunder'))
+          for (const e of alive) if (e.hp > 0 && hitIds.includes(e.id)) applySlow(e, THUNDER_SLOW_FACTOR, THUNDER_SLOW_TICKS, state)
         break
       }
       case 'lance': {
@@ -1273,6 +1295,8 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
   const children: Enemy[] = []
   const routs: { pos: Vec; type: Enemy['type'] }[] = []
   const bursts: { pos: Vec; damage: number }[] = [] // rules 7: Shatterheart, after the pass
+  const wildfire = bonded(state, 'wildfire')
+  const embers: { pos: Vec; perTick: number }[] = []
   for (const e of state.enemies) {
     if (e.hp > 0) {
       survivors.push(e)
@@ -1289,6 +1313,7 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
       continue
     }
     fallen.push({ ...e.pos })
+    if (wildfire && e.burnTicks > 0) embers.push({ pos: { ...e.pos }, perTick: Math.max(1, Math.floor((e.burnPerTick * WILDFIRE_PCT) / 100)) })
     let bounty = e.bounty
     if (state.relics.includes('golden_touch')) bounty += 2
     // Every second kill: the horde rebalance made flat per-kill gold scale
@@ -1304,7 +1329,7 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
       state.rng.combat = roll.rng
       if (roll.value <= FORTUNE_IDOL_CHANCE_PCT) {
         lucky = true
-        bounty *= 2
+        bounty *= bonded(state, 'midas') ? 3 : 2
       }
     }
     // Combo: this kill joins the streak. The reward is tempo (ability
@@ -1413,7 +1438,20 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
       }
     }
   }
-  const radiusSq = SHATTERHEART_RADIUS * SHATTERHEART_RADIUS
+  // Each death passes on a cooler fire than the one it died in, so a blaze
+  // runs through a crowd and burns itself out.
+  for (const ember of embers) {
+    let caught = false
+    for (const other of survivors) {
+      if (other.hp <= 0 || (other.burnTicks > 0 && other.burnPerTick >= ember.perTick) || distSq(ember.pos, other.pos) > WILDFIRE_RADIUS * WILDFIRE_RADIUS) continue
+      other.burnPerTick = ember.perTick
+      other.burnTicks = CINDER_BURN_TICKS
+      caught = true
+    }
+    if (caught) events.push({ type: 'fire_spread', at: ember.pos })
+  }
+  const burstReach = bonded(state, 'avalanche') ? AVALANCHE_RADIUS : SHATTERHEART_RADIUS
+  const radiusSq = burstReach * burstReach
   for (const burst of bursts) {
     for (const other of survivors) {
       if (other.hp <= 0 || distSq(burst.pos, other.pos) > radiusSq) continue

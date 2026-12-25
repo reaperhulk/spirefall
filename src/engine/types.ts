@@ -180,6 +180,8 @@ export interface Enemy {
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)
 }
 
+export type BondId = 'splinterstorm' | 'wildfire' | 'deep_winter' | 'avalanche' | 'rolling_thunder' | 'red_thread' | 'midas' | 'old_money' | 'bedrock' | 'the_brink' | 'hermitage' | 'high_noon' | 'axe_and_hourglass'
+
 export type VowId = 'borrowed_gold' | 'forced_march' | 'chosen_few' | 'long_watch' | 'open_hand' | 'bare_walls'
 
 export interface PendingSpawn {
@@ -270,6 +272,7 @@ export interface RunState {
   availableTowers: TowerType[]
   mods: RunMods
   activeAffix: AffixId | null // wave modifier for the current/last wave
+  bedrockWave?: number // the last wave whose first blow the Bedrock bond turned
   cairns?: number[] // the Barrows: what each cairn has gathered; absent = nothing yet
   assaultsOutlasted?: AssaultId[] // in order; absent = none yet
   formationsBroken?: number // waves cleared that marched in one
@@ -365,6 +368,8 @@ export type GameEvent =
   | { type: 'coin_collected'; from: Vec; to: Vec; gold: number; auto: boolean }
   | { type: 'coin_expired'; at: Vec; gold: number }
   | { type: 'relic_offered'; options: RelicId[]; spoils?: boolean }
+  | { type: 'bond_formed'; bond: BondId }
+  | { type: 'fire_spread'; at: Vec }
   | { type: 'relic_chosen'; relic: RelicId | null; goldAwarded: number }
   | { type: 'relic_swapped'; out: RelicId; in: RelicId }
   | { type: 'run_ended'; outcome: 'defeat' | 'victory'; wavesCleared: number; kills: number; sparks: number }

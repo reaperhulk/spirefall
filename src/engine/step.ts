@@ -1,3 +1,4 @@
+import { bonded, bondsCompletedBy, callPartner, LEDGER_BOND_CAP } from './bonds'
 import { CHAMPION_BOUNTY, CHAMPION_HP_PCT, championDue, championsMend, crownChampion } from './champions'
 import { rules14, ASSAULTS, assaultOn, canSpecialize, familyRelicsAvailable, goldbackDue, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
 import { BUILD_FAMILIES } from '../data/buildFamilies'
@@ -371,7 +372,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       enemy.hp = 0
       s.gold += bonus
       // Quick Hands (Ash) shortens the blade's recovery.
-      s.executeCd = Math.max(1, Math.floor((EXECUTE_COOLDOWN_TICKS * (100 - s.mods.executeCdPct)) / 100))
+      s.executeCd = Math.max(1, Math.floor((EXECUTE_COOLDOWN_TICKS * (100 - s.mods.executeCdPct)) / (bonded(s, 'axe_and_hourglass') ? 200 : 100)))
       events.push({ type: 'enemy_executed', id: enemy.id, at: { ...enemy.pos }, bonus })
       return
     }
@@ -494,6 +495,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
         }
       }
       s.relicRerolled = true
+      if (!command.focus) s.relicOffer = callPartner(s, s.relicOffer, pool)
       events.push({ type: 'relic_offered', options: [...s.relicOffer] })
       return
     }
@@ -526,6 +528,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
         return
       }
       if (!s.relicOffer.includes(command.relic)) return reject(command, 'relic not in the offer', events)
+      for (const bond of bondsCompletedBy(s, command.relic)) events.push({ type: 'bond_formed', bond })
       s.relics.push(command.relic)
       s.relicOffer = null
       if (s.relicSpoils) s.relicSpoils = false
@@ -856,7 +859,10 @@ function payWaveClear(s: RunState, events: GameEvent[]): void {
     const owned = def.relic !== undefined && s.relics.includes(def.relic)
     const gold = def.gold?.(s.wave, owned) ?? 0
     s.gold += gold
-    if (def.relic && !owned) s.relics.push(def.relic)
+    if (def.relic && !owned) {
+      for (const bond of bondsCompletedBy(s, def.relic)) events.push({ type: 'bond_formed', bond })
+      s.relics.push(def.relic)
+    }
     if (id === 'iron_column' && owned && !s.trials.includes('no_mercy')) s.spireHp = Math.min(s.spireMaxHp, s.spireHp + 5)
     if (id === 'blood_price') {
       s.spireMaxHp += 3
@@ -876,7 +882,7 @@ function payWaveClear(s: RunState, events: GameEvent[]): void {
   // AFTER mints so hoarding compounds. The cap keeps banked fortunes from
   // compounding into a runaway economy (the Bounty Banner lesson).
   if (s.relics.includes('golden_ledger')) {
-    const interest = Math.min(GOLDEN_LEDGER_CAP, Math.floor((s.gold * GOLDEN_LEDGER_PCT) / 100))
+    const interest = Math.min(bonded(s, 'old_money') ? LEDGER_BOND_CAP : GOLDEN_LEDGER_CAP, Math.floor((s.gold * GOLDEN_LEDGER_PCT) / 100))
     if (interest > 0) {
       s.gold += interest
       events.push({ type: 'gold_interest', amount: interest, gold: s.gold })
@@ -937,9 +943,10 @@ function offerWaveRelics(s: RunState, events: GameEvent[]): void {
 function offerRelics(s: RunState, events: GameEvent[], size: number, spoils: boolean): boolean {
   const pool = relicPool(s)
   if (pool.length === 0) return false
-  const offer = drawRelicOffer(s, pool, Math.min(size, pool.length)) as RelicId[]
-  s.relicOffer = offer
+  const drawn = drawRelicOffer(s, pool, Math.min(size, pool.length)) as RelicId[]
   s.relicRerolled = false
+  const offer = spoils ? drawn : callPartner(s, drawn, pool)
+  s.relicOffer = offer
   if (spoils) s.relicSpoils = true
   else if (rules7(s) && s.relicSpoils) s.relicSpoils = false
   events.push(spoils ? { type: 'relic_offered', options: [...offer], spoils: true } : { type: 'relic_offered', options: [...offer] })

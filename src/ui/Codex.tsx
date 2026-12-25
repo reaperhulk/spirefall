@@ -12,6 +12,8 @@ import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
 import { FieldPortrait } from './FieldPortrait'
 import { EnemyPortrait } from './EnemyPortrait'
+import { BOND_DAMAGE_PCT, BOND_IDS, rules16 } from '../engine/bonds'
+import { BondEntry } from './RelicBond'
 import { RelicSigil } from './RelicSigil'
 import { CHAMPION_FIRST_WAVE, CHAMPION_TRAITS } from '../engine/champions'
 import { useEffect, useRef, useState } from 'react'
@@ -451,6 +453,9 @@ export function CodexModal({
                 gold. Relics you hold this run are marked ✦ ({state.relics.length} of{' '}
                 {Object.keys(RELICS).length} held). Sealed relics (🔒) join your offers once you break their seal.
               </p>
+              <h3 className="codex-rarity">Bonds</h3>
+              <p className="codex-trait">Some relics belong together. Hold both halves and the pair does something neither does alone, and every tower deals +{BOND_DAMAGE_PCT}% damage besides. A relic you hold sometimes calls its other half to the table.</p>
+              <ul className="bonds" data-testid="codex-bonds">{BOND_IDS.map((bond) => <BondEntry key={bond} bond={bond} held={rules16(state) ? state.relics : []} />)}</ul>
               {(['legendary', 'rare', 'common'] as const).map((rarity) => (
                 <div key={rarity}>
                   <h3 className={`codex-rarity ${rarity}`}>{rarity}</h3>

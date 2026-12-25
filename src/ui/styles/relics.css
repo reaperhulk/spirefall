@@ -57,3 +57,18 @@
   .doctrine-choices { grid-template-columns: 1fr; }
   .doctrine-choices button { min-height: 0; }
 }
+
+/* Relic bonds: what two relics do together. */
+.relic-cards .relic-card > .bond-line { padding-top: 6px; border-top: 1px solid #ffffff14; font-size: 12px; color: #97a3bd; }
+.relic-cards .relic-card > .bond-line.completes { margin-top: 2px; padding: 6px 8px; border: 1px solid #e5c07b88; border-radius: 6px; background: #e5c07b1a; color: #f2dfb4; }
+.bond-line b { display: block; color: #ffd98a; }
+.bonds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
+.bond { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid #2a3350; border-radius: 8px; font-size: 13px; line-height: 1.4; }
+.bond small { color: #97a3bd; font-size: 12px; }
+.bond.formed { border-color: #e5c07b88; background: #e5c07b12; }
+.bond.formed b { color: #ffd98a; }
+.bond-pair { display: flex; flex: none; }
+.bond-pair > span { opacity: 0.55; }
+.bond-pair > .held { opacity: 1; }
+.bond-pair > span + span { margin-left: -8px; }
+.bond-pair .relic-sigil { width: 34px; height: 34px; }

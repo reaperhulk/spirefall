@@ -764,6 +764,9 @@ export class Sfx {
         case 'relic_chosen':
           if (e.relic !== null) this.play('relic')
           break
+        case 'bond_formed':
+          this.play('contract')
+          break
         case 'doctrine_trigger':
           this.play(e.doctrine === 'shatter' ? 'shot_frost' : e.doctrine === 'storm' ? 'overcharge' : e.doctrine === 'siege' ? 'shot_sniper' : 'coin', panFromX(e.at.x))
           break

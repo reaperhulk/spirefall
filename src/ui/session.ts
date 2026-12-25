@@ -1,3 +1,4 @@
+import { BONDS } from '../engine/bonds'
 import { cairnNear } from '../engine/cairns'
 import { graphicsState } from './graphics'
 import { measure } from './performance'
@@ -574,6 +575,12 @@ export class GameSession {
           }
           break
         }
+        case 'bond_formed':
+          this.banner(BONDS[e.bond].name, BONDS[e.bond].effect, '#ffd98a', 2800)
+          break
+        case 'fire_spread':
+          this.effects.push({ kind: 'ring', at: e.at, color: '#ff9d4d', t0: now, dur: 300 })
+          break
         case 'cairn_woke':
           this.effects.push({ kind: 'gravefire', at: e.at, t0: now, dur: 900 })
           if (this.speed <= 3) this.callOut(e.at, 'GRAVE-FIRE', '#9ff5cf', 900)

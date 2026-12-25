@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { BONDS, bondsHeld } from '../engine/bonds'
 import { DOCTRINES, type DoctrineId } from '../data/doctrines'
 import { RELICS } from '../data/content'
 import type { RelicId, RunState } from '../engine/types'
 import { familyRelicsAvailable, swappableRelics } from '../engine/campaign'
+import { BondLines } from './RelicBond'
 import { RelicSigil } from './RelicSigil'
 import { rewardFit } from './rewardFit'
 
@@ -38,6 +40,7 @@ export function RelicModal({
               <strong>{RELICS[id].name}</strong>
               <em className="relic-rarity">{RELICS[id].rarity}</em>
               <span>{RELICS[id].description}</span>
+              <BondLines id={id} state={state} />
               <span className="reward-fit">{rewardFit(id, state)}</span>
             </button>
           ))}
@@ -77,6 +80,7 @@ function SpoilsModal({
 }) {
   const carried = swappableRelics(state)
   const [giveUp, setGiveUp] = useState<RelicId>(carried[0]!)
+  const broken = bondsHeld(state).filter((b) => BONDS[b].relics.includes(giveUp))
   return (
     <div className="modal-backdrop" data-testid="relic-modal">
       <div className="modal" role="dialog" aria-modal="true" aria-label="Guardian's spoils">
@@ -95,6 +99,7 @@ function SpoilsModal({
             ))}
           </select>
         </label>
+        {broken.length > 0 && <p className="run-flavor">Giving it up breaks {broken.map((b) => BONDS[b].name).join(' and ')}.</p>}
         <div className="relic-cards">
           {options.map((id) => (
             <button
@@ -107,6 +112,7 @@ function SpoilsModal({
               <strong>{RELICS[id].name}</strong>
               <em className="relic-rarity">{RELICS[id].rarity}</em>
               <span>{RELICS[id].description}</span>
+              <BondLines id={id} state={{ ...state, relics: state.relics.filter((r) => r !== giveUp) }} />
               <span className="reward-fit">{rewardFit(id, state)}</span>
               <span className="reward-fit">Replaces {RELICS[giveUp].name}</span>
             </button>

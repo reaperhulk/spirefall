@@ -9,6 +9,7 @@ import { ContractBoard } from './ContractBoard'
 import { BuildDoctrine } from './BuildDoctrine'
 import { RELICS } from '../data/content'
 import { ChoiceSigil } from './ChoiceSigil'
+import { BondsHeld } from './RelicBond'
 import { RelicSigil } from './RelicSigil'
 
 export function RunPlanning({state, meta, watching, atShrine, onChoose, onShrine, onAssault, onVow, onClose}: {
@@ -58,6 +59,7 @@ export function RunPlanning({state, meta, watching, atShrine, onChoose, onShrine
       {state.relics.length > 0 && <section className="doctrine-panel" aria-label="Relics held" data-testid="held-relics">
         <h3>Relics held</h3>
         <ul className="held-relics">{state.relics.map((id) => <li key={id}><RelicSigil id={id} /><span><b>{RELICS[id].name}</b><br />{RELICS[id].description}</span></li>)}</ul>
+        <BondsHeld state={state} />
       </section>}
       {!watching && <ContractBoard meta={meta} run={state} />}
       <button className="ghost-btn" onClick={onClose}>Close</button>

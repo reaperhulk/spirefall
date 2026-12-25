@@ -104,6 +104,10 @@ and the release profile for current measurements.
 > - **Vows** (rules 12, `src/engine/vows.ts`): before the first wave a run may
 >   take one of three seeded trades, a gain and a price that last to its end.
 >   Offered from the second run; `RunState.vow` is absent when none is taken.
+> - **Relic bonds** (rules 16, `src/engine/bonds.ts`): thirteen named pairs of
+>   relics. Holding both halves adds an effect neither has alone, and +8% damage
+>   to every tower per bond. One offer in three that could not complete a bond
+>   has its last card swapped for a held relic's partner, on a side stream.
 > - **Formations** (rules 15, `src/engine/formations.ts`): from wave 7, about
 >   half the waves without an affix or a guardian march in one of five orders.
 >   `formUp` reorders the drawn spawns and never adds or removes one, so the
