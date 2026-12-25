@@ -107,6 +107,9 @@ and the release profile for current measurements.
 > - **Calling early** (`src/engine/early.ts`, command `call_wave`): with the gate
 >   empty and nothing due at the clear, the next wave can start over the
 >   stragglers. The clear is paid at the call; `wavesCleared` waits for the road.
+> - **Nemesis** (`src/engine/nemesis.ts`): a defeat from wave 8 on names a
+>   champion in `MetaState.nemesis`; `createRun` seats it on a quiet wave near
+>   its last win, and it stays until felled. Never in dailies or stands.
 > - **Last stands** (`src/engine/stands.ts`): twelve authored battles on the seeds
 >   `stand-<id>`. `RunState.stand` fixes ground, purse, towers and waves; they
 >   settle through `settleStand` (stars in `MetaState.stands`) and touch no other

@@ -5,7 +5,7 @@ import { BIOME_IDS } from '../data/biomes'
 import { measure } from './performance'
 import { MAX_TRANSFER_BYTES, throughStream } from './boundedStream'
 import { COLLECT_RADIUS_BASE, CRUCIBLE_MAX_RANK, RELIC_SEALS, TOWERS } from '../data/content'
-import { finiteTree, parseRecording, validRun, type Recording } from './validation'
+import { finiteTree, parseRecording, validNemesis, validRun, type Recording } from './validation'
 import { STANDS } from '../engine/stands'
 import { deriveStream } from '../engine/rng'
 import type { MetaState, RunState } from '../engine/types'
@@ -261,6 +261,7 @@ function migrate(parsed: { version?: number }): SaveData | null {
       if (data.meta.contractsKept !== undefined && !nat(data.meta.contractsKept)) delete data.meta.contractsKept
       const stands: unknown = data.meta.stands
       if (stands !== undefined && !(stands !== null && typeof stands === 'object' && Object.entries(stands).every(([id, n]) => Object.hasOwn(STANDS, id) && nat(n) && n < 8))) delete data.meta.stands
+      if (data.meta.nemesis !== undefined && !validNemesis(data.meta.nemesis)) delete data.meta.nemesis
       const byTower: unknown = data.meta.towerWaves
       if (byTower !== undefined && !(byTower !== null && typeof byTower === 'object' && Object.entries(byTower).every(([t, n]) => Object.hasOwn(TOWERS, t) && nat(n)))) delete data.meta.towerWaves
       const finest: unknown = data.meta.finestTower

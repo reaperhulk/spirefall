@@ -1,5 +1,5 @@
 import { bonded, bondsCompletedBy, callPartner, LEDGER_BOND_CAP } from './bonds'
-import { CHAMPION_BOUNTY, CHAMPION_HP_PCT, championDue, championsMend, crownChampion } from './champions'
+import { CHAMPION_BOUNTY, championDue, championHp, championsMend, crownChampion } from './champions'
 import { rules14, ASSAULTS, assaultOn, canSpecialize, familyRelicsAvailable, goldbackDue, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
 import { BUILD_FAMILIES } from '../data/buildFamilies'
 import { navigation } from './navigation'
@@ -621,7 +621,10 @@ function fieldWave(s: RunState, wave: number, fielded: number): GeneratedWave {
     generated.spawns.splice(middle, 0, { type: 'goldback', tick: generated.spawns[middle]?.tick ?? 0 })
   }
   const champion = championDue(s, wave)
-  if (champion) generated.spawns = crownChampion(generated.spawns, champion.trait)
+  if (champion?.nemesis) {
+    const middle = Math.floor(generated.spawns.length / 2)
+    generated.spawns.splice(middle, 0, { type: s.nemesis!.enemy, tick: generated.spawns[middle]?.tick ?? 0, champion: champion.trait })
+  } else if (champion) generated.spawns = crownChampion(generated.spawns, champion.trait)
   if (s.assault?.id !== 'sky_raid' || !assaultOn(s, wave)) return generated
   const flight: PendingSpawn[] = []
   for (let i = 0; i < 4 + Math.floor(wave / 3); i++) flight.push({ type: 'flier', tick: 120 + i * 12 })
@@ -635,7 +638,7 @@ export interface WavePreview {
   counts: Partial<Record<EnemyType, number>>
   total: number
   totalHp: number // exact effective HP the wave will field (affixes + cataclysms included)
-  champion: { trait: ChampionTrait; name: string; enemy: EnemyType } | null
+  champion: { trait: ChampionTrait; name: string; enemy: EnemyType; nemesis?: true } | null
   formation: FormationId | null // the order it marches in
   elites: number // count of elite units in the wave
 }
@@ -667,7 +670,7 @@ export function previewNextWave(s: RunState): WavePreview | null {
           crucible) /
           100,
       ),
-    ) * (spawn.champion ? CHAMPION_HP_PCT / 100 : 1) * giantHealth(s, spawn.type)
+    ) * (spawn.champion ? championHp(s, wave) : 1) * giantHealth(s, spawn.type)
     if (ENEMIES[spawn.type].elite) elites += 1
   }
   return {
@@ -741,7 +744,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
           crucible) /
           100,
       ),
-    ) * (spawn.champion ? CHAMPION_HP_PCT / 100 : 1) * giantHealth(s, spawn.type)
+    ) * (spawn.champion ? championHp(s, s.wave) : 1) * giantHealth(s, spawn.type)
     let speed = Math.floor((Math.floor((def.speed * affixSpeedPct(s.activeAffix) * surge) / 10_000) * swift) / 100)
     if (march !== 100) speed = Math.floor((speed * march) / 100)
     if (spawn.champion === 'swift') speed = Math.floor((speed * 130) / 100)
@@ -806,7 +809,11 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
       targetCell: null,
     })
     events.push({ type: 'enemy_spawned', id, enemy: spawn.type })
-    if (spawn.champion) events.push({ type: 'champion_arrived', id, enemy: spawn.type, trait: spawn.champion, name: championDue(s, s.wave)?.name ?? ENEMIES[spawn.type].name })
+    if (spawn.champion) {
+      const who = championDue(s, s.wave)
+      if (who?.nemesis) s.nemesis!.id = id
+      events.push({ type: 'champion_arrived', id, enemy: spawn.type, trait: spawn.champion, name: who?.name ?? ENEMIES[spawn.type].name, ...(who?.nemesis ? { nemesis: true } : {}) })
+    }
   }
 }
 

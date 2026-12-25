@@ -2,6 +2,7 @@ import { openPaths } from '../engine/mastery'
 import { EnemyPortrait } from './EnemyPortrait'
 import { ENEMIES, TOWERS, towerTier } from '../data/content'
 import { CHAMPION_TRAITS } from '../engine/champions'
+import { nemesisSparks } from '../engine/nemesis'
 import { formationGold, FORMATIONS } from '../engine/formations'
 import type { previewNextWave } from '../engine/step'
 import type { Enemy, EnemyType, RunState, TowerType } from '../engine/types'
@@ -126,6 +127,7 @@ export function SideBrief({ state, tower, enemy, preview, place = 'side' }: {
         {preview.champion && (
           <p className="brief-champion">
             <b>♛ {preview.champion.name}, {CHAMPION_TRAITS[preview.champion.trait].title}</b> — {ENEMIES[preview.champion.enemy].name}. {CHAMPION_TRAITS[preview.champion.trait].tell} Fell it to ready every ability and charge.
+            {preview.champion.nemesis && <> It has broken your Spire {state.nemesis!.wins === 1 ? 'before' : `${state.nemesis!.wins} times`}: felling it pays ✦{nemesisSparks(state.nemesis!)}.</>}
           </p>
         )}
         {threats.length > 0 ? <Readiness state={state} types={types} /> : <p>Plain walkers. Damage along the path is all it takes.</p>}

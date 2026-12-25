@@ -272,6 +272,10 @@ const MECHANICS: MechanicEntry[] = [
     body: 'Three goals stand from your second run on, each naming a target and its pay. Meet one during a run and it pays when that run ends, win or lose, then a new one takes its place. Unmet contracts wait for you. Between runs you may swap one on the Next run tab. Daily runs pay none.',
   },
   {
+    title: 'Old enemies',
+    body: 'Lose the Spire from wave 8 on, and whatever led that wave takes a name. It walks again in your next runs, a champion, a little before the wave it won. Felling it settles the score and pays Sparks, more for every Spire it has broken.',
+  },
+  {
     title: 'Calling a wave early',
     body: `From wave 3, once everything in a wave has come through the gate, you can call the next one onto its heels. The clear pays ${EARLY_GOLD_PCT}% more, and you give up the pause and the next blessing. It is not offered with a guardian on the road, or when the clear would bring a choice, such as a relic.`,
   },

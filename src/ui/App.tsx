@@ -145,6 +145,7 @@ export default function App() {
     const back = linkSeed === null && !save?.run ? parkedRun() : null
     const run =
       linkSeed !== null ? createRun(meta, linkSeed, linkBiome, linkTrials) : (save?.run ?? back?.run ?? createRun(meta, newSeed(meta.runs)))
+    if (linkSeed !== null) delete run.nemesis // a challenge is the same battle for everyone
     return { meta, run, linkReplay, back: back !== null, recording: linkSeed === null ? (save?.recording ?? back?.recording) : undefined }
   })
   const [meta, setMeta] = useState(boot.meta)

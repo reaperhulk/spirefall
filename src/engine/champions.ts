@@ -11,6 +11,7 @@ import { bossForWave } from './waves'
 
 export const CHAMPION_FIRST_WAVE = 10
 export const CHAMPION_HP_PCT = 300
+export const NEMESIS_HP_PCT = 200 // it arrives as an extra, and early
 export const CHAMPION_BOUNTY = 2 // times its kind's
 const MEND_EVERY_TICKS = 30
 const MEND_PCT = 1
@@ -21,11 +22,12 @@ export const CHAMPION_TRAITS: Record<ChampionTrait, { title: string; tell: strin
   warded: { title: 'the Warded', tell: 'Shielded against light hits. Pierce it or hit hard.' },
   undying: { title: 'the Undying', tell: 'Mends as it walks. Focus it down.' },
 }
-const NAMES = ['Gorrath', 'Vessk', 'Maruun', 'Old Teeth', 'Hollow Kes', 'Orrin', 'Brakka', 'Sute', 'Ninefold', 'Thane Uld', 'Yarrow', 'Cindermaw']
+export const NAMES = ['Gorrath', 'Vessk', 'Maruun', 'Old Teeth', 'Hollow Kes', 'Orrin', 'Brakka', 'Sute', 'Ninefold', 'Thane Uld', 'Yarrow', 'Cindermaw']
 
 /** Who walks with this wave, if anyone. Read from the seed beside the wave's
  *  own draw, so nothing else about the wave moves. */
-export function championDue(s: RunState, wave: number): { trait: ChampionTrait; name: string } | null {
+export function championDue(s: RunState, wave: number): { trait: ChampionTrait; name: string; nemesis?: true } | null {
+  if (s.nemesis?.wave === wave) return { trait: s.nemesis.trait, name: s.nemesis.name, nemesis: true }
   if (!rules10(s) || wave < (decreed(s, 'roll_call') ? 5 : CHAMPION_FIRST_WAVE) || bossForWave(wave) !== null || goldbackDue(s, wave)) return null
   const due = nextInt(deriveStream(`${s.seed}:${wave}`, 'champion'), 1, 4)
   if (due.value !== 1 && !decreed(s, 'roll_call')) return null
@@ -34,6 +36,9 @@ export function championDue(s: RunState, wave: number): { trait: ChampionTrait; 
   const name = nextInt(trait.rng, 0, NAMES.length - 1)
   return { trait: traits[trait.value]!, name: NAMES[name.value]! }
 }
+
+/** Times its kind's health. */
+export const championHp = (s: RunState, wave: number): number => (s.nemesis?.wave === wave ? NEMESIS_HP_PCT : CHAMPION_HP_PCT) / 100
 
 /** One of the wave's own elites steps up: the middle one, so it arrives with
  *  company ahead of it and behind. */

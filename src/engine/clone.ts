@@ -7,6 +7,7 @@ export function cloneRun(s: RunState): RunState {
     ...s,
     ...(s.waveStats ? { waveStats: { ...s.waveStats } } : {}),
     ...(s.assault ? { assault: { ...s.assault, ...(s.assault.breach ? { breach: { ...s.assault.breach } } : {}) } } : {}),
+    ...(s.nemesis ? { nemesis: { ...s.nemesis } } : {}),
     ...(s.shrine ? { shrine: { ...s.shrine, cell: { ...s.shrine.cell } } } : {}),
     ...(s.peddler ? { peddler: { cell: { ...s.peddler.cell }, wares: s.peddler.wares.map((w) => ({ ...w })) } } : {}),
     ...(s.wavesByTower ? { wavesByTower: { ...s.wavesByTower } } : {}),

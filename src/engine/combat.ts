@@ -1408,7 +1408,9 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
       state.executeCd = 0
       state.commandCharges = commandChargeCap(state.mods)
       state.commandRecharge = 0
-      events.push({ type: 'champion_felled', at: { ...e.pos } })
+      const avenged = state.nemesis?.id === e.id
+      if (avenged) state.nemesis!.slain = true
+      events.push({ type: 'champion_felled', at: { ...e.pos }, ...(avenged ? { avenged: state.nemesis!.name } : {}) })
     }
     // Shatterheart: a slowed death detonates. Elemental — ignores shields
     // and armor. Rules 7 applies every burst after this pass, so victims

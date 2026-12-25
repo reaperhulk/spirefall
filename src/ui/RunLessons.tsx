@@ -1,4 +1,6 @@
 import { ENEMIES } from '../data/content'
+import { CHAMPION_TRAITS } from '../engine/champions'
+import { nemesisSparks } from '../engine/nemesis'
 import type { EnemyType, RunSummary } from '../engine/types'
 import { EnemyPortrait } from './EnemyPortrait'
 import { enemyColor } from './render'
@@ -21,6 +23,11 @@ export function RunLessons({ summary, owns }: { summary: RunSummary; owns: (towe
           <p><strong>Nothing stood in their way.</strong> Pick a tower with your gold, then a cell beside the road. The first wave waits until you send it.</p>
         ) : <p><strong style={{ color: enemyColor(culprit) }}>{ENEMIES[culprit].name}</strong> caused the most Spire damage. {adviceFor(culprit, owns)}</p>}
       </div>
+      {summary.grudge && (
+        <p className="grudge" data-testid="grudge">
+          <b>♛ {summary.grudge.name}, {CHAMPION_TRAITS[summary.grudge.trait].title}</b> {summary.grudge.wins === 1 ? 'led the wave that broke you, and will be back for the next Spire.' : `has now broken ${summary.grudge.wins} of your Spires, and will be back.`} Fell it for ✦{nemesisSparks(summary.grudge)}.
+        </p>
+      )}
       <ul className="leak-tally">
         {ordered.map(([type, damage]) => (
           <li key={type}>

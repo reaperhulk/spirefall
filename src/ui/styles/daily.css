@@ -28,3 +28,5 @@
 .daily .daily-decree { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid #e5c07b; border-radius: 0 8px 8px 0; background: #1a1c22; }
 .daily-decree b { display: block; color: #e5c07b; }
 .head-decree { color: #e5c07b; }
+.run-lessons .grudge { padding: 10px 12px; border-left: 3px solid #d8574a; border-radius: 0 8px 8px 0; background: #1d1719; }
+.grudge b { color: #ff9e8c; }

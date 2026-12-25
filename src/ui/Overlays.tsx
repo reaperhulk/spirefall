@@ -554,8 +554,9 @@ export function RunOverOverlay({
           </p>
         )}
         <LoadoutChips vow={summary.vow} relics={summary.relics} cataclysms={summary.cataclysms} />
-        {(summary.unlocked.length > 0 || summary.mastered) && (
+        {(summary.unlocked.length > 0 || summary.mastered || summary.avenged) && (
           <div className="unlocks" data-testid="unlocks">
+            {summary.avenged && <span className="unlock-chip" data-testid="avenged">♛ {summary.avenged.name} felled, the score settled +✦{summary.avenged.sparks}</span>}
             {summary.unlocked.map((a) => (
               <span key={a.id} className="unlock-chip">
                 🏅 {a.name}

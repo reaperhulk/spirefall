@@ -290,6 +290,7 @@ export interface RunState {
   stand?: StandId // a hand-made battle (stands.ts) instead of a run
   decree?: DecreeId // the day's rule, on a daily siege
   peddler?: Peddler // here until the next wave is sent
+  nemesis?: Nemesis // comes back this run (nemesis.ts)
   wavesCalled?: number // called early this run
   waresBought?: number
   bedrockWave?: number // the last wave whose first blow the Bedrock bond turned
@@ -355,8 +356,8 @@ export type GameEvent =
   | { type: 'enemy_spawned'; id: number; enemy: EnemyType }
   | { type: 'enemy_killed'; id: number; enemy: EnemyType; at: Vec; bounty: number; lucky: boolean }
   | { type: 'enemy_reached_spire'; id: number; enemy: EnemyType; damage: number; spireHp: number }
-  | { type: 'champion_arrived'; id: number; enemy: EnemyType; trait: ChampionTrait; name: string }
-  | { type: 'champion_felled'; at: Vec }
+  | { type: 'champion_arrived'; id: number; enemy: EnemyType; trait: ChampionTrait; name: string; nemesis?: true }
+  | { type: 'champion_felled'; at: Vec; avenged?: string }
   | { type: 'treasure_escaped'; id: number; at: Vec } // a Goldback got away with its gold
   | { type: 'tower_placed'; id: number; tower: TowerType; cell: CellPos }
   | { type: 'tower_upgraded'; id: number; tier: number }
@@ -420,7 +421,19 @@ export interface FinestTower {
   biome: BiomeId
 }
 
+export interface Nemesis {
+  enemy: EnemyType
+  trait: ChampionTrait
+  name: string
+  wave: number // in the record: where it won. In a run: where it returns
+  wins: number // Spires it has broken
+  id?: number // in a run, once it has arrived
+  slain?: boolean
+}
+
 export interface RunSummary {
+  avenged?: { name: string; sparks: number } // the old enemy this run felled
+  grudge?: Nemesis // who broke it, and will be back
   finest?: FinestTower // absent = no tower earned a name
   contracts?: Contract[] // standing contracts this run fulfilled
   mastered?: TowerType[] // towers whose third path this run opened
@@ -469,6 +482,7 @@ export interface MetaState {
   lifetimeKills: number
   towerWaves?: Partial<Record<TowerType, number>> // lifetime waves cleared with one standing; enough opens its third path
   finestTower?: FinestTower // the best of every run; absent = none yet
+  nemesis?: Nemesis // whoever broke the Spire last and has not been felled since
   stands?: Partial<Record<StandId, number>> // stars earned on each last stand, as bits
   achievements: string[] // earned achievement ids, in earn order
   // Recent runs, newest first. biome/crucible are optional: entries from

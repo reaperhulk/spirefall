@@ -32,6 +32,9 @@ const known = (table: object, value: unknown): boolean => typeof value === 'stri
 const specIds = new Set(Object.values(TOWER_SPECS).flat().map(s => s.id))
 const targeting = ['first','last','strongest','weakest','nearest','elites']
 const cell = (v: unknown) => object(v) && nat(v.cx) && nat(v.cy) && v.cx < 24 && v.cy < 14
+export const validNemesis = (n: unknown): boolean =>
+  object(n) && known(ENEMIES, n.enemy) && !(n.enemy as string).startsWith('boss') && known(CHAMPION_TRAITS, n.trait) && typeof n.name === 'string' && n.name.length < 40 && nat(n.wave) && nat(n.wins) && (n.id === undefined || nat(n.id)) && (n.slain === undefined || typeof n.slain === 'boolean')
+
 export function validRun(value: unknown): value is RunState {
   try {
     if (!object(value) || !finiteTree(value)) return false
@@ -46,6 +49,7 @@ export function validRun(value: unknown): value is RunState {
     if (s.commissionUsed !== undefined && typeof s.commissionUsed !== 'boolean') return false
     if (s.masteries !== undefined && !(Array.isArray(s.masteries) && s.masteries.every(t => known(TOWERS, t)))) return false
     if (s.wavesByTower !== undefined && !(object(s.wavesByTower) && Object.entries(s.wavesByTower).every(([t, n]) => known(TOWERS, t) && nat(n)))) return false
+    if (s.nemesis !== undefined && !validNemesis(s.nemesis)) return false
     if (s.stand !== undefined && !known(STANDS, s.stand)) return false
     if (s.decree !== undefined && !known(DECREES, s.decree)) return false
     if (s.wavesCalled !== undefined && !nat(s.wavesCalled)) return false

@@ -384,7 +384,7 @@ export class GameSession {
           break
         }
         case 'champion_arrived':
-          this.banner(`${e.name}, ${CHAMPION_TRAITS[e.trait].title}`, CHAMPION_TRAITS[e.trait].tell, CHAMPION_COLORS[e.trait], 2400)
+          this.banner(`${e.name}, ${CHAMPION_TRAITS[e.trait].title}`, e.nemesis ? `It broke your Spire, and it is back. ${CHAMPION_TRAITS[e.trait].tell}` : CHAMPION_TRAITS[e.trait].tell, CHAMPION_COLORS[e.trait], e.nemesis ? 3600 : 2400)
           break
         case 'shrine_resolved': {
           const shrine = this.state.shrine
@@ -396,6 +396,7 @@ export class GameSession {
         }
         case 'champion_felled':
           this.effects.push({ kind: 'nova', at: e.at, t0: now, dur: 700 })
+          if (e.avenged) this.banner(`${e.avenged} is felled`, 'That score is settled.', '#ffe0a0', 2600)
           this.effects.push({ kind: 'float', at: e.at, text: 'ALL READY', color: '#ffe0a0', weight: 3, t0: now + 120, dur: 1500 })
           break
         case 'treasure_escaped':

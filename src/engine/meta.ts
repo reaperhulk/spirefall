@@ -1,4 +1,5 @@
 import { countTowerWaves, mastered, MASTERY_TOWERS } from './mastery'
+import { bringNemesis, nemesisAfter, nemesisSparks } from './nemesis'
 import { decreeFor, layDown } from './decrees'
 import { standFor, takeStand } from './stands'
 import { towerName } from '../data/towerNames'
@@ -479,7 +480,8 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
   const stand = standFor(seed)
   if (stand) return takeStand(run, stand)
   const decree = decreeFor(seed)
-  return decree ? layDown(run, decree) : run
+  if (decree) return layDown(run, decree)
+  return bringNemesis(run, meta)
 }
 
 // Bank a finished run's Sparks into the meta state.
@@ -493,12 +495,14 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
     (a) => ({ id: a.id, name: a.name, sparks: a.sparks }),
   )
   const contracts = fulfilledContracts(meta, run)
-  const bounty = [...unlocked, ...contracts].reduce((sum, a) => sum + a.sparks, 0)
+  const avenged = run.nemesis?.slain ? { name: run.nemesis.name, sparks: nemesisSparks(run.nemesis) } : undefined
+  const bounty = [...unlocked, ...contracts, ...(avenged ? [avenged] : [])].reduce((sum, a) => sum + a.sparks, 0)
   const storied = run.towers.map((t) => ({ type: t.type, name: towerName(run.seed, t) ?? '', kills: t.kills, biome: run.biome }))
     .filter((t) => t.name !== '' && t.kills > 0)
   const finest = storied.length > 0 ? storied.reduce((a, b) => (b.kills > a.kills ? b : a)) : undefined
   const summary: RunSummary = {
     ...(finest ? { finest } : {}),
+    ...(avenged ? { avenged } : {}),
     outcome: run.phase,
     seed: run.seed,
     biome: run.biome,
@@ -555,6 +559,14 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
       },
       ...meta.history,
     ].slice(0, HISTORY_LIMIT),
+  }
+  // The grudge: settled, kept or newly earned.
+  if (!daily && !run.stand) {
+    const grudge = nemesisAfter(meta, run)
+    if (grudge) {
+      settled.nemesis = grudge
+      if (run.phase === 'defeat' && grudge !== meta.nemesis) summary.grudge = grudge
+    } else delete settled.nemesis
   }
   const known = mastered(meta)
   const opened = mastered(settled).filter((t) => !known.includes(t))
