@@ -73,6 +73,7 @@ import { cellIndex, canPlaceTower, cellCenter, distSq, inBounds } from './grid'
 import { breachCell, breachPath, gateFor } from './breach'
 import { getRunMap } from './mapgen'
 import { rampartRefusal, tickRampart } from './rampart'
+import { FORMATION_GOLD_PCT, formationDue, formUp, type FormationId } from './formations'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
 import type { MapDef } from '../data/maps'
@@ -235,6 +236,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       const generated = fieldWave(s, wave, fielded)
       s.rng.waves = generated.rng
       s.activeAffix = generated.affix
+      if (generated.formation) s.formation = generated.formation
       s.pendingSpawns = generated.spawns.map((p) => ({ ...p, tick: s.tick + p.tick }))
       s.phase = 'wave'
       if (modernRules(s)) {
@@ -247,7 +249,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       // A streak carried across the break gets a fresh window — the build
       // pause froze it, and the opening spawns need time to reach the guns.
       if (s.combo > 0) s.comboTicks = COMBO_WINDOW_TICKS
-      events.push({ type: 'wave_started', wave, spawnCount: s.pendingSpawns.length, affix: generated.affix })
+      events.push({ type: 'wave_started', wave, spawnCount: s.pendingSpawns.length, affix: generated.affix, ...(generated.formation ? { formation: generated.formation } : {}) })
       return
     }
 
@@ -561,6 +563,11 @@ function nextWaveBudget(s: RunState): { wave: number; waveBudget: number; fielde
 function fieldWave(s: RunState, wave: number, fielded: number): GeneratedWave {
   const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
   generated.spawns = recastNatives(s, generated.spawns, wave)
+  const formation = formationDue(s, wave, generated.affix, generated.spawns)
+  if (formation) {
+    generated.spawns = formUp(generated.spawns, formation)
+    generated.formation = formation
+  }
   if (goldbackDue(s, wave)) {
     // In the thick of it, where a good eye earns something.
     const middle = Math.floor(generated.spawns.length / 2)
@@ -582,6 +589,7 @@ export interface WavePreview {
   total: number
   totalHp: number // exact effective HP the wave will field (affixes + cataclysms included)
   champion: { trait: ChampionTrait; name: string; enemy: EnemyType } | null
+  formation: FormationId | null // the order it marches in
   elites: number // count of elite units in the wave
 }
 
@@ -623,6 +631,7 @@ export function previewNextWave(s: RunState): WavePreview | null {
     total: generated.spawns.length,
     totalHp,
     champion: crowned && due ? { ...due, enemy: crowned.type } : null,
+    formation: generated.formation ?? null,
     elites,
   }
 }
@@ -794,6 +803,7 @@ function checkWaveEnd(s: RunState, events: GameEvent[]): void {
 
   s.phase = 'build'
   delete s.rampart
+  delete s.formation
   settleShrine(s, events)
   offerWaveRelics(s, events)
 }
@@ -806,11 +816,11 @@ function payWaveClear(s: RunState, events: GameEvent[]): void {
   const goldAwarded = Math.max(
     0,
     Math.floor(
-      ((WAVE_CLEAR_GOLD_BASE + s.wave * WAVE_CLEAR_GOLD_PER_WAVE) * (100 + s.mods.goldPct + clearBonus + (vowOf(s)?.clearGoldPct ?? 0))) / 100,
+      ((WAVE_CLEAR_GOLD_BASE + s.wave * WAVE_CLEAR_GOLD_PER_WAVE) * (100 + s.mods.goldPct + clearBonus + (s.formation ? FORMATION_GOLD_PCT : 0) + (vowOf(s)?.clearGoldPct ?? 0))) / 100,
     ) - vowDebt(s),
   )
   s.gold += goldAwarded
-  events.push({ type: 'wave_cleared', wave: s.wave, goldAwarded })
+  events.push({ type: 'wave_cleared', wave: s.wave, goldAwarded, ...(s.formation ? { formation: s.formation } : {}) })
 
   // The spire knits itself a little after every survived wave — early
   // scratches are forgivable; late-game floods far outpace it. Under the

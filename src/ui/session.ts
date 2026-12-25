@@ -9,6 +9,7 @@ import { AFFIXES, CATACLYSMS, ENEMIES, RELICS, specForTower, type TowerSpecId } 
 import { ASSAULTS } from '../engine/campaign'
 import { NATIVE_TELLS } from './nativeTricks'
 import { onLastWave } from './lastWave'
+import { FORMATIONS } from '../engine/formations'
 import { VOWS } from '../engine/vows'
 import { cellCenter } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
@@ -427,13 +428,13 @@ export class GameSession {
           break
         case 'wave_started':
           // The Sovereign walks in with the last wave and names it.
-          if (this.speed <= 3 && !onLastWave(this.state)) this.banner(`Wave ${e.wave}`, e.affix ? `${AFFIXES[e.affix].name} — ${AFFIXES[e.affix].description}` : undefined, '#d8dee9', e.affix ? 1900 : 1100)
+          if (this.speed <= 3 && !onLastWave(this.state)) this.banner(`Wave ${e.wave}`, e.affix ? `${AFFIXES[e.affix].name} — ${AFFIXES[e.affix].description}` : e.formation ? `${FORMATIONS[e.formation].name}: ${FORMATIONS[e.formation].tell}` : undefined, '#d8dee9', e.affix || e.formation ? 1900 : 1100)
           break
         case 'wave_cleared':
           if (this.speed <= 3) {
             const turns = getRunMap(this.state).tidal && highTide(e.wave + 1) !== highTide(e.wave)
             const tide = highTide(e.wave + 1) ? 'the sea comes in over the sand' : 'the sea draws back off the sand'
-            this.banner(`Wave ${e.wave} held`, `+⛀${e.goldAwarded}${turns ? ` · ${tide}` : ''}`, '#9ece6a', turns ? 2400 : 1300)
+            this.banner(`Wave ${e.wave} held`, `+⛀${e.goldAwarded}${e.formation ? ` · ${FORMATIONS[e.formation].name} broken` : ''}${turns ? ` · ${tide}` : ''}`, '#9ece6a', turns ? 2400 : 1300)
           }
           break
         case 'tower_placed':

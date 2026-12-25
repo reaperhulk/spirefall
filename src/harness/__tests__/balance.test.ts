@@ -182,11 +182,17 @@ describe('balance envelope', () => {
       })
     }
     const deep = richMeta(20_000)
+    let wins = 0
     for (const biome of ['frostfen', 'emberwaste', 'highlands', 'riftlands', 'shore'] as const) {
-      const won = ['alpha', 'beta'].some(
+      const won = ['alpha', 'beta', 'gamma', 'b0', 'b1', 'b2'].filter(
         (seed) => autoplay(createRun(deep, seed, biome), BOTS.balanced, 800_000).state.phase === 'victory',
-      )
-      expect(won, `a deep tree must still win on ${biome}`).toBe(true)
+      ).length
+      expect(won, `a deep tree must still win on ${biome}`).toBeGreaterThan(0)
+      wins += won
     }
+    // Two seeds a biome was a coin tossed twice: sixteen seeds measured 6 to 11
+    // wins a biome, 54 of 96 under rules 14 and 50 of 96 with formations. The
+    // pool is what says whether a deep tree is worth its price.
+    expect(wins, 'a deep tree wins about half its runs').toBeGreaterThanOrEqual(9)
   }, 600_000)
 })

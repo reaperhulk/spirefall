@@ -2,6 +2,7 @@ import { RAMPART_CONTRACTS } from '../engine/rampart'
 import { DoomSigil } from './DoomSigil'
 import { NATIVES } from '../engine/natives'
 import { NATIVE_TRICKS } from './nativeTricks'
+import { FORMATION_FIRST_WAVE, FORMATION_GOLD_PCT, FORMATIONS } from '../engine/formations'
 import { VOWS } from '../engine/vows'
 import type { VowId } from '../engine/types'
 import { ASSAULTS, type AssaultId } from '../engine/campaign'
@@ -534,6 +535,17 @@ export function CodexModal({
                   <p key={id} className="codex-trait codex-doom">
                     <ChoiceSigil kind="vow" id={id} />
                     <span><strong>{VOWS[id].name}.</strong> {VOWS[id].gain} {VOWS[id].price}</span>
+                  </p>
+                ))}
+              </div>
+              <div className="codex-entry" data-testid="codex-mechanic-formations">
+                <div className="codex-entry-head">
+                  <strong>Formations</strong>
+                </div>
+                <p className="codex-trait">From wave {FORMATION_FIRST_WAVE}, many waves march in formation. The scouting report names it, and clearing the wave pays {FORMATION_GOLD_PCT}% more.</p>
+                {Object.values(FORMATIONS).map((f) => (
+                  <p key={f.name} className="codex-trait">
+                    <strong>{f.name}</strong> — {f.tell}.
                   </p>
                 ))}
               </div>

@@ -11,7 +11,7 @@ import { bossForWave } from './waves'
 export const modernRules = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 5
 // Rules 6: the incremental layer — depth-scaled spark pay, guardian spoils,
 // the sealed relic pool. Rules-5 runs and replays keep their exact outcomes.
-export const RULES_VERSION: number = 14
+export const RULES_VERSION: number = 15
 export const rules6 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 6
 // Rules 7: correctness fixes that move outcomes. An enemy at 0 hp can no
 // longer reach the Spire (an executed or burned one used to walk in), gale haste no longer counts as a slow, a regular relic
@@ -35,6 +35,7 @@ export const rules10 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 10
 export const rules14 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 14
 export const rules11 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 11
 // Rules 12: vows (vows.ts). Rules 13: natives (natives.ts).
+// Rules 15: formations (formations.ts).
 // Slowed, as frost bonuses mean it. Rules 7 excludes gale haste, which
 // rides the same timer at a factor above 100.
 export const isSlowed = (s: RunState, e: Enemy): boolean => e.slowTicks > 0 && (!rules7(s) || e.slowFactor < 100)

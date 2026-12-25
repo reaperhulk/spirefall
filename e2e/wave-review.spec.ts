@@ -38,3 +38,27 @@ test('run menu pauses combat and its focus returns to the menu trigger', async (
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('open-menu')).toBeFocused()
 })
+
+test('a formation is named before the wave is sent', async ({ page }) => {
+  await page.goto('/?seed=formations')
+  await page.getByTestId('playfield').waitFor()
+  const named = await page.evaluate(async () => {
+    const h = window.__harness
+    // The seed settles which waves form up; walk to the first that does.
+    for (let wave = 7; wave < 24; wave++) {
+      const s = h.getState()
+      s.wave = wave
+      s.waveBudget = 420
+      s.doctrine = 'storm'
+      h.fastForward(1 / 30)
+      await new Promise((painted) => setTimeout(painted, 120))
+      if (document.querySelector('[data-testid="preview-formation"]')) return true
+    }
+    return false
+  })
+  expect(named).toBe(true)
+  const badge = page.getByTestId('preview-formation')
+  await expect(badge).toBeAttached()
+  await expect(page.getByTestId('side-brief').locator('.brief-formation')).toContainText((await badge.textContent())!)
+  await expect(page.getByTestId('side-brief').locator('.brief-formation')).toContainText('pays 25% more')
+})

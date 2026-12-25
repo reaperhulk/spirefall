@@ -3,6 +3,7 @@ import { EnemyPortrait } from './EnemyPortrait'
 import { AA_TOWER_LIST, AFFIXES, CARAPACE_BREAK_DAMAGE, ENEMIES, TRIALS } from '../data/content'
 import { NATIVE_TRICKS } from './nativeTricks'
 import { CHAMPION_TRAITS } from '../engine/champions'
+import { FORMATIONS } from '../engine/formations'
 import type { previewNextWave } from '../engine/step'
 import type { EnemyType, RunState } from '../engine/types'
 
@@ -57,6 +58,11 @@ export function WavePreview({
           {preview.elites > 0 && (
             <span className="preview-elites" title="Elite units — snipers deal bonus damage to these">
               ⚔ {preview.elites} elite{preview.elites > 1 ? 's' : ''}
+            </span>
+          )}
+          {preview.formation && (
+            <span className="formation-badge" data-testid="preview-formation" title={`${FORMATIONS[preview.formation].tell}.`}>
+              {FORMATIONS[preview.formation].name}
             </span>
           )}
           {preview.champion && (

@@ -1,4 +1,5 @@
 import type { AssaultId } from './campaign'
+import type { FormationId } from './formations'
 import type { DoctrineId } from '../data/doctrines'
 import type { BiomeId } from '../data/biomes'
 import type { BoonId, RelicSealId, TowerSpecId } from '../data/content'
@@ -267,6 +268,7 @@ export interface RunState {
   availableTowers: TowerType[]
   mods: RunMods
   activeAffix: AffixId | null // wave modifier for the current/last wave
+  formation?: FormationId // the order the current wave marches in; absent = none
   cataclysms: CataclysmId[] // permanent endless modifiers, in strike order
   trials: TrialId[] // opt-in handicaps chosen at run start; pay bonus sparks
   // The Crucible rank this run was started at. It hardens the horde (+HP)
@@ -319,7 +321,7 @@ export type GameEvent =
   | { type: 'shrine_resolved'; won: boolean; gold: number }
   | { type: 'boss_warning'; id: number }
   | { type: 'doctrine_chosen'; doctrine: DoctrineId }
-  | { type: 'wave_started'; wave: number; spawnCount: number; affix: AffixId | null }
+  | { type: 'wave_started'; wave: number; spawnCount: number; affix: AffixId | null; formation?: FormationId }
   | { type: 'enemy_spawned'; id: number; enemy: EnemyType }
   | { type: 'enemy_killed'; id: number; enemy: EnemyType; at: Vec; bounty: number; lucky: boolean }
   | { type: 'enemy_reached_spire'; id: number; enemy: EnemyType; damage: number; spireHp: number }
@@ -339,7 +341,7 @@ export type GameEvent =
   | { type: 'tower_fired'; id: number; tower: TowerType; from: Vec; to: Vec; targets: number[]; crit: boolean; blocked?: boolean }
   | { type: 'tower_specialized'; id: number; spec: TowerSpecId; cost: number }
   | { type: 'ability_cast'; ability: AbilityId; cell: CellPos }
-  | { type: 'wave_cleared'; wave: number; goldAwarded: number }
+  | { type: 'wave_cleared'; wave: number; goldAwarded: number; formation?: FormationId }
   | { type: 'gold_interest'; amount: number; gold: number }
   | { type: 'vents_erupted'; cells: number[]; seared: number }
   | { type: 'boss_carapace'; id: number }

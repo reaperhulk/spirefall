@@ -1,6 +1,7 @@
 import { EnemyPortrait } from './EnemyPortrait'
 import { ENEMIES, TOWER_SPECS, TOWERS, towerTier } from '../data/content'
 import { CHAMPION_TRAITS } from '../engine/champions'
+import { FORMATION_GOLD_PCT, FORMATIONS } from '../engine/formations'
 import type { previewNextWave } from '../engine/step'
 import type { Enemy, EnemyType, RunState, TowerType } from '../engine/types'
 import { enemyColor } from './render'
@@ -127,6 +128,11 @@ export function SideBrief({ state, tower, enemy, preview, place = 'side' }: {
           </p>
         )}
         {threats.length > 0 ? <Readiness state={state} types={types} /> : <p>Plain walkers. Damage along the path is all it takes.</p>}
+        {preview.formation && (
+          <p className="brief-formation">
+            <b>{FORMATIONS[preview.formation].name}:</b> {FORMATIONS[preview.formation].tell}. Clearing it pays {FORMATION_GOLD_PCT}% more.
+          </p>
+        )}
       </>
     )
   } else if (state.phase === 'wave' && state.enemies.length > 0) {

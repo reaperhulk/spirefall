@@ -10,6 +10,7 @@ import {
   MAX_UNITS_PER_WAVE,
 } from '../data/content'
 import { nextInt, type Rng } from './rng'
+import type { FormationId } from './formations'
 import type { AffixId, EnemyType, PendingSpawn } from './types'
 
 const GROUP_GAP_TICKS = 8
@@ -48,6 +49,7 @@ export function waveUnitCap(wave: number): number {
 export interface GeneratedWave {
   spawns: PendingSpawn[]
   affix: AffixId | null
+  formation?: FormationId
   rng: Rng
 }
 
