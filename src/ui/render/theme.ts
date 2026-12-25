@@ -173,6 +173,8 @@ export const MAP_THEMES: Record<string, MapTheme> = {
   Crossroads: { bg: '#100b14', checker: '#150e1b', path: '#1b1223', gridLine: '#23172e', rock: '#3a2c4a', rockEdge: '#503e66', mote: '#c586e0', props: 'bones', propColor: '#4a3c5c' },
   // Split country at dusk: violet slate over a cold glow from below.
   'The Riftlands': { bg: '#23223a', checker: '#292844', path: '#6d6788', gridLine: '#1b1a2d', rock: '#454163', rockEdge: '#9088b8', mote: '#8fe0d4', props: 'crack', propColor: '#3a3859' },
+  // Salt flats under a grey-gold sky.
+  'The Drowned Shore': { bg: '#4b4a33', checker: '#525038', path: '#a3926b', gridLine: '#3d3d2b', rock: '#4c5655', rockEdge: '#93a19a', mote: '#d7ecec', props: 'tuft', propColor: '#a7ad68' },
   // Forge iron: rust and heat, sparks off the anvil.
   'The Gauntlet': { bg: '#291922', checker: '#321e25', path: '#855143', gridLine: '#2b1a12', rock: '#51343a', rockEdge: '#b26b50', mote: '#ff9d5c', props: 'ember', propColor: '#5c2f16' },
 }

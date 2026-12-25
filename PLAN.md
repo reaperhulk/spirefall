@@ -65,6 +65,12 @@ and the release profile for current measurements.
 >   gorge is the structure, so it skips the shared tactical layouts. Opens
 >   with a Highlands win or two ascensions, and rolls apart from the first
 >   four (one run in five) so existing seeds keep their battlefield.
+> - **The Drowned Shore** (sixth biome): a strip of sand that is marsh for two
+>   waves and sea for two. A generated shore is two linked `MapDef`s sharing one
+>   layout; `getRunMap` picks by wave, and a placement must leave a way through at
+>   both states of the tide.
+> - **Spikes** (ninth tower) are `laid`: walked over, never blocking, and allowed
+>   on the road and on bridges.
 > - **Sapper and Hornbearer** (rules 8): two enemies that act on the board.
 >   Sappers jam the nearest fighting tower; overcharging it clears the jam.
 >   Hornbearers hurry ground allies that are not slowed, and rout them when

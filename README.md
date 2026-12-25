@@ -65,7 +65,7 @@ npm run dev     # then open http://localhost:5173
   more Embers and, from rank 1, guardian spoils that exchange a relic.
   Eight transformative relics start sealed; guardians, a first win and a
   Crucible-1 win break the seals.
-- **Vary it**: battlefields GENERATE per run across 4 biomes (marsh, lava vents,
+- **Vary it**: battlefields GENERATE per run across 6 biomes (marsh, lava vents,
   mesas — each biome fights differently), with six named tactical situations.
   Guardian kills at waves 6/12/18 permanently unlock the next biomes and award
   first-kill Sparks at settlement. Accept three-wave Iron Column or Swift Swarm
@@ -152,7 +152,7 @@ never deploy. Pages must use GitHub Actions as its source in repository settings
 ## Status
 
 **September second-review release.** Eight tower types, six pairs of combat
-specializations, four build doctrines, five biomes with authored structural
+specializations, four build doctrines, six biomes with authored structural
 patterns, act guardians and a dedicated finale, relic and progression tradeoffs,
 normalized Daily challenges, and seekable replays. Canvas fortress and tower art
 share a visual vocabulary with the shop and Codex. The responsive synthesized

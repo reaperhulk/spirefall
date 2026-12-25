@@ -6,7 +6,7 @@ test('authored phrases produce finite, unclipped audio and settle to silence in 
   await page.getByTestId('playfield').waitFor()
   const rows = await page.evaluate(async () => {
     const h = window.__harness as GameHarness, rows = []
-    for (const biome of ['verdant','frostfen','emberwaste','highlands','riftlands'] as const) {
+    for (const biome of ['verdant','frostfen','emberwaste','highlands','riftlands', 'shore'] as const) {
       for (const phase of ['preparation','pressure','boss','victory','ascension'] as const) rows.push({biome,phase,...await h.renderScorePreview(biome,phase)})
     }
     return rows

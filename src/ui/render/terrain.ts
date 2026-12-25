@@ -13,6 +13,7 @@ import { MAP_HEIGHT, MAP_WIDTH } from '../../data/maps'
 import type { MapDef } from '../../data/maps'
 import type { Vec } from '../../engine/types'
 import { drawBiomeGround, drawBiomeRock } from './biome-ground'
+import { drawShore } from './shore'
 import { circle, ellipse, glow, px } from './primitives'
 import { CELL_PX } from './theme'
 import type { MapTheme, PropKind } from './theme'
@@ -72,7 +73,7 @@ export function drawDecals(ctx: CanvasRenderingContext2D, runId: number): void {
 // and blitted per frame. Richer than the old per-cell loop, and cheaper.
 // Everything is seeded by integer hashes: same map, same ground, no RNG.
 
-const TERRAIN_CACHE = { map: null as MapDef | null, theme: null as MapTheme | null, dpr: 0, canvas: null as HTMLCanvasElement | null }
+const TERRAIN_CACHE = { was: null as HTMLCanvasElement | null, turnedAt: -1e9, map: null as MapDef | null, theme: null as MapTheme | null, dpr: 0, canvas: null as HTMLCanvasElement | null }
 
 
 function hash01(a: number, b: number, salt = 0): number {
@@ -362,7 +363,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   // because adjacent cells share edge-free fills.
   for (let cy = 0; cy < map.height; cy++) {
     for (let cx = 0; cx < map.width; cx++) {
-      if (!map.marsh[cy * map.width + cx]) continue
+      if (!map.marsh[cy * map.width + cx] || map.tidal) continue
       const x = cx * CELL_PX
       const y = cy * CELL_PX
       // Pools round off wherever two open banks meet, over a narrow ice shelf.
@@ -396,6 +397,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   }
 
   if (map.chasm) drawChasm(g, map, theme)
+  if (map.tidal) drawShore(g, map, hash01)
 
   // Mesas (Highlands): raised blocks — lit top face, dark cliff edge on the
   // south side, so "high ground" reads without true elevation.
@@ -485,7 +487,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   // Rocks: drop shadow, faceted body, lit face — baked, with per-cell jitter.
   for (let cy = 0; cy < map.height; cy++) {
     for (let cx = 0; cx < map.width; cx++) {
-      if (!map.rocks[cy * map.width + cx] || map.chasm?.[cy * map.width + cx]) continue
+      if (!map.rocks[cy * map.width + cx] || map.chasm?.[cy * map.width + cx] || map.tidal?.[cy * map.width + cx]) continue
       if (map.biome) {
         drawBiomeRock(g, map.biome, cx * CELL_PX, cy * CELL_PX, hash01(cx, cy, 48), theme)
         continue
@@ -546,7 +548,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   // identity. All geometry is baked once with the terrain, not every frame.
   const landmarks: number[] = []
   for (let i=0;i<map.rocks.length;i++) {
-    if (!map.rocks[i] || !map.rocks[i+1] || map.chasm?.[i] || map.chasm?.[i+1] || i % map.width >= map.width-2) continue
+    if (!map.rocks[i] || !map.rocks[i+1] || map.chasm?.[i] || map.chasm?.[i+1] || map.tidal?.[i] || map.tidal?.[i+1] || i % map.width >= map.width-2) continue
     if (landmarks.some(at => Math.abs(at%map.width-i%map.width)+Math.abs(Math.floor(at/map.width)-Math.floor(i/map.width)) < 9)) continue
     landmarks.push(i)
     if (landmarks.length === 2) break
@@ -554,7 +556,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   for (const at of landmarks) {
     const x = at%map.width*CELL_PX, y = Math.floor(at/map.width)*CELL_PX
     g.save(); g.translate(x,y)
-    if (map.biome === 'frostfen' || map.biome === 'highlands') {
+    if (map.biome === 'frostfen' || map.biome === 'highlands' || map.biome === 'shore') {
       g.fillStyle = '#00000055'
       ellipse(g, 35, 30, 31, 5)
       g.fill()
@@ -592,6 +594,12 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       g.fillStyle = '#a79fd0';g.fillRect(4,3,19,4);g.fillRect(45,3,19,4);g.fillRect(21,13,26,2)
       glow(g, 34, 21, 16, '#8fe0d4', 0.6)
       g.fillStyle = '#d9fff8';g.fillRect(32,18,4,6)
+    } else if (map.biome === 'shore') {
+      // The keel of something that came in on the flood and stayed.
+      g.strokeStyle = '#8d7455';g.lineWidth = 4;g.beginPath();g.moveTo(5,25);g.quadraticCurveTo(34,34,63,20);g.stroke()
+      g.strokeStyle = '#b89c74';g.lineWidth = 2.4
+      for (let n=0;n<6;n++) { const x0 = 11+n*9; g.beginPath();g.moveTo(x0,27);g.quadraticCurveTo(x0-3,14,x0+4,5+Math.abs(n-2.5)*2);g.stroke() }
+      g.strokeStyle = '#5b4a38';g.lineWidth = 1.5;g.beginPath();g.moveTo(10,15);g.lineTo(58,12);g.stroke()
     } else if (map.biome === 'highlands') {
       // Wind-cut cairn and torn pennant, low enough to respect cell bounds.
       g.fillStyle = '#98765d';g.fillRect(8,24,52,7);g.fillRect(16,16,38,7);g.fillRect(23,8,23,7)
@@ -626,9 +634,30 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   g.fillStyle = vig
   g.fillRect(0, 0, w, h)
 
+  // The tide turning is the one time the ground changes under a run: keep the
+  // old water to dissolve into the new.
+  const turned = TERRAIN_CACHE.map !== null && TERRAIN_CACHE.map === map.otherTide
+  TERRAIN_CACHE.was = turned ? TERRAIN_CACHE.canvas : null
+  TERRAIN_CACHE.turnedAt = turned ? performance.now() : -1e9
   TERRAIN_CACHE.map = map
   TERRAIN_CACHE.theme = theme
   TERRAIN_CACHE.dpr = dpr
   TERRAIN_CACHE.canvas = canvas
   return canvas
+}
+
+const TURN_MS = 1800
+
+/** The water that was, still draining (or filling) for a moment after the turn. */
+export function drawTurningTide(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const age = (performance.now() - TERRAIN_CACHE.turnedAt) / TURN_MS
+  if (!TERRAIN_CACHE.was) return
+  if (age >= 1) {
+    TERRAIN_CACHE.was = null
+    return
+  }
+  ctx.save()
+  ctx.globalAlpha = (1 - age) ** 1.5
+  ctx.drawImage(TERRAIN_CACHE.was, 0, 0, w, h)
+  ctx.restore()
 }

@@ -118,6 +118,19 @@ function slate(g: G, n: number): void {
   }
 }
 
+// Sea stack: wave-cut rock with weed at the foot and salt on its head.
+function seaStack(g: G, n: number): void {
+  shadow(g, 16)
+  shape(g, '#39464a', [3, 29, 5 + n * 3, 12, 13, 4 + n * 4, 23, 5, 29, 14, 30, 28, 17, 31])
+  shape(g, '#61706f', [3, 29, 5 + n * 3, 12, 13, 4 + n * 4, 17, 13, 14, 30])
+  shape(g, '#c6d2c8', [5 + n * 3, 12, 13, 4 + n * 4, 23, 5, 19, 9, 13, 9])
+  g.fillStyle = '#4d6b3f'
+  ellipse(g, 11, 28, 10, 3)
+  g.fill()
+  ellipse(g, 25, 28, 6, 2.4)
+  g.fill()
+}
+
 /** One blocked cell, drawn as whatever this biome is built from. */
 export function drawBiomeRock(g: G, biome: BiomeId, x: number, y: number, n: number, theme: MapTheme): void {
   g.save()
@@ -126,6 +139,7 @@ export function drawBiomeRock(g: G, biome: BiomeId, x: number, y: number, n: num
   else if (biome === 'emberwaste') basalt(g, n)
   else if (biome === 'highlands') sandstone(g, n)
   else if (biome === 'riftlands') slate(g, n)
+  else if (biome === 'shore') seaStack(g, n)
   else if (n > 0.42) tree(g, (n - 0.42) * 3)
   else boulder(g, n * 2, theme)
   g.restore()
@@ -212,6 +226,21 @@ export function drawBiomeGround(g: G, biome: BiomeId, w: number, h: number, hash
         g.lineWidth = 1.2
         g.stroke()
       }
+    }
+  } else if (biome === 'shore') {
+    // Dune grass country: long low swells of sand running with the coast.
+    for (let i = 0; i < 24; i++) {
+      const [x, y] = at(i, 131)
+      const len = 26 + hash(i, 3, 132) * 40
+      g.fillStyle = i % 3 ? '#f0dfa31c' : '#20301f38'
+      ellipse(g, x, y, 14 + hash(i, 4, 132) * 10, len)
+      g.fill()
+      g.strokeStyle = '#f5e6b03a'
+      g.lineWidth = 1.4
+      g.beginPath()
+      g.moveTo(x - 4, y - len * 0.8)
+      g.quadraticCurveTo(x + 11, y, x - 4, y + len * 0.8)
+      g.stroke()
     }
   } else {
     // Riftlands: plates of ground pulled apart, a little light between them.

@@ -6,7 +6,7 @@ import type { MetaState } from '../engine/types'
 // biome's constraints (src/engine/mapgen.ts). Progression unlocks biomes;
 // randomness never repeats a battlefield.
 
-export type BiomeId = 'verdant' | 'frostfen' | 'emberwaste' | 'highlands' | 'riftlands'
+export type BiomeId = 'verdant' | 'frostfen' | 'emberwaste' | 'highlands' | 'riftlands' | 'shore'
 
 export interface BiomeDef {
   name: string
@@ -21,6 +21,7 @@ export interface BiomeDef {
   mesaClusterSize: [min: number, max: number]
   vents: [min: number, max: number] // emberwaste: eruption fissures
   chasm: boolean // riftlands: one gorge from edge to edge, crossed by bridges
+  tide: boolean // shore: a strip of sand the sea takes back every two waves
 }
 
 export const BIOMES: Record<BiomeId, BiomeDef> = {
@@ -36,6 +37,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     mesaClusterSize: [0, 0],
     vents: [0, 0],
     chasm: false,
+    tide: false,
   },
   frostfen: {
     name: 'Frostfen',
@@ -50,6 +52,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     mesaClusterSize: [0, 0],
     vents: [0, 0],
     chasm: false,
+    tide: false,
   },
   emberwaste: {
     name: 'Ember Waste',
@@ -64,6 +67,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     mesaClusterSize: [0, 0],
     vents: [3, 5],
     chasm: false,
+    tide: false,
   },
   highlands: {
     name: 'The Highlands',
@@ -78,6 +82,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     mesaClusterSize: [2, 5],
     vents: [0, 0],
     chasm: false,
+    tide: false,
   },
   riftlands: {
     name: 'The Riftlands',
@@ -92,6 +97,22 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     mesaClusterSize: [0, 0],
     vents: [0, 0],
     chasm: true,
+    tide: false,
+  },
+  shore: {
+    name: 'The Drowned Shore',
+    description:
+      'The tide turns every two waves. At low water the horde wades straight over the sand at 80% speed; at high water the sea closes it and they must take a causeway. Nothing can be built on the sand.',
+    unlockHint: 'Win a run in Frostfen (or ascend twice)',
+    rockClusters: [3, 5],
+    rockClusterSize: [2, 5],
+    marshBlobs: [0, 0],
+    marshBlobSize: [0, 0],
+    mesaClusters: [0, 0],
+    mesaClusterSize: [0, 0],
+    vents: [0, 0],
+    chasm: false,
+    tide: true,
   },
 }
 
@@ -105,6 +126,12 @@ export const VENT_RADIUS = 1200 // millicells seared around a fissure
 export const VENT_DAMAGE_BASE = 2 // scaled by the wave HP curve — tracks ~14% of a runner
 
 export const BRIDGE_DAMAGE_PCT = 120 // ground enemies on a bridge take this much
+
+// The Drowned Shore: two waves of low water, two of high, and round again.
+export const TIDE_WAVES = 2
+export function highTide(wave: number): boolean {
+  return Math.floor((Math.max(1, wave) - 1) / TIDE_WAVES) % 2 === 1
+}
 
 // Progression: biomes unlock across the meta ladder. The roll for a new run
 // draws from UNLOCKED biomes only; an explicit biome choice (picker, tests)
@@ -121,6 +148,8 @@ export function biomeUnlocked(meta: MetaState, id: BiomeId): boolean {
       return (meta.guardianMilestones ?? []).includes('boss3') || meta.ascensions >= 1
     case 'riftlands':
       return (meta.bestWaveByMap.highlands ?? 0) >= 24 || meta.ascensions >= 2
+    case 'shore':
+      return (meta.bestWaveByMap.frostfen ?? 0) >= 24 || meta.ascensions >= 2
   }
 }
 

@@ -4,7 +4,7 @@ import { settings } from './settings'
 import { CHAMPION_TRAITS } from '../engine/champions'
 import { CHAMPION_COLORS } from './render/theme'
 import { RULES_VERSION, type Recording } from './validation'
-import { BIOMES } from '../data/biomes'
+import { BIOMES, highTide } from '../data/biomes'
 import { AFFIXES, CATACLYSMS, ENEMIES, RELICS, specForTower, type TowerSpecId } from '../data/content'
 import { ASSAULTS } from '../engine/campaign'
 import { cellCenter } from '../engine/grid'
@@ -409,7 +409,11 @@ export class GameSession {
           if (this.speed <= 3) this.banner(`Wave ${e.wave}`, e.affix ? `${AFFIXES[e.affix].name} — ${AFFIXES[e.affix].description}` : undefined, '#d8dee9', e.affix ? 1900 : 1100)
           break
         case 'wave_cleared':
-          if (this.speed <= 3) this.banner(`Wave ${e.wave} held`, `+⛀${e.goldAwarded}`, '#9ece6a', 1300)
+          if (this.speed <= 3) {
+            const turns = getRunMap(this.state).tidal && highTide(e.wave + 1) !== highTide(e.wave)
+            const tide = highTide(e.wave + 1) ? 'the sea comes in over the sand' : 'the sea draws back off the sand'
+            this.banner(`Wave ${e.wave} held`, `+⛀${e.goldAwarded}${turns ? ` · ${tide}` : ''}`, '#9ece6a', turns ? 2400 : 1300)
+          }
           break
         case 'tower_placed':
           this.effects.push({ kind: 'ring', at: cellCenter(e.cell), color: COLORS.towers[e.tower], t0: now, dur: 320 })

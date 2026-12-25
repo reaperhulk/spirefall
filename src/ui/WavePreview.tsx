@@ -1,3 +1,4 @@
+import { highTide, TIDE_WAVES } from '../data/biomes'
 import { EnemyPortrait } from './EnemyPortrait'
 import { AA_TOWER_LIST, AFFIXES, CARAPACE_BREAK_DAMAGE, ENEMIES, TRIALS } from '../data/content'
 import { CHAMPION_TRAITS } from '../engine/champions'
@@ -41,6 +42,7 @@ export function WavePreview({
           ⚜ {state.relicDebt} relic pick{state.relicDebt === 1 ? '' : 's'} owed
         </span>
       )}
+      {state.biome === 'shore' && <TideMark wave={state.wave + (state.phase === 'build' ? 1 : 0)} />}
       {preview ? (
         <>
           <span className="preview-label">Next wave:</span>
@@ -175,5 +177,17 @@ export function WavePreview({
         </>
       )}
     </div>
+  )
+}
+
+// The Drowned Shore: which road the horde takes, and for how much longer.
+function TideMark({ wave }: { wave: number }) {
+  const high = highTide(wave)
+  const last = Math.ceil(wave / TIDE_WAVES) * TIDE_WAVES
+  return (
+    <span className={`preview-tide${high ? ' high' : ''}`} data-testid="tide-mark"
+      title={high ? 'The sand is under water: the horde takes a causeway.' : 'The sand is bare: the horde wades straight across at 80% speed.'}>
+      {high ? 'High water' : 'Low water'}{last === wave ? ' · turns next' : ` until wave ${last}`}
+    </span>
   )
 }

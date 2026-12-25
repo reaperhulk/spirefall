@@ -38,6 +38,10 @@ const BEDS: Record<BiomeId, readonly Bed[]> = {
     { type: 'lowpass', freq: 190, q: 5, gain: 0.07, sway: 0.35, period: 15 }, // up from the gorge
     { type: 'bandpass', freq: 700, q: 3, gain: 0.018, sway: 0.5, period: 10 },
   ],
+  shore: [
+    { type: 'lowpass', freq: 420, q: 0.5, gain: 0.1, sway: 0.7, period: 8 }, // surf, drawing in and out
+    { type: 'highpass', freq: 3400, q: 0.3, gain: 0.01, sway: 0.7, period: 8 },
+  ],
 }
 
 /** Seconds between details, shortest and longest. */
@@ -47,6 +51,7 @@ const DETAIL_GAP: Record<BiomeId, readonly [number, number]> = {
   emberwaste: [0.8, 3.5],
   highlands: [7, 16],
   riftlands: [5, 13],
+  shore: [4, 11],
 }
 
 // Under the quietest shot: measured against the arrow voice, an idle bed sits
@@ -138,6 +143,14 @@ export function ambientDetail(ctx: BaseAudioContext, bus: AudioNode, noise: Audi
   } else if (biome === 'highlands') {
     // A gust that finds a gap in the stone.
     grain(ctx, out, noise, at, between(500, 760), 9, between(2.2, 3.6), 0.2)
+  } else if (biome === 'shore') {
+    // A gull a long way out: two or three falling cries.
+    const pitch = between(1300, 1800)
+    let t = at
+    for (let i = 2 + Math.floor(Math.random() * 2); i > 0; i--) {
+      tone(ctx, out, t, pitch * 1.25, pitch * 0.8, 0.26, 0.026, 'triangle')
+      t += between(0.3, 0.42)
+    }
   } else {
     // A stone let go over the edge: each knock further down.
     let t = at

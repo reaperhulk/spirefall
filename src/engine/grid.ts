@@ -129,6 +129,10 @@ export function canPlaceTower(state: RunState, map: MapDef, cell: CellPos, type?
   // every living enemy — you build mazes, not walls.
   const field = distanceField(map, blockedGrid(map, state.towers, cell))
   if (field[cellIndex(map, map.spawn)] === -1) return { ok: false, reason: 'would block the path' }
+  if (map.otherTide) {
+    const other = distanceField(map.otherTide, blockedGrid(map.otherTide, state.towers, cell))
+    if (other[cellIndex(map, map.spawn)] === -1) return { ok: false, reason: 'would block the path when the tide turns' }
+  }
   for (const e of state.enemies) {
     if (field[cellIndex(map, cellOf(e.pos))] === -1) return { ok: false, reason: 'would trap an enemy' }
   }

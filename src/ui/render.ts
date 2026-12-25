@@ -13,9 +13,10 @@ import type { GameSession } from './session'
 import { drawEffects } from './render/effects'
 import { drawEnemies } from './render/enemies'
 import { animTime, circle, ellipse, glow, hexToRgba, px, roundRect } from './render/primitives'
-import { drawDecals, drawBridges, terrainLayer } from './render/terrain'
+import { drawDecals, drawBridges, drawTurningTide, terrainLayer } from './render/terrain'
 import { CELL_PX, COLORS, enemyColor, mapTheme } from './render/theme'
 import type { MapTheme } from './render/theme'
+import { drawSwell } from './render/shore'
 import { drawPlacementGhost, drawStandard, drawTowers } from './render/towers'
 import type { RenderUiState } from './render/types'
 
@@ -68,6 +69,10 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   ctx.fillStyle = theme.bg
   ctx.fillRect(0, 0, w + 2, h + 2)
   ctx.drawImage(terrainLayer(map, theme, backingDpr), 0, 0, w, h)
+  if (map.tidal) {
+    if (!settings.reducedMotion) drawTurningTide(ctx, w, h)
+    drawSwell(ctx, map, settings.reducedMotion ? 0 : animTime(session))
+  }
   drawPathHighlight(ctx, state, map, animTime(session), theme)
   drawDecals(ctx, session.renderId)
   if (!graphicsState.reduced) drawAmbient(ctx, map, animTime(session), theme)

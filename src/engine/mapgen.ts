@@ -1,4 +1,4 @@
-import { BIOMES, type BiomeId } from '../data/biomes'
+import { BIOMES, highTide, type BiomeId } from '../data/biomes'
 import { MAP_HEIGHT, MAP_WIDTH, type MapDef } from '../data/maps'
 import { blockedGrid, cellIndex, distanceField, getMap } from './grid'
 import { nextInt, rngFromSeed, type Rng } from './rng'
@@ -65,6 +65,38 @@ function carveChasm(d: Draw, map: MapDef): void {
   map.bridge = bridge
 }
 
+// A strip of sand from edge to edge, six cells wide. Two stone causeways, two
+// cells across, stay dry near the ends of it, and one islet sits in the middle
+// where a few towers can cover the short way over.
+function floodShore(d: Draw, map: MapDef): void {
+  const tidal = new Array<boolean>(map.rocks.length).fill(false)
+  const north = draw(d, 1, 2)
+  const south = draw(d, 11, 12)
+  const islet = draw(d, 5, 7)
+  let left = draw(d, 8, 10)
+  for (let cy = 0; cy < map.height; cy++) {
+    const dry = cy === north || cy === north - 1 || cy === south || cy === south - 1
+    if (cy > 0 && !dry) left = Math.max(7, Math.min(11, left + draw(d, -1, 1)))
+    const row = cy * map.width
+    // The causeways and their landings stay clear of scattered rock.
+    for (let cx = left - 2; cx < left + 8; cx++) map.rocks[row + cx] = false
+    if (dry) continue
+    for (let cx = left; cx < left + 6; cx++) {
+      const onIslet = (cy === islet || cy === islet + 1) && (cx === left + 2 || cx === left + 3)
+      tidal[row + cx] = !onIslet
+    }
+  }
+  map.tidal = tidal
+  map.marsh = tidal.slice()
+  linkTides(map)
+}
+
+/** Builds the high-water twin of a low-water map and ties the two together. */
+function linkTides(low: MapDef): void {
+  const high: MapDef = { ...low, marsh: low.marsh.map(() => false), rocks: low.rocks.map((r, i) => r || low.tidal![i]!), otherTide: low }
+  low.otherTide = high
+}
+
 function attempt(biome: BiomeId, mapSeed: string, salt: number): MapDef {
   const def = BIOMES[biome]
   const d: Draw = { rng: rngFromSeed(`${mapSeed} biome-${biome} ${salt}`) }
@@ -122,6 +154,7 @@ function attempt(biome: BiomeId, mapSeed: string, salt: number): MapDef {
   }
 
   if (def.chasm) carveChasm(d, map)
+  if (def.tide) floodShore(d, map)
 
   if (def.vents[1] > 0) {
     const count = draw(d, def.vents[0], def.vents[1])
@@ -139,6 +172,10 @@ function attempt(biome: BiomeId, mapSeed: string, salt: number): MapDef {
 function playable(map: MapDef): boolean {
   const field = distanceField(map, blockedGrid(map, []))
   if (field[cellIndex(map, map.spawn)] === -1) return false
+  if (map.otherTide) {
+    const flooded = map.otherTide
+    if (distanceField(flooded, blockedGrid(flooded, []))[cellIndex(map, map.spawn)] === -1) return false
+  }
   let buildable = 0
   for (let i = 0; i < map.rocks.length; i++) {
     if (!map.rocks[i] && !map.marsh[i] && !map.bridge?.[i]) buildable += 1
@@ -159,6 +196,8 @@ export function generateMap(biome: BiomeId, mapSeed: string): MapDef {
   fallback.marsh.fill(false)
   fallback.vents.length = 0
   delete fallback.chasm
+  delete fallback.tidal
+  delete fallback.otherTide
   delete fallback.bridge
   return fallback
 }
@@ -193,6 +232,15 @@ export function tacticalMap(biome: BiomeId, seed: string): MapDef {
     const map = generateMap(biome, seed)
     map.situation = 'Three crossings'
     map.tactic = 'Wall off the short crossing to send the horde to the bridge your towers already cover.'
+    return map
+  }
+  if (BIOMES[biome].tide) {
+    const map = generateMap(biome, seed)
+    for (const m of [map, map.otherTide]) {
+      if (!m) continue
+      m.situation = 'Two waves ebb, two waves flood'
+      m.tactic = 'Low water opens the sand; high water sends the horde round by a causeway. Cover the ground both roads share, near the gate and near the Spire.'
+    }
     return map
   }
   const pattern = nextInt(rngFromSeed(`${seed}:tactics`), 0, 5).value
@@ -233,7 +281,7 @@ export function tacticalMap(biome: BiomeId, seed: string): MapDef {
 // still resolve through the fixed-map registry.
 const genCache = new Map<string, MapDef>()
 
-export function getRunMap(s: { mapId: number; biome: BiomeId; mapSeed: string; layoutVersion?: number }): MapDef {
+export function getRunMap(s: { mapId: number; biome: BiomeId; mapSeed: string; layoutVersion?: number; wave?: number; phase?: string }): MapDef {
   if (s.mapSeed === '') return getMap(s.mapId)
   const key = `${s.layoutVersion ?? 1}:${s.biome}:${s.mapSeed}`
   let map = genCache.get(key)
@@ -242,5 +290,8 @@ export function getRunMap(s: { mapId: number; biome: BiomeId; mapSeed: string; l
     if (genCache.size > 64) genCache.clear() // long sessions: bots churn seeds
     genCache.set(key, map)
   }
+  // The tide turns between waves: building already shows the water the next
+  // wave will find.
+  if (map.otherTide && highTide((s.wave ?? 0) + (s.phase === 'build' ? 1 : 0))) return map.otherTide
   return map
 }
