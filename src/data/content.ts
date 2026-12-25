@@ -774,12 +774,12 @@ export interface CataclysmDef {
 }
 
 export const CATACLYSMS: Record<CataclysmId, CataclysmDef> = {
-  surge: { name: 'Surge', description: 'Enemies move 20% faster — permanently.' },
-  juggernaut: { name: 'Juggernaut', description: 'Enemies gain 30% HP — permanently.' },
-  swarm: { name: 'Endless Swarm', description: 'Wave budgets grow 25% — permanently.' },
-  dampening: { name: 'Dampening Field', description: 'All towers lose 10% damage — permanently.' },
+  surge: { name: 'Surge', description: 'Enemies move 20% faster.' },
+  juggernaut: { name: 'Juggernaut', description: 'Enemies have 30% more HP.' },
+  swarm: { name: 'Endless Swarm', description: 'Waves are 25% larger.' },
+  dampening: { name: 'Dampening Field', description: 'All towers lose 10% damage.' },
   crumbling: { name: 'Crumbling', description: 'The Spire loses 2 max HP.' },
-  ironclad: { name: 'Ironclad', description: 'Enemy shields are 50% stronger — permanently.' },
+  ironclad: { name: 'Ironclad', description: 'Enemy shields are 50% stronger.' },
 }
 
 export const CATACLYSM_IDS = Object.keys(CATACLYSMS) as CataclysmId[]

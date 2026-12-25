@@ -2,6 +2,7 @@ import { DefenseCoverage } from './DefenseCoverage'
 import { RunLessons } from './RunLessons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { drawRunCard, challengeLink } from './runCard'
+import { DoomSigil } from './DoomSigil'
 import { RelicSigil } from './RelicSigil'
 import { CATACLYSMS, CRUCIBLE_HP_PCT_PER_RANK, CRUCIBLE_SPARK_PCT_PER_RANK, crucibleTiersAt, ENEMIES, RELIC_SEALS, RELICS, SPARKS_FRONTIER_BONUS, TOWERS, TRIAL_IDS, TRIALS } from '../data/content'
 import { BIOMES, type BiomeId } from '../data/biomes'
@@ -224,21 +225,24 @@ function ShareBars({ title, entries, name, color, icon }: { icon: (key: string) 
 // the player picks the poison. The next wave is gated until they do.
 export function CataclysmModal({
   options,
+  endured,
   onChoose,
 }: {
   options: CataclysmId[]
+  endured: CataclysmId[]
   onChoose: (cataclysm: CataclysmId) => void
 }) {
   return (
     <div className="modal-backdrop" data-testid="cataclysm-modal">
       <div className="modal" role="dialog" aria-modal="true" aria-label="Cataclysm">
-        <h2>✸ The world hardens</h2>
-        <p className="run-flavor">A Cataclysm strikes — permanent, stacking. Choose which doom you take.</p>
+        <h2>The world hardens</h2>
+        <p className="run-flavor">A cataclysm strikes. Choose which one: it lasts for the rest of the run, and the same one can strike twice.</p>
         <div className="relic-cards">
           {options.map((id) => (
             <button key={id} className="relic-card cataclysm-card" onClick={() => onChoose(id)} data-testid={`cataclysm-${id}`}>
-              <strong>✸ {CATACLYSMS[id].name}</strong>
-              <span>{CATACLYSMS[id].description}</span>
+              <DoomSigil id={id} />
+              <strong>{CATACLYSMS[id].name}</strong>
+              <span>{CATACLYSMS[id].description}{endured.includes(id) && <><br />You already bear this one.</>}</span>
             </button>
           ))}
         </div>
@@ -303,7 +307,8 @@ function LoadoutChips({ vow, relics, cataclysms }: { vow: VowId | undefined; rel
             const n = cataclysms.filter((x) => x === c).length
             return (
               <span key={c} className="loadout-chip cataclysm" title={CATACLYSMS[c].description}>
-                ✸ {CATACLYSMS[c].name}
+                <DoomSigil id={c} />
+                {CATACLYSMS[c].name}
                 {n > 1 ? ` ×${n}` : ''}
               </span>
             )

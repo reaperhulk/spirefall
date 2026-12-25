@@ -42,3 +42,8 @@
 .relic-cards .relic-card.cataclysm-card:hover { border-color: #ff5f3c; }
 .loadout-chip:has(.relic-sigil) { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; }
 .loadout-chip .relic-sigil { width: 26px; height: 26px; }
+.cataclysm-badge { display: inline-flex; align-items: center; gap: 5px; }
+.cataclysm-badge .doom-sigil, .loadout-chip .doom-sigil { width: 20px; height: 20px; }
+.loadout-chip:has(.doom-sigil) { display: inline-flex; align-items: center; gap: 5px; }
+.codex-doom { display: flex; align-items: center; gap: 10px; }
+.codex-doom .doom-sigil { width: 34px; height: 34px; }

@@ -1,4 +1,5 @@
 import { RAMPART_CONTRACTS } from '../engine/rampart'
+import { DoomSigil } from './DoomSigil'
 import { NATIVES } from '../engine/natives'
 import { NATIVE_TRICKS } from './nativeTricks'
 import { VOWS } from '../engine/vows'
@@ -59,7 +60,7 @@ import {
   type EnemyDef,
 } from '../data/content'
 import { BIOMES, type BiomeId } from '../data/biomes'
-import type { EnemyType, RelicId, RunState, TowerType } from '../engine/types'
+import type { CataclysmId, EnemyType, RelicId, RunState, TowerType } from '../engine/types'
 import {
   effectiveAbilityCooldown,
   effectiveDamagePct,
@@ -555,9 +556,10 @@ export function CodexModal({
                 <div className="codex-entry-head">
                   <strong>Cataclysms (Endless)</strong>
                 </div>
-                {Object.values(CATACLYSMS).map((c) => (
-                  <p key={c.name} className="codex-trait">
-                    <strong>{c.name}</strong> — {c.description}
+                {(Object.keys(CATACLYSMS) as CataclysmId[]).map((id) => (
+                  <p key={id} className="codex-trait codex-doom">
+                    <DoomSigil id={id} />
+                    <span><strong>{CATACLYSMS[id].name}.</strong> {CATACLYSMS[id].description}</span>
                   </p>
                 ))}
               </div>

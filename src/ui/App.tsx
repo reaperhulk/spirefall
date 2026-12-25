@@ -67,6 +67,7 @@ import { saveDailyResult } from './daily'
 import { roadRunsLow } from './roadRunsLow'
 import { isNew, loadMet, saveMet } from './firstSight'
 import { NewFoe } from './NewFoe'
+import { DoomSigil } from './DoomSigil'
 import { firstSpots } from './firstSpots'
 import { boardPortrait, type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
@@ -287,7 +288,7 @@ export default function App() {
         } else if (e.type === 'tower_jammed' && jamTaught.current !== s.seed && !session.replaying) {
           // Once a run: the counter is a button players may not connect to it.
           jamTaught.current = s.seed
-          setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: 'A Sapper jammed a tower. Select it and overcharge (O) to free it.' }))
+          setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: 'A Sapper jammed a tower. Select the tower and overcharge it.' }))
         } else if (e.type === 'shrine_offered' && !session.replaying) {
           setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: `${SHRINE_GIFTS[e.gift].name}: select it on the field to hear its terms.` }))
         } else if (e.type === 'shrine_resolved') {
@@ -1191,6 +1192,7 @@ export default function App() {
       {state.cataclysmOffer && !watching && !summary && !victoryPrompt && (
         <CataclysmModal
           options={state.cataclysmOffer}
+          endured={state.cataclysms}
           onChoose={(cataclysm) => session.dispatch({ type: 'choose_cataclysm', cataclysm })}
         />
       )}
@@ -1325,6 +1327,7 @@ export default function App() {
               }, {}),
             ).map(([id, n]) => (
               <span key={id} className="cataclysm-badge" title={CATACLYSMS[id as CataclysmId].description}>
+                <DoomSigil id={id as CataclysmId} />
                 {CATACLYSMS[id as CataclysmId].name}
                 {n > 1 && ` ×${n}`}
               </span>

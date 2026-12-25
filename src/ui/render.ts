@@ -1,4 +1,5 @@
 import { drawRampart } from './render/rampart'
+import { drawDoomEdge, drawScars } from './render/scars'
 import { drawShrine } from './render/shrine'
 import { measure } from './performance'
 import { graphicsState } from './graphics'
@@ -107,6 +108,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
     drawSwell(ctx, map, settings.reducedMotion ? 0 : animTime(session))
   }
   drawPathHighlight(ctx, state, map, animTime(session), theme)
+  drawScars(ctx, session, map)
   drawDecals(ctx, session.renderId)
   if (!graphicsState.reduced) drawAmbient(ctx, map, animTime(session), theme)
   drawNight(ctx, state, w, h)
@@ -239,10 +241,7 @@ function drawAtmosphere(ctx: CanvasRenderingContext2D, session: GameSession, map
     ctx.fillRect(0, 0, w, h)
   }
 
-  if (state.cataclysms.length > 0) {
-    ctx.fillStyle = `rgba(136, 86, 255, ${Math.min(0.09, state.cataclysms.length * 0.03)})`
-    ctx.fillRect(0, 0, w, h)
-  }
+  drawDoomEdge(ctx, session, w, h)
 }
 
 // While a boss walks, it owns a marquee health bar across the top of the
