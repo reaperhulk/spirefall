@@ -7,15 +7,15 @@ import { placementPreview } from '../placementPreview'
 // Each tower type has its own silhouette; attacking turrets rotate to face
 // their last target (session.aim, fed by tower_fired events).
 import { ABILITIES, ENEMIES, LANCE_MAX_STACKS, VETERANCY_TIERS, mintStars, towerTier, veterancyStars } from '../../data/content'
-import type { Tower } from '../../engine/types'
 import type { MapDef } from '../../data/maps'
 import { towerRangeOnBoard } from '../../engine/combat'
 import { cellCenter, distSq } from '../../engine/grid'
 import { getRunMap } from '../../engine/mapgen'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
-import { animTime, circle, drawStar, ellipse, glow, polygon, px, roundRect } from './primitives'
+import { animTime, circle, drawStar, glow, px, roundRect } from './primitives'
 import { CELL_PX, COLORS } from './theme'
+import { drawTowerBody } from './tower-bodies'
 import type { RenderUiState } from './types'
 export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, ui: RenderUiState): void {
   const state = session.state
@@ -195,13 +195,16 @@ export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, 
       }
       ctx.fillStyle = boosted > 0 ? '#ff9e64' : '#5a4436'
       for (let i = 0; i < Math.max(1, Math.min(boosted, 6)); i++) {
-        circle(ctx, gx + 8 + i * 6, gy + 8, 2)
+        circle(ctx, gx + 6 + i * 4.4, gy + 6, 1.7)
         ctx.fill()
       }
     }
     if (t.enhance > 0) {
       ctx.font = 'bold 9px ui-monospace, monospace'
       ctx.textAlign = 'right'
+      ctx.strokeStyle = '#0a0f16'
+      ctx.lineWidth = 3
+      ctx.strokeText(`+${t.enhance}`, gx + CELL_PX - 4, gy + 12)
       ctx.fillStyle = '#ffffff'
       ctx.fillText(`+${t.enhance}`, gx + CELL_PX - 4, gy + 12)
       ctx.textAlign = 'left'
@@ -352,200 +355,5 @@ export function drawPlacementGhost(
     ctx.arc(px(center.x), px(center.y), px(def.radius), 0, Math.PI * 2)
     ctx.fill()
     ctx.stroke()
-  }
-}
-
-export function drawTowerBody(ctx: CanvasRenderingContext2D, t: Pick<Tower, 'type' | 'tier' | 'id' | 'spec'>, aim: number, t0: number): void {
-  const color = COLORS.towers[t.type]
-    switch (t.type) {
-      case 'arrow': {
-        // Round pedestal, rotating arrowhead + bowstring.
-        ctx.fillStyle = '#1f2a1e'
-        circle(ctx, 0, 0, 8)
-        ctx.fill()
-        ctx.rotate(aim)
-        ctx.strokeStyle = color
-        ctx.lineWidth = 2
-        ctx.beginPath() // bow
-        ctx.arc(0, 0, 6.5, -Math.PI / 3, Math.PI / 3)
-        ctx.stroke()
-        ctx.fillStyle = color
-        ctx.beginPath() // arrowhead
-        ctx.moveTo(10, 0)
-        ctx.lineTo(2, -4)
-        ctx.lineTo(4, 0)
-        ctx.lineTo(2, 4)
-        ctx.closePath()
-        ctx.fill()
-        break
-      }
-      case 'cannon': {
-        ctx.rotate(aim)
-        ctx.fillStyle = '#33281a'
-        circle(ctx, 0, 0, 8)
-        ctx.fill()
-        ctx.fillStyle = color
-        ctx.fillRect(0, -3, 12, 6) // barrel
-        ctx.fillStyle = '#7a5a2a'
-        ctx.fillRect(10, -3.5, 3, 7) // muzzle band
-        circle(ctx, 0, 0, 5.5)
-        ctx.fillStyle = color
-        ctx.fill()
-        break
-      }
-      case 'frost': {
-        // Crystal: a pulsing hexagon with an inner snowflake.
-        const pulse = 0.75 + 0.25 * Math.sin(t0 * 0.12 + t.id)
-        glow(ctx, 0, 0, 10, color, 0.35 * pulse)
-        ctx.strokeStyle = color
-        ctx.fillStyle = 'rgba(125, 207, 255, 0.18)'
-        ctx.lineWidth = 1.5
-        polygon(ctx, 0, 0, 9, 6, t0 * 0.01)
-        ctx.fill()
-        ctx.stroke()
-        ctx.globalAlpha = pulse
-        ctx.beginPath()
-        for (let i = 0; i < 3; i++) {
-          const a = (i * Math.PI) / 3
-          ctx.moveTo(-Math.cos(a) * 6, -Math.sin(a) * 6)
-          ctx.lineTo(Math.cos(a) * 6, Math.sin(a) * 6)
-        }
-        ctx.stroke()
-        ctx.globalAlpha = 1
-        break
-      }
-      case 'tesla': {
-        // Coil rod with a crackling orb.
-        ctx.fillStyle = '#241a33'
-        circle(ctx, 0, 3, 7)
-        ctx.fill()
-        ctx.fillStyle = '#4a3a6a'
-        ctx.fillRect(-2.5, -4, 5, 9) // rod
-        ctx.strokeStyle = '#6a548c'
-        ctx.beginPath() // windings
-        ctx.moveTo(-3, -1)
-        ctx.lineTo(3, -1)
-        ctx.moveTo(-3, 2)
-        ctx.lineTo(3, 2)
-        ctx.stroke()
-        ctx.fillStyle = color
-        circle(ctx, 0, -7, 4)
-        ctx.fill()
-        glow(ctx, 0, -7, 8, color, 0.5 + 0.3 * Math.abs(Math.sin(t0 * 0.1 + t.id)))
-        // Idle spark, flickering around the orb.
-        const sparkA = t0 * 0.31 + t.id * 2.1
-        ctx.strokeStyle = '#e0d0ff'
-        ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t0 * 0.23 + t.id))
-        ctx.beginPath()
-        ctx.moveTo(Math.cos(sparkA) * 4, -7 + Math.sin(sparkA) * 4)
-        ctx.lineTo(Math.cos(sparkA) * 7.5, -7 + Math.sin(sparkA) * 7.5)
-        ctx.stroke()
-        ctx.globalAlpha = 1
-        break
-      }
-      case 'sniper': {
-        // Long rifle on a tripod — unmistakable reach.
-        ctx.strokeStyle = '#3a5a52'
-        ctx.lineWidth = 2
-        ctx.beginPath() // tripod
-        for (let i = 0; i < 3; i++) {
-          const a = aim + Math.PI / 2 + (i * 2 * Math.PI) / 3
-          ctx.moveTo(0, 0)
-          ctx.lineTo(Math.cos(a) * 7, Math.sin(a) * 7)
-        }
-        ctx.stroke()
-        ctx.rotate(aim)
-        ctx.fillStyle = color
-        ctx.fillRect(-4, -1.5, 18, 3) // barrel
-        ctx.fillRect(11, -2.5, 3, 5) // muzzle brake
-        ctx.fillStyle = '#0b0e14'
-        circle(ctx, 2, 0, 2) // scope
-        ctx.fill()
-        ctx.strokeStyle = color
-        ctx.lineWidth = 1
-        circle(ctx, 2, 0, 2.8)
-        ctx.stroke()
-        break
-      }
-      case 'beacon': {
-        // A pylon with a rotating amplification halo.
-        ctx.fillStyle = '#33251a'
-        circle(ctx, 0, 2, 6)
-        ctx.fill()
-        ctx.fillStyle = color
-        ctx.fillRect(-2, -8, 4, 11)
-        circle(ctx, 0, -8, 3)
-        ctx.fill()
-        glow(ctx, 0, -8, 7, color, 0.55 + 0.25 * Math.sin(t0 * 0.08 + t.id))
-        const halo = t0 * 0.05 + t.id
-        ctx.strokeStyle = color
-        ctx.globalAlpha = 0.55
-        ctx.beginPath()
-        ctx.arc(0, 0, 11, halo, halo + 2.1)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(0, 0, 11, halo + Math.PI, halo + Math.PI + 2.1)
-        ctx.stroke()
-        ctx.globalAlpha = 1
-        break
-      }
-      case 'lance': {
-        // A long couched spear on a pivot ring — one line of intent.
-        ctx.strokeStyle = '#5a2a34'
-        ctx.lineWidth = 2
-        circle(ctx, 0, 0, 5) // pivot ring
-        ctx.stroke()
-        ctx.rotate(aim)
-        ctx.fillStyle = color
-        ctx.fillRect(-5, -1, 20, 2) // shaft
-        ctx.beginPath() // head
-        ctx.moveTo(15, -3.5)
-        ctx.lineTo(21, 0)
-        ctx.lineTo(15, 3.5)
-        ctx.closePath()
-        ctx.fill()
-        ctx.fillStyle = '#5a2a34'
-        ctx.fillRect(-6, -2.5, 3, 5) // counterweight
-        break
-      }
-      case 'mint': {
-        // A stack of coins.
-        ctx.fillStyle = '#8a6a2a'
-        ellipse(ctx, 0, 3, 8, 4)
-        ctx.fill()
-        ctx.fillStyle = '#b08a3a'
-        ellipse(ctx, 0, 0, 8, 4)
-        ctx.fill()
-        ctx.fillStyle = color
-        ellipse(ctx, 0, -3, 8, 4)
-        ctx.fill()
-        ctx.strokeStyle = '#8a6a2a'
-        ctx.lineWidth = 1
-        ellipse(ctx, 0, -3, 8, 4)
-        ctx.stroke()
-        ctx.fillStyle = '#8a6a2a'
-        ctx.font = 'bold 7px ui-monospace, monospace'
-        ctx.textAlign = 'center'
-        ctx.fillText('¤', 0, -1)
-        ctx.textAlign = 'left'
-        break
-      }
-    }
-  if (t.spec) {
-    ctx.strokeStyle='#e6d5ac';ctx.fillStyle='#e6d5ac';ctx.lineWidth=1.7
-    switch(t.spec) {
-      case 'volley': for(const y of [-7,0,7]) {ctx.beginPath();ctx.moveTo(-5,y);ctx.lineTo(11,y);ctx.lineTo(7,y-3);ctx.moveTo(11,y);ctx.lineTo(7,y+3);ctx.stroke()} break
-      case 'longbow': ctx.beginPath();ctx.ellipse(1,0,8,13,0,-Math.PI/2,Math.PI/2);ctx.moveTo(1,-13);ctx.lineTo(1,13);ctx.moveTo(-4,0);ctx.lineTo(16,0);ctx.stroke();break
-      case 'mortar': ctx.fillStyle='#394350';ellipse(ctx,-2,0,11,10);ctx.fill();ctx.stroke();ctx.fillStyle='#171a20';ellipse(ctx,0,0,6,5);ctx.fill();break
-      case 'breaker': ctx.strokeRect(1,-4,16,8);ctx.fillRect(15,-6,3,12);break
-      case 'blizzard': for(let i=0;i<3;i++){const a=i*Math.PI*2/3;polygon(ctx,Math.cos(a)*12,Math.sin(a)*12,3,4,Math.PI/4);ctx.fill()} break
-      case 'permafrost': for(const x of [-8,0,8]) {ctx.beginPath();ctx.moveTo(x-3,5);ctx.lineTo(x,-14+Math.abs(x));ctx.lineTo(x+3,5);ctx.closePath();ctx.stroke()} break
-      case 'lattice': for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const x=Math.cos(a)*12,y=Math.sin(a)*12;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(x,y);ctx.stroke();circle(ctx,x,y,3);ctx.fill()} break
-      case 'capacitor': ctx.strokeRect(-10,-11,5,18);ctx.strokeRect(5,-11,5,18);ctx.beginPath();ctx.moveTo(-3,-14);ctx.lineTo(2,-7);ctx.lineTo(-2,-2);ctx.lineTo(3,5);ctx.stroke();break
-      case 'executor': circle(ctx,2,0,9);ctx.stroke();ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(14,0);ctx.moveTo(2,-12);ctx.lineTo(2,12);ctx.stroke();break
-      case 'overpen': for(const y of [-5,5]){ctx.beginPath();ctx.moveTo(-6,y);ctx.lineTo(17,y);ctx.stroke()} ctx.fillRect(13,-7,3,14);break
-      case 'momentum': for(const x of [-8,-2,4]){ctx.beginPath();ctx.moveTo(x,-8);ctx.lineTo(x+5,0);ctx.lineTo(x,8);ctx.stroke()} break
-      case 'skewer': ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(18,0);ctx.moveTo(18,0);ctx.lineTo(10,-6);ctx.moveTo(18,0);ctx.lineTo(10,6);ctx.stroke();break
-    }
   }
 }
