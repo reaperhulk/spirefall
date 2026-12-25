@@ -28,7 +28,7 @@ interface KeyboardOptions {
   setShowStats: Setter<boolean>
   setShowCodex: Setter<boolean>
   armed: boolean // a tower or ability is in hand
-  setShowPlan: Setter<boolean>
+  setShowPlan: Setter<boolean | 'shrine'>
   setShowMenu: Setter<boolean>
   setShowReview: Setter<boolean>
   setCodexFocus: Setter<EnemyType | null>

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { SHRINE_GIFTS, shrineGuards } from '../engine/shrine'
 import { ASSAULTS, assaultOptions, type AssaultId } from '../engine/campaign'
 import { getRunMap } from '../engine/mapgen'
@@ -8,15 +9,23 @@ import { BuildDoctrine } from './BuildDoctrine'
 import { RELICS } from '../data/content'
 import { RelicSigil } from './RelicSigil'
 
-export function RunPlanning({state, meta, watching, onChoose, onShrine, onAssault, onClose}: {
+export function RunPlanning({state, meta, watching, atShrine, onChoose, onShrine, onAssault, onClose}: {
   state: RunState
   meta: MetaState
   watching: boolean
+  atShrine: boolean // opened from the field: bring its terms into view
   onChoose: (doctrine: DoctrineId) => void
   onShrine: () => void
   onAssault: (id: AssaultId) => void
   onClose: () => void
 }) {
+  const shrine = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!atShrine) return
+    // After the dialog takes focus, which scrolls to its first control.
+    const timer = setTimeout(() => shrine.current?.scrollIntoView({ block: 'center' }), 0)
+    return () => clearTimeout(timer)
+  }, [atShrine])
   return <div className="modal-backdrop" onClick={onClose}>
     <div className="modal planning-modal" role="dialog" aria-modal="true" aria-label="Build and objectives" onClick={event => event.stopPropagation()}>
       <h2>Build & objectives</h2>
@@ -30,7 +39,7 @@ export function RunPlanning({state, meta, watching, onChoose, onShrine, onAssaul
       {(state.rulesVersion ?? 4) >= 5 && state.wave >= 2 && !state.commissionUsed && <p className="doctrine-panel">Opening commission available: specialize one tier-2 combat tower for 20 gold. Select a tower to choose its path.</p>}
       {!watching && <BuildDoctrine state={state} choose={onChoose} />}
       {!state.doctrine && (state.wave < 2 || state.phase !== 'build') && <p>Choose a permanent doctrine between waves after clearing wave 2.</p>}
-      {state.shrine && <section className="doctrine-panel" aria-label="Relic shrine">
+      {state.shrine && <section className="doctrine-panel" aria-label="Relic shrine" ref={shrine}>
         <h3>{SHRINE_GIFTS[state.shrine.gift ?? 'coffer'].name}</h3>
         <p>Hold it for one wave: no enemy inside its ring, and two combat towers within three cells for at least three seconds. {shrineGuards(state).length} in reach now.</p>
         <p>It grants <b>{SHRINE_GIFTS[state.shrine.gift ?? 'coffer'].gift(state.shrine.status === 'offered' ? state.wave + 1 : state.shrine.wave)}</b>. Losing it costs nothing.</p>

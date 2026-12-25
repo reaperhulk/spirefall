@@ -14,6 +14,7 @@ test('a shrine is found on the field, accepted there, and says how it went', asy
   await page.mouse.click(board.x + ((cell.cx + 0.5) * board.width) / 24, board.y + ((cell.cy + 0.5) * board.height) / 14)
   const plan = page.getByRole('dialog', { name: 'Build and objectives' })
   await expect(plan).toContainText('Losing it costs nothing')
+  await expect(plan.getByTestId('accept-shrine')).toBeInViewport()
   await plan.getByTestId('accept-shrine').click()
   // Nobody stands guard: the wave passes and the shrine goes dark.
   await page.evaluate(() => {

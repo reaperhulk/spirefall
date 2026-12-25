@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { createMeta, createRun } from '../../engine/meta'
+import type { RunState } from '../../engine/types'
 import { step } from '../../engine/step'
 import { getRunMap } from '../../engine/mapgen'
 import { canPlaceTower } from '../../engine/grid'
@@ -18,4 +19,16 @@ it('placement forecasts the route that the command produces and refreshes afford
  expect(JSON.stringify(state)).toBe(before)
  expect(placementPreview({...state,gold:0},'cannon',cell).affordable).toBe(false)
  expect(placementPreview(state,'cannon',state.towers[0]!.cell).ok).toBe(false)
+})
+
+it('says what a formation relic makes of the cell, for the tower and its neighbours', () => {
+  const run = createRun(createMeta(), 'formation-preview')
+  run.gold = 1000
+  const open = run.towers
+  const arrow = (id: number, cx: number, cy: number) => ({ id, type: 'arrow' as const, tier: 1 as const, spec: null, enhance: 0, cell: { cx, cy }, cooldown: 0, targeting: 'first' as const, kills: 0, damageDealt: 0, shots: 0 })
+  run.towers = [...open, arrow(700, 4, 1)]
+  const at = (relics: RunState['relics']) => placementPreview({ ...run, relics }, 'arrow', { cx: 5, cy: 1 }).formation
+  expect(at([])).toBe('')
+  expect(at(['phalanx'])).toBe(' Formation: +8% damage here. Neighbours: +8% damage in all.')
+  expect(at(['lone_sentinel'])).toBe(' Neighbours: −35% damage in all.')
 })

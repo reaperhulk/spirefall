@@ -149,7 +149,7 @@ export default function App() {
   const [showTree, setShowTree] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showStats, setShowStats] = useState(false)
-  const [showPlan, setShowPlan] = useState(false)
+  const [showPlan, setShowPlan] = useState<boolean | 'shrine'>(false)
   const compactLandscape = useCompactLandscape()
   const wideColumn = useWideColumn()
   const [showMenu, setShowMenu] = useState(false)
@@ -230,7 +230,7 @@ export default function App() {
 
   useSyncExternalStore(session.subscribe, session.getVersion)
   useEffect(() => {
-    session.setSuspended(showTree || showSettings || showStats || showCodex || showPlan || showMenu || showReview || confirm !== null)
+    session.setSuspended(showTree || showSettings || showStats || showCodex || showPlan !== false || showMenu || showReview || confirm !== null)
     return () => { session.setSuspended(false) }
   }, [session, showTree, showSettings, showStats, showCodex, showPlan, showMenu, showReview, confirm, victoryPrompt])
   const state = session.state
@@ -612,7 +612,7 @@ export default function App() {
       }
     }
     // The shrine answers for itself: its terms are in the plan.
-    if (!tower && live.phase === 'build' && live.shrine?.status === 'offered' && sameCell(live.shrine.cell, cell)) setShowPlan(true)
+    if (!tower && live.phase === 'build' && live.shrine?.status === 'offered' && sameCell(live.shrine.cell, cell)) setShowPlan('shrine')
     setSelectedTowerId(tower ? tower.id : null)
   }
 
@@ -1458,7 +1458,7 @@ export default function App() {
         setShowReview(false); setReviewFocus(finding.cell); hoverRef.current = finding.cell
         setSelectedTowerId(finding.towerId ?? null); setShopSelection(null)
       }} />}
-      {showPlan && !summary && <RunPlanning state={state} meta={meta} watching={watching}
+      {showPlan && !summary && <RunPlanning state={state} meta={meta} atShrine={showPlan === 'shrine'} watching={watching}
         onChoose={doctrine => { session.dispatch({type:'choose_doctrine', doctrine}); setShowPlan(false) }}
         onAssault={assault => { session.dispatch({type:'choose_assault', assault}); setShowPlan(false) }}
         onShrine={() => { session.dispatch({type:'defend_shrine'}); setShowPlan(false) }}

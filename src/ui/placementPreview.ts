@@ -1,5 +1,5 @@
 import { TOWERS, towerTier } from '../data/content'
-import { towerRangeOnBoard } from '../engine/combat'
+import { formationPct, towerRangeOnBoard } from '../engine/combat'
 import { blockedGrid, canPlaceTower, cellCenter, cellOf, sameCell, cellIndex, distanceField, distSq, pathFrom } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
 import { navigation } from '../engine/navigation'
@@ -9,6 +9,7 @@ export interface PlacementPreview {
   ok: boolean; reason: string; affordable: boolean; range: number
   before: CellPos[]; after: CellPos[]; gained: CellPos[]; lost: CellPos[]
   coverageAdvice: string
+  formation: string
   newCoverage: number; supportTargets: number; routeDelta: number
 }
 // Maps and tower layouts stay stable through ordinary ticks. Economy and
@@ -38,7 +39,7 @@ export function placementPreview(state: RunState, type: TowerType, cell: CellPos
     const final = new Set(after.slice(Math.floor(after.length * 0.7)).map(c => cellIndex(map, c)))
     const rearGain = unique.filter(c => final.has(cellIndex(map, c))).length
     const coverageAdvice = rearGain > 0 ? `Protects ${rearGain} exposed cells on the final approach.` : unique.length > 0 ? `Adds ${unique.length} previously uncovered route cells.` : 'Overlaps existing coverage; useful for concentrated damage.'
-    cached = {coverageAdvice,range,before,after,gained:newCovered.filter(c => !oldSet.has(cellIndex(map,c))),lost:oldCovered.filter(c => !newSet.has(cellIndex(map,c))),newCoverage:TOWERS[type].support ? 0 : after.filter(c => distSq(cellCenter(c),at) <= range*range).length,supportTargets:type === 'beacon' ? state.towers.filter(t => !TOWERS[t.type].support && distSq(cellCenter(t.cell),at) <= range*range).length : 0,routeDelta:after.length-before.length}
+    cached = {coverageAdvice,formation:formationAdvice(state,ghost),range,before,after,gained:newCovered.filter(c => !oldSet.has(cellIndex(map,c))),lost:oldCovered.filter(c => !newSet.has(cellIndex(map,c))),newCoverage:TOWERS[type].support ? 0 : after.filter(c => distSq(cellCenter(c),at) <= range*range).length,supportTargets:type === 'beacon' ? state.towers.filter(t => !TOWERS[t.type].support && distSq(cellCenter(t.cell),at) <= range*range).length : 0,routeDelta:after.length-before.length}
     cachedKey=key; cachedMap=map
   }
   let validation=cachedValidity
@@ -46,9 +47,18 @@ export function placementPreview(state: RunState, type: TowerType, cell: CellPos
   else if(validation.ok && state.enemies.some(e=>cachedField[cellIndex(map,cellOf(e.pos))]===-1)) validation={ok:false,reason:'would trap an enemy'}
   return {...cached,...validation,affordable:state.gold>=towerTier(type,1).cost}
 }
+// Lone Sentinel and Phalanx make the ground around a tower part of its price.
+function formationAdvice(state: RunState, ghost: Tower): string {
+  const board = {...state,towers:[...state.towers,ghost]}
+  const own = TOWERS[ghost.type].support ? 0 : formationPct(board,ghost)
+  let others = 0
+  for (const t of state.towers) if (!TOWERS[t.type].support) others += formationPct(board,t) - formationPct(state,t)
+  const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}%`
+  return `${own > 0 ? ` Formation: ${signed(own)} damage here.` : ''}${others !== 0 ? ` Neighbours: ${signed(others)} damage in all.` : ''}`
+}
 export function placementSummary(p: PlacementPreview, type: TowerType): string {
   if (!p.ok) return `Cannot build: ${p.reason}.`
   const budget = p.affordable ? '' : 'Not enough gold. '
   const role = type === 'mint' ? 'Mint produces income; no attack coverage.' : type === 'beacon' ? `Aura reaches ${p.supportTargets} combat towers.` : `New tower covers ${p.newCoverage} route cells.`
-  return `${budget}${role} ${TOWERS[type].support ? '' : p.coverageAdvice} Route ${p.routeDelta >= 0 ? '+' : ''}${p.routeDelta} cells. Existing defense: ${p.gained.length} covered cells gained, ${p.lost.length} lost.`
+  return `${budget}${role} ${TOWERS[type].support ? '' : p.coverageAdvice}${p.formation} Route ${p.routeDelta >= 0 ? '+' : ''}${p.routeDelta} cells. Existing defense: ${p.gained.length} covered cells gained, ${p.lost.length} lost.`
 }
