@@ -308,7 +308,7 @@ export function RunStatsModal({ state, onClose }: { state: RunState; onClose: ()
       <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Run stats" data-testid="run-stats">
         <h2>This run so far</h2>
         <p className="run-summary">
-          {Math.max(0, state.wavesCleared - state.startWave)} waves cleared · {state.kills} kills ·{' '}
+          {Math.max(0, state.wavesCleared - state.startWave)} {state.wavesCleared - state.startWave === 1 ? 'wave' : 'waves'} cleared · {state.kills} kills ·{' '}
           {state.bestCombo >= 10 && <span>⚡ {state.bestCombo} best streak · </span>}
           <strong data-testid="stats-sparks">✦ {computeSparks(state)}</strong> sparks banked if it ended now
         </p>
@@ -463,7 +463,7 @@ export function RunOverOverlay({
           </p>
         )}
         <p className="run-summary">
-          {summary.wavesCleared} waves cleared · {summary.kills} kills ·{' '}
+          {summary.wavesCleared} {summary.wavesCleared === 1 ? 'wave' : 'waves'} cleared · {summary.kills} kills ·{' '}
           {summary.bestCombo >= 10 && (
             <span data-testid="best-combo">⚡ {summary.bestCombo} best streak · </span>
           )}

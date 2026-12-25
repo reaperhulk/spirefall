@@ -73,7 +73,7 @@ import {
   towerTier,
   veterancyStars,
 } from '../data/content'
-import { MARSH_SPEED_PCT, MESA_RANGE_PCT } from '../data/biomes'
+import { BRIDGE_DAMAGE_PCT, MARSH_SPEED_PCT, MESA_RANGE_PCT } from '../data/biomes'
 import { blockedGrid, cellCenter, cellIndex, cellOf, distSq, nextCell, sameCell } from './grid'
 import { nextInt } from './rng'
 import type { TowerSpecId } from '../data/content'
@@ -174,6 +174,7 @@ export function applyHit(enemy: Enemy, damage: number, pierceShield = false): nu
   // Permafrost brittleness amplifies EVERYTHING — the hit is judged (and
   // dealt) at its amplified weight.
   if (enemy.type === 'boss_final' && enemy.mechActiveTicks === 0 && enemy.mechCooldown > 90) damage = Math.floor(damage * 135 / 100)
+  if (enemy.exposed) damage = Math.floor((damage * BRIDGE_DAMAGE_PCT) / 100)
   if (enemy.brittleTicks > 0) damage = Math.floor((damage * (100 + PERMAFROST_BONUS_PCT)) / 100)
   if (!pierceShield && damage <= enemy.shield) return 0 // shieldbearers ignore weak hits entirely
   // Spirebreaker's carapace: while raised, everything lands for 1 — except
@@ -293,6 +294,14 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
         enemy.pos.y += Math.min(Math.abs(dy), rest) * Math.sign(dy)
         budget = 0
       }
+    }
+  }
+
+  // Riftlands bridges: nowhere to dodge. Judged where the step ended, so a
+  // hit this tick and the enemy's drawn position always agree.
+  if (map.bridge) {
+    for (const enemy of state.enemies) {
+      enemy.exposed = !ENEMIES[enemy.type].flying && map.bridge[cellIndex(map, cellOf(enemy.pos))] === true
     }
   }
 
@@ -872,7 +881,7 @@ export function tickStatuses(state: RunState): void {
   if (state.phase === 'wave') {
     // Combo haste: a held streak doubles recharge — the streak's whole
     // reward is tempo, so keeping the mow alive cycles abilities faster.
-    // Swift Sigils (wave boon) adds another point on top.
+    // Quickened Air (wave boon) adds another point on top.
     const recover = (state.combo >= COMBO_HASTE_THRESHOLD ? 2 : 1) + (state.activeBoon === 'swift' ? 1 : 0)
     for (const key of Object.keys(state.abilities)) {
       const cd = state.abilities[key]!

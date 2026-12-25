@@ -63,6 +63,7 @@ const VOICES: Record<BiomeId, {attack:number; cutoff:number; overtone:number; we
   frostfen: {partials:[0,1,0.04,0.16,0.02,0.08], attack:0.006, cutoff:6500, overtone:2.71, wet:0.42}, // ice bell
   emberwaste: {partials:[0,1,0.12,0.6,0.08,0.3,0.02,0.12], attack:0.055, cutoff:1350, overtone:1.006, wet:0.12}, // low reed
   highlands: {partials:[0,1,0.5,0.32,0.16,0.08], attack:0.08, cutoff:1800, overtone:3, wet:0.32}, // distant horn
+  riftlands: {partials:[0,1,0.02,0.34,0.02,0.16,0.01,0.06], attack:0.03, cutoff:2300, overtone:1.5, wet:0.4}, // hollow reed
 }
 // One immutable harmonic palette per biome/context, reused by every note.
 const waves = new WeakMap<BaseAudioContext, Partial<Record<BiomeId, PeriodicWave>>>()
@@ -122,7 +123,7 @@ export async function renderScorePreview(biome:BiomeId, phase:ScorePhase): Promi
   const phrase = PHRASES[phase], seconds = phrase.length * SCORE_BEAT + 2
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * 22050), 22050)
   const master = ctx.createGain(); master.gain.value = 0.05; master.connect(ctx.destination)
-  const scale = biome === 'verdant' ? [0,2,4,7,9] : biome === 'frostfen' ? [0,2,3,7,10] : biome === 'emberwaste' ? [0,1,5,7,10] : [0,2,4,5,7,9,10]
+  const scale = biome === 'verdant' ? [0,2,4,7,9] : biome === 'frostfen' ? [0,2,3,7,10] : biome === 'emberwaste' ? [0,1,5,7,10] : biome === 'riftlands' ? [0,2,3,5,7,9,10] : [0,2,4,5,7,9,10]
   phrase.forEach((degree,i) => {
     if (degree >= 0) scoreVoice(ctx,master,null,biome,0.05+i*SCORE_BEAT+phraseDelay(i),phraseFrequency(48,scale,degree),phraseDuration(phase, i),phraseGain(phase, i))
   })

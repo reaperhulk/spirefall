@@ -92,6 +92,7 @@ export function installHarness(api: HarnessApi): void {
         (rock, i) =>
           !rock &&
           !map.marsh[i] &&
+          !map.bridge?.[i] &&
           !(i === map.spawn.cy * map.width + map.spawn.cx) &&
           !(i === map.spire.cy * map.width + map.spire.cx),
       )

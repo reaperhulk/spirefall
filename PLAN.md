@@ -59,6 +59,12 @@ and the release profile for current measurements.
 >   guardian, victory and Crucible milestones. `src/harness/pacing.ts` and
 >   `scripts/profile-careers.ts` measure careers end to end, and the envelope
 >   pins income growth and prestige speed-up.
+> - **The Riftlands** (fifth biome): one gorge from edge to edge, three bridges.
+>   Gorge cells are rocks with a `chasm` flag; `bridge` cells take no towers and
+>   mark ground enemies `exposed` (+20% damage, applied in `applyHit`). The
+>   gorge is the structure, so it skips the shared tactical layouts. Opens
+>   with a Highlands win or two ascensions, and rolls apart from the first
+>   four (one run in five) so existing seeds keep their battlefield.
 > - **Sapper and Hornbearer** (rules 8): two enemies that act on the board.
 >   Sappers jam the nearest fighting tower; overcharging it clears the jam.
 >   Hornbearers hurry ground allies that are not slowed, and rout them when

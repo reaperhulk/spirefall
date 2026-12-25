@@ -28,6 +28,7 @@ function priceOf(s: RunState, c: Command): number | null {
 // The engine's reasons are terse and meant for logs; these are for players.
 const PLAIN: Record<string, string> = {
   'blocked by rock': 'Rock — nothing can be built here',
+  'the bridge will not bear a tower': 'Bridge — it will not bear a tower',
   'too soft to build on': 'Marsh — too soft to build on',
   'cannot build on gate or Spire': 'The gate and the Spire must stay clear',
   'cell occupied by tower': 'A tower already stands here',

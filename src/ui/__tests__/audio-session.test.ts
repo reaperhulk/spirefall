@@ -31,7 +31,7 @@ it('fifteen minutes of biome, phase, mute and stall transitions keep scheduled w
   try {
     for (let i=0; i<4500; i++) {
       clock = i / 5
-      state.biome = (['verdant','frostfen','emberwaste','highlands'] as const)[Math.floor(i/300)%4]!
+      state.biome = (['verdant','frostfen','emberwaste','highlands','riftlands'] as const)[Math.floor(i/300)%5]!
       state.phase = i%300 < 80 ? 'build' : i%300 > 270 ? 'victory' : 'wave'
       state.enemies = i%300 > 180 ? [{type:'boss_final',hp:10} as Enemy] : []
       sfx.muted = i%600 >= 500

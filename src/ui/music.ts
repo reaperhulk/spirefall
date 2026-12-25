@@ -37,6 +37,7 @@ const BIOME_SCALE: Record<BiomeId, number[]> = {
   frostfen: [0, 2, 3, 7, 10], // minor pentatonic, airy register — cold water
   emberwaste: [0, 1, 5, 7, 10], // phrygian-leaning — scorched and uneasy
   highlands: [0, 2, 4, 5, 7, 9, 10], // mixolydian — wind over stone
+  riftlands: [0, 2, 3, 5, 7, 9, 10], // dorian — dusk over a long drop
 }
 
 const BIOME_ROOT: Record<BiomeId, number> = {
@@ -44,6 +45,7 @@ const BIOME_ROOT: Record<BiomeId, number> = {
   frostfen: 57, // A3 — chimes live higher
   emberwaste: 41, // F2 — low and hot
   highlands: 50, // D3
+  riftlands: 45, // A2 — hollow, with the gorge underneath
 }
 
 // Chord progressions as scale-degree roots, one chord per bar. Chords are
@@ -69,6 +71,10 @@ const BIOME_PROGRESSIONS: Record<BiomeId, number[][]> = {
   highlands: [
     [0, 5, 3, 4, 1, 5, 4, 0], // I–vi–IV–V answered by ii–vi–V–I
     [6, 3, 0, 0, 5, 6, 3, 0], // wind shifting through the wider mode
+  ],
+  riftlands: [
+    [0, 3, 0, 6, 2, 3, 6, 0], // i–IV, the dorian lift, answered by III–IV–VII–i
+    [5, 3, 1, 0, 2, 6, 3, 0], // the same lift approached from below
   ],
 }
 

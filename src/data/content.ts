@@ -490,7 +490,7 @@ export interface BoonDef {
 // screens have no hover, so the choice must be legible without a tooltip.
 export const BOONS = {
   sharpened: { name: 'Sharpened Steel', effect: '+15% dmg', description: 'Towers deal +15% damage this wave.' },
-  swift: { name: 'Swift Sigils', effect: '2× recharge', description: 'Ability cooldowns recover +1/tick this wave.' },
+  swift: { name: 'Quickened Air', effect: '2× recharge', description: 'Ability cooldowns recover +1/tick this wave.' },
   frosted: { name: 'Hoarfrost Wind', effect: '−10% speed', description: 'Enemies move 10% slower this wave.' },
   bounty: { name: 'War Levy', effect: '+2g/kill', description: '+2 gold per kill this wave.' },
 } as const

@@ -104,7 +104,7 @@ describe('wave boons', () => {
     expect(s.gold).toBe(before + 1 + BOON_BOUNTY_GOLD)
   })
 
-  it('Swift Sigils: +1 ability recovery per tick', () => {
+  it('Quickened Air: +1 ability recovery per tick', () => {
     let s = createRun(createMeta(), 'boon-lab')
     s.phase = 'wave'
     s.wave = 1

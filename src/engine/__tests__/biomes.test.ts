@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { BIOME_IDS, MARSH_SPEED_PCT, MESA_RANGE_PCT, VENT_DAMAGE_BASE, VENT_PERIOD_TICKS } from '../../data/biomes'
+import { BIOME_IDS, BRIDGE_DAMAGE_PCT, MARSH_SPEED_PCT, MESA_RANGE_PCT, VENT_DAMAGE_BASE, VENT_PERIOD_TICKS } from '../../data/biomes'
 import { MAP_HEIGHT, MAP_WIDTH, type MapDef } from '../../data/maps'
-import { moveEnemies, towersFire } from '../combat'
+import { applyHit, moveEnemies, towersFire } from '../combat'
 import { blockedGrid, canPlaceTower, cellCenter, cellIndex, distanceField } from '../grid'
 import { generateMap, getRunMap } from '../mapgen'
 import { createMeta, createRun } from '../meta'
@@ -129,6 +129,48 @@ describe('battlefield generation', () => {
       for (let i = 0; i < 200; i++) s = step(s, []).state
       assertInvariants(s)
     }
+  })
+})
+
+describe('the Riftlands', () => {
+  it('cut the field in two, leaving exactly three bridges across', () => {
+    for (let i = 0; i < 60; i++) {
+      const map = getRunMap({ mapId: 0, biome: 'riftlands', mapSeed: `rift-${i}`, layoutVersion: 3 })
+      const rows = [...new Set(map.bridge!.flatMap((b, c) => (b ? [Math.floor(c / map.width)] : [])))]
+      expect(rows.length).toBe(3)
+      // Any one bridge is enough; with all three down the gate is cut off.
+      const reach = (open: number[]) => {
+        const blocked = blockedGrid(map, [])
+        map.bridge!.forEach((b, c) => { if (b && !open.includes(Math.floor(c / map.width))) blocked[c] = 1 })
+        return distanceField(map, blocked)[cellIndex(map, map.spawn)]!
+      }
+      expect(reach([])).toBe(-1)
+      for (const row of rows) expect(reach([row]), `rift-${i} row ${row}`).toBeGreaterThan(0)
+    }
+  })
+
+  it('rolls about one run in five once open, and leaves every other seed where it was', () => {
+    const before = { ...createMeta(), bestWave: 24, victories: 1, guardianMilestones: ['boss', 'boss2', 'boss3'] }
+    const after = { ...before, bestWaveByMap: { highlands: 24 } }
+    let rifts = 0
+    for (let i = 0; i < 200; i++) {
+      const now = createRun(after, `pool-${i}`).biome
+      if (now === 'riftlands') rifts += 1
+      else expect(now).toBe(createRun(before, `pool-${i}`).biome)
+    }
+    expect(rifts).toBeGreaterThan(20)
+    expect(rifts).toBeLessThan(65)
+  })
+
+  it('bridges take no towers, and expose ground enemies but not fliers', () => {
+    const map = openMap({ bridge: new Array<boolean>(MAP_WIDTH * MAP_HEIGHT).fill(false) })
+    map.bridge![cellIndex(map, { cx: 5, cy: 6 })] = true
+    const s = waveState()
+    expect(canPlaceTower(s, map, { cx: 5, cy: 6 }).ok).toBe(false)
+    s.enemies = [enemy({ id: 1 }), enemy({ id: 2, pos: cellCenter({ cx: 5, cy: 2 }) }), enemy({ id: 3, type: 'flier' })]
+    moveEnemies(s, map, distanceField(map, blockedGrid(map, [])), [])
+    expect(s.enemies.map((e) => e.exposed)).toEqual([true, false, false])
+    expect(s.enemies.map((e) => applyHit(e, 10))).toEqual([(10 * BRIDGE_DAMAGE_PCT) / 100, 10, 10])
   })
 })
 

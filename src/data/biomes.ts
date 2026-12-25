@@ -6,7 +6,7 @@ import type { MetaState } from '../engine/types'
 // biome's constraints (src/engine/mapgen.ts). Progression unlocks biomes;
 // randomness never repeats a battlefield.
 
-export type BiomeId = 'verdant' | 'frostfen' | 'emberwaste' | 'highlands'
+export type BiomeId = 'verdant' | 'frostfen' | 'emberwaste' | 'highlands' | 'riftlands'
 
 export interface BiomeDef {
   name: string
@@ -20,6 +20,7 @@ export interface BiomeDef {
   mesaClusters: [min: number, max: number] // highlands: buildable high ground
   mesaClusterSize: [min: number, max: number]
   vents: [min: number, max: number] // emberwaste: eruption fissures
+  chasm: boolean // riftlands: one gorge from edge to edge, crossed by bridges
 }
 
 export const BIOMES: Record<BiomeId, BiomeDef> = {
@@ -34,6 +35,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     mesaClusters: [0, 0],
     mesaClusterSize: [0, 0],
     vents: [0, 0],
+    chasm: false,
   },
   frostfen: {
     name: 'Frostfen',
@@ -47,6 +49,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     mesaClusters: [0, 0],
     mesaClusterSize: [0, 0],
     vents: [0, 0],
+    chasm: false,
   },
   emberwaste: {
     name: 'Ember Waste',
@@ -60,6 +63,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     mesaClusters: [0, 0],
     mesaClusterSize: [0, 0],
     vents: [3, 5],
+    chasm: false,
   },
   highlands: {
     name: 'The Highlands',
@@ -73,6 +77,21 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     mesaClusters: [3, 6],
     mesaClusterSize: [2, 5],
     vents: [0, 0],
+    chasm: false,
+  },
+  riftlands: {
+    name: 'The Riftlands',
+    description:
+      'A gorge splits the field, and three bridges cross it. Nothing can be built on a bridge, but ground enemies on one take 20% more damage. Your walls decide which crossing they use.',
+    unlockHint: 'Win a run in the Highlands (or ascend twice)',
+    rockClusters: [2, 4],
+    rockClusterSize: [2, 5],
+    marshBlobs: [0, 0],
+    marshBlobSize: [0, 0],
+    mesaClusters: [0, 0],
+    mesaClusterSize: [0, 0],
+    vents: [0, 0],
+    chasm: true,
   },
 }
 
@@ -84,6 +103,8 @@ export const MESA_RANGE_PCT = 120 // a tower on high ground sees this far
 export const VENT_PERIOD_TICKS = 90 // eruption every 3s
 export const VENT_RADIUS = 1200 // millicells seared around a fissure
 export const VENT_DAMAGE_BASE = 2 // scaled by the wave HP curve — tracks ~14% of a runner
+
+export const BRIDGE_DAMAGE_PCT = 120 // ground enemies on a bridge take this much
 
 // Progression: biomes unlock across the meta ladder. The roll for a new run
 // draws from UNLOCKED biomes only; an explicit biome choice (picker, tests)
@@ -98,6 +119,8 @@ export function biomeUnlocked(meta: MetaState, id: BiomeId): boolean {
       return (meta.guardianMilestones ?? []).includes('boss2') || meta.victories >= 1
     case 'highlands':
       return (meta.guardianMilestones ?? []).includes('boss3') || meta.ascensions >= 1
+    case 'riftlands':
+      return (meta.bestWaveByMap.highlands ?? 0) >= 24 || meta.ascensions >= 2
   }
 }
 

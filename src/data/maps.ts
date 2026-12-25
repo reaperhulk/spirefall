@@ -22,6 +22,10 @@ export interface MapDef {
   marsh: boolean[] // soft ground: unbuildable, slows ground enemies
   mesa: boolean[] // high ground: enemy-impassable, buildable, +range
   vents: number[] // cell indices of eruption fissures
+  // Riftlands only. Gorge cells are also rocks (impassable, unbuildable), so
+  // these two flags carry just what differs from any other rock or ground.
+  chasm?: boolean[]
+  bridge?: boolean[] // walkable, unbuildable, and exposed to fire
 }
 
 const ART: { name: string; rows: string[] }[] = [

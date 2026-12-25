@@ -11,7 +11,7 @@ import type { GameSession } from './session'
 import { drawEffects } from './render/effects'
 import { drawEnemies } from './render/enemies'
 import { animTime, circle, ellipse, glow, px } from './render/primitives'
-import { drawDecals, terrainLayer } from './render/terrain'
+import { drawDecals, drawBridges, terrainLayer } from './render/terrain'
 import { CELL_PX, COLORS, enemyColor, mapTheme } from './render/theme'
 import type { MapTheme } from './render/theme'
 import { drawPlacementGhost, drawTowers } from './render/towers'
@@ -253,6 +253,8 @@ function drawPathHighlight(ctx: CanvasRenderingContext2D, state: RunState, map: 
     ctx.stroke()
     ctx.restore()
   }
+
+  drawBridges(ctx, map)
 
   // Drifting chevrons make the flow direction legible at a glance.
   ctx.strokeStyle = '#fff3be'

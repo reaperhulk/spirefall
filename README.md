@@ -151,7 +151,7 @@ never deploy. Pages must use GitHub Actions as its source in repository settings
 ## Status
 
 **September second-review release.** Eight tower types, six pairs of combat
-specializations, four build doctrines, four biomes with authored structural
+specializations, four build doctrines, five biomes with authored structural
 patterns, act guardians and a dedicated finale, relic and progression tradeoffs,
 normalized Daily challenges, and seekable replays. Canvas fortress and tower art
 share a visual vocabulary with the shop and Codex. The responsive synthesized

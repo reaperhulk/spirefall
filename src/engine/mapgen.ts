@@ -38,6 +38,33 @@ function blob(d: Draw, grid: boolean[], center: CellPos, size: number, forbidden
   }
 }
 
+// One gorge, two cells wide, wandering from the top edge to the bottom. Each
+// third of the field gets a bridge, so there is always a shortest crossing and
+// always another one to send the horde to.
+function carveChasm(d: Draw, map: MapDef): void {
+  const chasm = new Array<boolean>(map.rocks.length).fill(false)
+  const bridge = new Array<boolean>(map.rocks.length).fill(false)
+  const crossings = [draw(d, 1, 3), draw(d, 5, 8), draw(d, 10, 12)]
+  let left = draw(d, 9, 13)
+  for (let cy = 0; cy < map.height; cy++) {
+    // Bridges run straight: the gorge only bends between them.
+    if (cy > 0 && !crossings.includes(cy) && !crossings.includes(cy - 1)) {
+      left = Math.max(8, Math.min(14, left + draw(d, -1, 1)))
+    }
+    const row = cy * map.width
+    const spans = crossings.includes(cy)
+    for (let cx = left; cx < left + 2; cx++) {
+      chasm[row + cx] = !spans
+      bridge[row + cx] = spans
+      map.rocks[row + cx] = !spans
+    }
+    // Both bridgeheads stay clear of scattered rock.
+    if (spans) for (const cx of [left - 2, left - 1, left + 2, left + 3]) map.rocks[row + cx] = false
+  }
+  map.chasm = chasm
+  map.bridge = bridge
+}
+
 function attempt(biome: BiomeId, mapSeed: string, salt: number): MapDef {
   const def = BIOMES[biome]
   const d: Draw = { rng: rngFromSeed(`${mapSeed} biome-${biome} ${salt}`) }
@@ -94,6 +121,8 @@ function attempt(biome: BiomeId, mapSeed: string, salt: number): MapDef {
     vents,
   }
 
+  if (def.chasm) carveChasm(d, map)
+
   if (def.vents[1] > 0) {
     const count = draw(d, def.vents[0], def.vents[1])
     for (let i = 0; i < count; ) {
@@ -112,7 +141,7 @@ function playable(map: MapDef): boolean {
   if (field[cellIndex(map, map.spawn)] === -1) return false
   let buildable = 0
   for (let i = 0; i < map.rocks.length; i++) {
-    if (!map.rocks[i] && !map.marsh[i]) buildable += 1
+    if (!map.rocks[i] && !map.marsh[i] && !map.bridge?.[i]) buildable += 1
   }
   return buildable >= MIN_BUILDABLE_CELLS
 }
@@ -129,6 +158,8 @@ export function generateMap(biome: BiomeId, mapSeed: string): MapDef {
   fallback.mesa.fill(false)
   fallback.marsh.fill(false)
   fallback.vents.length = 0
+  delete fallback.chasm
+  delete fallback.bridge
   return fallback
 }
 
@@ -157,6 +188,13 @@ export function authoredMap(biome: BiomeId, seed: string): MapDef {
 // Six recognizable tactical situations. Terrain is versioned independently
 // of random streams, so imported runs never silently receive a new maze.
 export function tacticalMap(biome: BiomeId, seed: string): MapDef {
+  if (BIOMES[biome].chasm) {
+    // The gorge is the structure; ramparts across it would only seal bridges.
+    const map = generateMap(biome, seed)
+    map.situation = 'Three crossings'
+    map.tactic = 'Wall off the short crossing to send the horde to the bridge your towers already cover.'
+    return map
+  }
   const pattern = nextInt(rngFromSeed(`${seed}:tactics`), 0, 5).value
   const map = pattern < 3 ? authoredMap(biome, seed) : generateMap(biome, seed)
   const original = { rocks: map.rocks.slice(), mesa: map.mesa.slice(), marsh: map.marsh.slice() }

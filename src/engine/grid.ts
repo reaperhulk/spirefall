@@ -117,6 +117,7 @@ export function canPlaceTower(state: RunState, map: MapDef, cell: CellPos): { ok
   if (!inBounds(map, cell)) return { ok: false, reason: 'out of bounds' }
   if (map.rocks[cellIndex(map, cell)]) return { ok: false, reason: 'blocked by rock' }
   if (map.marsh[cellIndex(map, cell)]) return { ok: false, reason: 'too soft to build on' }
+  if (map.bridge?.[cellIndex(map, cell)]) return { ok: false, reason: 'the bridge will not bear a tower' }
   if (sameCell(cell, map.spawn) || sameCell(cell, map.spire)) return { ok: false, reason: 'cannot build on gate or Spire' }
   if (state.towers.some((t) => sameCell(t.cell, cell))) return { ok: false, reason: 'cell occupied by tower' }
   if (state.enemies.some((e) => sameCell(cellOf(e.pos), cell))) return { ok: false, reason: 'cell occupied by enemy' }

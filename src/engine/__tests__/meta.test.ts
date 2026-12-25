@@ -318,8 +318,8 @@ describe('endless milestones', () => {
     expect(ids).toContain('cataclysm_3')
     expect(ids).not.toContain('cataclysm_6')
 
-    // Worldwalker: wins recorded on three biomes + this run's fourth.
-    meta = { ...createMeta(), bestWaveByMap: { verdant: 24, frostfen: 25, emberwaste: 24 } }
+    // Worldwalker: wins recorded on every other biome + this run.
+    meta = { ...createMeta(), bestWaveByMap: { verdant: 24, frostfen: 25, emberwaste: 24, riftlands: 24 } }
     const hl = { ...createRun(meta, 'walker', 'highlands'), phase: 'victory' as const, wavesCleared: 24, kills: 500, sparksEarned: 500 }
     const walked = settleRun(meta, hl).summary.unlocked.map((a) => a.id)
     expect(walked).toContain('worldwalker')

@@ -1008,7 +1008,7 @@ export default function App() {
               title={
                 selectedTower.shots === 0
                   ? 'Full refund — this tower has not acted yet'
-                  : `Towers that have acted refund ${SELL_REFUND_PCT}% of gold invested`
+                  : `Towers that have acted refund ${SELL_REFUND_PCT}% of build and tier costs. Specialization and enhancement gold is not returned`
               }
               onClick={() => {
                 session.dispatch({ type: 'sell_tower', id: selectedTower.id })

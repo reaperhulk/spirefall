@@ -148,6 +148,7 @@ export interface Enemy {
   mechCooldown: number // bosses: ticks until the signature mechanic triggers
   mechActiveTicks: number // bosses: ticks the mechanic stays active (carapace)
   frostStacks?: number // Shatter doctrine: consumed by heavy hits
+  exposed?: boolean // Riftlands: on a bridge, taking BRIDGE_DAMAGE_PCT
   brittleTicks: number // Permafrost: +25% damage taken while > 0
   jamCooldown?: number // sappers: ticks until the next charge is thrown
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)

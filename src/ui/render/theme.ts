@@ -158,6 +158,8 @@ export const MAP_THEMES: Record<string, MapTheme> = {
   'The Serpent': { bg: '#302625', checker: '#392e29', path: '#81674c', gridLine: '#2a2115', rock: '#604938', rockEdge: '#b29267', mote: '#e0c080', props: 'pebbles', propColor: '#71573d' },
   // Ashen wastes: scorched violet dusk, rising embers.
   Crossroads: { bg: '#100b14', checker: '#150e1b', path: '#1b1223', gridLine: '#23172e', rock: '#3a2c4a', rockEdge: '#503e66', mote: '#c586e0', props: 'bones', propColor: '#4a3c5c' },
+  // Split country at dusk: violet slate over a cold glow from below.
+  'The Riftlands': { bg: '#23223a', checker: '#292844', path: '#6d6788', gridLine: '#1b1a2d', rock: '#454163', rockEdge: '#9088b8', mote: '#8fe0d4', props: 'crack', propColor: '#3a3859' },
   // Forge iron: rust and heat, sparks off the anvil.
   'The Gauntlet': { bg: '#291922', checker: '#321e25', path: '#855143', gridLine: '#2b1a12', rock: '#51343a', rockEdge: '#b26b50', mote: '#ff9d5c', props: 'ember', propColor: '#5c2f16' },
 }

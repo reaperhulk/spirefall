@@ -448,7 +448,7 @@ test('victory: an honest win dresses the screen in gold and names the first triu
 // ground). The goal is REACH (well past the fresh-account wall), not victory
 // — the win stays pinned to the tuned verdant seed; these prove the
 // machinery isn't verdant-shaped.
-for (const biome of ['frostfen', 'emberwaste', 'highlands'] as const) {
+for (const biome of ['frostfen', 'emberwaste', 'highlands', 'riftlands'] as const) {
   test(`the pilot generalizes: a maxed account reaches deep waves on ${biome}`, async ({ page }) => {
     const errors = await boot(page, `e2e-${biome}-reach`)
     await page.evaluate((b) => localStorage.setItem('spirefall-map', b), biome)

@@ -173,6 +173,107 @@ function drawProp(g: CanvasRenderingContext2D, kind: PropKind, x: number, y: num
 }
 
 
+// The gorge (Riftlands): a lit lip, a rock face dropping into dark, and a cold
+// river of light far below. Open edges only, so the two columns read as one.
+function drawChasm(g: CanvasRenderingContext2D, map: MapDef, theme: MapTheme): void {
+  const gorge = (cx: number, cy: number): boolean => {
+    if (cy < 0 || cy >= map.height) return true // it runs on past the field
+    const cell = cy * map.width + cx
+    return map.chasm![cell] === true || map.bridge![cell] === true
+  }
+  const S = CELL_PX
+  const river: [number, number][] = []
+  for (let cy = 0; cy < map.height; cy++) {
+    let first = -1
+    for (let cx = 0; cx < map.width; cx++) {
+      if (!gorge(cx, cy)) continue
+      if (first < 0) first = cx
+      g.fillStyle = '#07070f'
+      g.fillRect(cx * S, cy * S, S, S)
+    }
+    river.push([(first + 1) * S, (cy + 0.5) * S])
+  }
+  // The light below: one soft ribbon through the middle of every row.
+  g.save()
+  g.lineJoin = 'round'
+  for (const [width, color] of [[34, '#1d5a6a2c'], [20, '#2c8f9634'], [9, '#5fd8cf3c'], [2.5, '#a8f0e66a']] as const) {
+    g.beginPath()
+    g.moveTo(river[0]![0], 0)
+    river.forEach(([x, y], i) => {
+      const next = river[i + 1] ?? [x, map.height * S]
+      g.quadraticCurveTo(x, y, (x + next[0]) / 2, (y + next[1]) / 2)
+    })
+    g.lineTo(river[river.length - 1]![0], map.height * S)
+    g.strokeStyle = color
+    g.lineWidth = width
+    g.stroke()
+  }
+  g.restore()
+  for (let cy = 0; cy < map.height; cy++) {
+    for (let cx = 0; cx < map.width; cx++) {
+      if (!gorge(cx, cy)) continue
+      const x = cx * S
+      const y = cy * S
+      for (const [side, open] of [[0, !gorge(cx - 1, cy)], [1, !gorge(cx + 1, cy)]] as const) {
+        if (!open) continue
+        // Broken strata step down from the lip toward the dark.
+        for (let i = 0; i < 4; i++) {
+          const depth = 5 + hash01(cx * 5 + i, cy, 61 + side) * 8
+          const top = y + (i * S) / 4
+          g.fillStyle = theme.rock
+          g.fillRect(side ? x + S - depth : x, top, depth, S / 4 + 0.5)
+          g.fillStyle = '#00000055'
+          g.fillRect(side ? x + S - depth : x + depth - 2, top, 2, S / 4 + 0.5)
+        }
+        g.fillStyle = theme.rockEdge
+        g.fillRect(side ? x + S - 2 : x, y, 2, S)
+      }
+      if (!gorge(cx, cy - 1)) {
+        g.fillStyle = theme.rock
+        g.fillRect(x, y, S, 10)
+        g.fillStyle = theme.rockEdge
+        g.fillRect(x, y, S, 2)
+      }
+      if (!gorge(cx, cy + 1)) {
+        g.fillStyle = theme.rockEdge
+        g.fillRect(x, y + S - 2, S, 2)
+      }
+    }
+  }
+}
+
+/** Plank bridges, drawn over the road so a crossing never looks like ground. */
+export function drawBridges(ctx: CanvasRenderingContext2D, map: MapDef): void {
+  if (!map.bridge) return
+  const S = CELL_PX
+  for (let cell = 0; cell < map.bridge.length; cell++) {
+    if (!map.bridge[cell]) continue
+    const cx = cell % map.width
+    const x = cx * S
+    const y = Math.floor(cell / map.width) * S
+    ctx.fillStyle = '#05050c'
+    ctx.fillRect(x, y + 2, S, S - 4)
+    for (let i = 0; i < 5; i++) {
+      const sag = hash01(cell, i, 71)
+      ctx.fillStyle = sag > 0.5 ? '#8a6b4c' : '#7a5d42'
+      ctx.fillRect(x + (i * S) / 5 + 0.7, y + 5 + sag * 1.5, S / 5 - 1.4, S - 11)
+      ctx.fillStyle = '#c69f7140'
+      ctx.fillRect(x + (i * S) / 5 + 0.7, y + 5 + sag * 1.5, S / 5 - 1.4, 1.5)
+    }
+    // Rope rails, with a post at each bridgehead.
+    ctx.fillStyle = '#d8bd8d'
+    ctx.fillRect(x, y + 3, S, 1.6)
+    ctx.fillRect(x, y + S - 5, S, 1.6)
+    const head = !map.bridge[cell - 1] ? x : !map.bridge[cell + 1] ? x + S - 4 : null
+    if (head !== null) {
+      ctx.fillStyle = '#4d3a2b'
+      ctx.fillRect(head, y, 4, 8)
+      ctx.fillRect(head, y + S - 8, 4, 8)
+    }
+  }
+}
+
+
 export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, window.devicePixelRatio || 1)): HTMLCanvasElement {
   // Maps are immutable, memoized engine values. Counts and display names
   // cannot identify their geometry: two different seeds can share both.
@@ -287,6 +388,8 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
     }
   }
 
+  if (map.chasm) drawChasm(g, map, theme)
+
   // Mesas (Highlands): raised blocks — lit top face, dark cliff edge on the
   // south side, so "high ground" reads without true elevation.
   for (let cy = 0; cy < map.height; cy++) {
@@ -361,7 +464,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   // Rocks: drop shadow, faceted body, lit face — baked, with per-cell jitter.
   for (let cy = 0; cy < map.height; cy++) {
     for (let cx = 0; cx < map.width; cx++) {
-      if (!map.rocks[cy * map.width + cx]) continue
+      if (!map.rocks[cy * map.width + cx] || map.chasm?.[cy * map.width + cx]) continue
       const jitter = Math.floor(hash01(cx, cy, 48) * 8)
       const x = cx * CELL_PX + 2
       const y = cy * CELL_PX + 2
@@ -418,7 +521,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   // identity. All geometry is baked once with the terrain, not every frame.
   const landmarks: number[] = []
   for (let i=0;i<map.rocks.length;i++) {
-    if (!map.rocks[i] || !map.rocks[i+1] || i % map.width >= map.width-2) continue
+    if (!map.rocks[i] || !map.rocks[i+1] || map.chasm?.[i] || map.chasm?.[i+1] || i % map.width >= map.width-2) continue
     if (landmarks.some(at => Math.abs(at%map.width-i%map.width)+Math.abs(Math.floor(at/map.width)-Math.floor(i/map.width)) < 9)) continue
     landmarks.push(i)
     if (landmarks.length === 2) break
@@ -450,6 +553,13 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       g.fillStyle = '#39202a'
       for (let i = 0; i < 3; i++) g.fillRect(29 + i * 4, 19, 1.5, 10)
       g.strokeStyle = '#a2664e';g.beginPath();g.moveTo(14,11);g.lineTo(20,19);g.lineTo(15,29);g.stroke()
+    } else if (map.biome === 'riftlands') {
+      // A toll house that lost its keeper: twin piers and a lamp still lit.
+      g.fillStyle = '#6c668c';g.fillRect(6,6,15,25);g.fillRect(47,6,15,25)
+      g.fillStyle = '#4a4566';g.fillRect(21,14,26,17)
+      g.fillStyle = '#a79fd0';g.fillRect(4,3,19,4);g.fillRect(45,3,19,4);g.fillRect(21,13,26,2)
+      glow(g, 34, 21, 16, '#8fe0d4', 0.6)
+      g.fillStyle = '#d9fff8';g.fillRect(32,18,4,6)
     } else if (map.biome === 'highlands') {
       // Wind-cut cairn and torn pennant, low enough to respect cell bounds.
       g.fillStyle = '#98765d';g.fillRect(8,24,52,7);g.fillRect(16,16,38,7);g.fillRect(23,8,23,7)
