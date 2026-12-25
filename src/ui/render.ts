@@ -6,6 +6,7 @@ import { bannerOf, drawPennant } from './banners'
 import { drawCairns } from './render/cairns'
 import { drawPeddler } from './render/peddler'
 import { drawShrine } from './render/shrine'
+import { drawTrophies } from './render/trophies'
 import { measure } from './performance'
 import { graphicsState } from './graphics'
 import { navigation } from '../engine/navigation'
@@ -612,6 +613,7 @@ function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, 
     ctx.fillStyle = '#d0b66e'; ctx.fillRect(cx - 14, cy - 65, 2, 28)
     const flutter = 2 * Math.sin(t0 * 0.14)
     drawPennant(ctx, bannerOf(settings.banner), cx - 12, cy - 63, 27, 17, flutter)
+    drawTrophies(ctx, state, cx, cy)
   }
   if (hpFrac < 0.65) {
     ctx.strokeStyle = '#111820'; ctx.lineWidth = 2

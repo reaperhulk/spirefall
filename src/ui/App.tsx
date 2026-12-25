@@ -83,6 +83,7 @@ import { BoardStrip } from './BoardStrip'
 import { lastWaveNext } from './lastWave'
 import { firstSpots } from './firstSpots'
 import { boardPortrait, type RenderUiState } from './render'
+import { trophyNames } from './render/trophies'
 import { clearSave, forgetParked, loadSave, parkedRun, parkRun, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
 import { useDialogFocus } from './useDialogFocus'
 import { parseRecording, type Recording } from './validation'
@@ -805,6 +806,7 @@ export default function App() {
   const selectedTower = selectedTowerId !== null ? state.towers.find((t) => t.id === selectedTowerId) : undefined
   const hoveredTower = hoveredTowerId !== null ? state.towers.find((t) => t.id === hoveredTowerId) : undefined
   const focusedEnemy = state.enemies.find((e) => e.id === focusedEnemyId)
+  const trophies = trophyNames(state)
   const hpPct = Math.round((state.spireHp / state.spireMaxHp) * 100)
 
   // Repair is a gold trade, not a freebie — surface exactly what a click buys.
@@ -934,7 +936,7 @@ export default function App() {
             {state.decree && <span className="head-decree" title={DECREES[state.decree].rule}> · {DECREES[state.decree].name}</span>}
           </span>
         </div>
-        <div className="hud-spire" title={`Spire ${state.spireHp}/${state.spireMaxHp}`}>
+        <div className="hud-spire" title={`Spire ${state.spireHp}/${state.spireMaxHp}${trophies.length ? `. Felled this run, their shields on its walls: ${trophies.join(', ')}` : ''}`}>
           <div
             className="hp-bar"
             role="progressbar"
