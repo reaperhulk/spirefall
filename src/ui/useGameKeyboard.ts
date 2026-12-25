@@ -6,7 +6,7 @@ import type { AbilityId, CellPos, EnemyType, RunSummary, TowerType } from '../en
 import type { Sfx } from './audio'
 import type { GameSession } from './session'
 import { settings } from './settings'
-import { ABILITY_KEYS, SPEEDS, TOWER_KEYS } from './towerCopy'
+import { ABILITY_HOTKEYS, ABILITY_KEYS, SPEEDS, TOWER_KEYS } from './towerCopy'
 
 type Setter<T> = Dispatch<SetStateAction<T>>
 interface KeyboardOptions {
@@ -200,9 +200,8 @@ export function useGameKeyboard(options: KeyboardOptions): void {
         }
         return
       }
-      const abilityIdx = ['q', 'w', 'e', 'f'].indexOf(e.key.toLowerCase())
-      if (abilityIdx !== -1) {
-        const ability = ABILITY_KEYS[abilityIdx]!
+      const ability = ABILITY_KEYS.find((a) => ABILITY_HOTKEYS[a] === e.key.toUpperCase())
+      if (ability) {
         const s = sessionRef.current.state
         if (ability in s.abilities && s.abilities[ability] === 0 && s.phase === 'wave') {
           if (ability === 'gold_rush' || ability === 'bulwark')

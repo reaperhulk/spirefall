@@ -63,6 +63,7 @@ export function validRun(value: unknown): value is RunState {
     if (!s.availableTowers.every(t => known(TOWERS, t)) || !s.relics.every(r => known(RELICS, r))) return false
     if (!s.towers.every(t => known(TOWERS, t.type) && nat(t.id) && cell(t.cell) && (t.jamTicks === undefined || nat(t.jamTicks)) && targeting.includes(t.targeting) && (t.spec === null || (t.tier >= ((s.rulesVersion ?? 4) >= 5 ? 2 : 3) && TOWER_SPECS[t.type]?.some(sp => sp.id === t.spec))))) return false
     if (!s.enemies.every(e => known(ENEMIES, e.type) && nat(e.id) && typeof e.phased === 'boolean' && (e.jamCooldown === undefined || nat(e.jamCooldown)) && ['hp','maxHp','speed','bounty','damage','shield','burnTicks','burnPerTick','overcharge','mechCooldown','mechActiveTicks','brittleTicks'].every(k => nat((e as unknown as Record<string,unknown>)[k])) && (e.targetCell === null || cell(e.targetCell))) || !s.pendingSpawns.every(e => known(ENEMIES, e.type) && nat(e.tick))) return false
+    if (s.standard !== undefined && !(object(s.standard) && nat(s.standard.ticks) && cell(s.standard.cell))) return false
     if (!Object.keys(s.abilities).every(a => known(ABILITIES, a))) return false
     assertInvariants(s)
     return true

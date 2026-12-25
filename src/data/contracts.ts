@@ -29,7 +29,7 @@ function hunt(id: string, name: string, enemy: EnemyType, perWave: number): Cont
   return {
     id,
     name,
-    goal: (n) => `Fell ${n} ${ENEMIES[enemy].name}s in one run`,
+    goal: (n) => `Fell ${n} ${ENEMIES[enemy].name}${enemy === 'healer' ? 'es' : 's'} in one run`,
     available: (meta) => meta.bestWave >= ENEMIES[enemy].unlockWave + 2,
     target: (meta) => Math.max(perWave < 1 ? 2 : 4, Math.floor(perWave * (reach(meta) - ENEMIES[enemy].unlockWave + 1))),
     progress: (run) => run.killsByEnemy[enemy] ?? 0,

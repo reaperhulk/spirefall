@@ -60,6 +60,7 @@ type SoundKind = TacticalCue
   | 'frost_nova'
   | 'gold_rush'
   | 'bulwark'
+  | 'battle_standard'
   | 'beam_hot'
   | 'shield'
   | 'carapace'
@@ -285,6 +286,13 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { freq: 270, dur: 0.65, type: 'noise', gain: 0.045, q: 0.75, attack: 0.12, sweep: 0.55, at: 0.06 },
     { freq: 700, dur: 0.45, type: 'noise', gain: 0.04, q: 1.2, sweep: 2.4, at: 0, attack: 0.08 },
   ],
+  // Battle Standard: the pole strikes home, then a short rising call.
+  battle_standard: [
+    { freq: 120, dur: 0.16, type: 'fm', gain: 0.07, ratio: 1.4, index: 4, indexEnd: 0.2, at: 0 },
+    { freq: 392, dur: 0.14, type: 'sawtooth', gain: 0.026, attack: 0.02, at: 0.09 },
+    { freq: 523, dur: 0.14, type: 'sawtooth', gain: 0.028, attack: 0.02, at: 0.2 },
+    { freq: 784, dur: 0.42, type: 'sawtooth', gain: 0.032, attack: 0.03, at: 0.31 },
+  ],
   // Bulwark: a real FM gong — inharmonic partials that bloom then settle.
   bulwark: [
     { freq: 98, dur: 1.0, type: 'fm', gain: 0.07, ratio: 1.4, index: 5, indexEnd: 0.3, at: 0 },
@@ -351,6 +359,7 @@ const REVERB_SEND: Partial<Record<SoundKind, number>> = {
   frost_nova: 0.22,
   gold_rush: 0.16,
   bulwark: 0.3,
+  battle_standard: 0.24,
   ramp_capped: 0.18,
 }
 

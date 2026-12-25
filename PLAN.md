@@ -75,6 +75,10 @@ and the release profile for current measurements.
 >   record so a reload cannot reroll them, with target and pay fixed at the
 >   draw. They read the finished `RunState` at settle and never touch the
 >   simulation, so replays and goldens are unaffected. Dailies pay none.
+> - **Battle Standard** (fifth ability): earned by keeping eight contracts
+>   (`MetaState.contractsKept`, lifetime), never bought. For six seconds towers
+>   within 2.5 cells reload 50% faster; planting it clears their jams. It lives
+>   in `RunState.standard` and is absent whenever none is planted.
 > - **Replays** (`session.replaySession()`): determinism as a feature — watch
 >   your last run, import compatible v3/rules-versioned replay JSON, or open a ?replay= link;
 >   spectator sessions never touch meta or saves. Original starts survive reloads;

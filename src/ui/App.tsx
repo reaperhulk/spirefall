@@ -72,7 +72,7 @@ import { RULES_VERSION, parseRecording } from './validation'
 import { GameSession } from './session'
 import { explainRejection } from './rejections'
 import { dailySeed, loadDailyBest, loadDailyRaw, loadMapPref, loadTrialPref, MAP_PREF_KEY, newSeed, TRIAL_PREF_KEY, type DailyBest } from './prefs'
-import { ABILITY_KEYS, SPEEDS, TARGETING_OPTIONS, TOWER_KEYS, towerRole, upgradeDelta } from './towerCopy'
+import { ABILITY_HOTKEYS, ABILITY_KEYS, SPEEDS, TARGETING_OPTIONS, TOWER_KEYS, towerRole, upgradeDelta } from './towerCopy'
 
 const MAX_REPLAY_LINK_CHARS = 32_000
 
@@ -1101,7 +1101,7 @@ export default function App() {
                   ? `+${repairHp} HP · ⛀${repairHp * repairPerHp}`
                   : `Repair · ⛀${repairPerHp}`}
           </button>        <div className="shop-abilities">
-          {ABILITY_KEYS.filter((a) => a in state.abilities).map((ability, i) => {
+          {ABILITY_KEYS.filter((a) => a in state.abilities).map((ability) => {
             const cd = state.abilities[ability] ?? 0
             const ready = cd === 0 && state.phase === 'wave'
             const maxCd = effectiveAbilityCooldown(state, ability)
@@ -1116,7 +1116,7 @@ export default function App() {
                 className={`ability-btn${abilitySelection === ability ? ' selected' : ''}`}
                 data-testid={`ability-${ability}`}
                 disabled={!ready}
-                title={`${cdNote} · Hotkey ${['Q', 'W', 'E', 'F'][i]}`}
+                title={`${ability === 'battle_standard' ? 'Towers within 2.5 cells reload 50% faster for 6s; frees jammed towers. ' : ''}${cdNote} · Hotkey ${ABILITY_HOTKEYS[ability]}`}
                 onClick={() => {
                   if (ability === 'gold_rush' || ability === 'bulwark')
                     session.dispatch({ type: 'cast_ability', ability, cell: { cx: 0, cy: 0 } })
@@ -1127,7 +1127,7 @@ export default function App() {
                 }}
               >
                 {ABILITIES[ability].name}
-                <kbd className="key-hint">{['Q', 'W', 'E', 'F'][i]}</kbd>
+                <kbd className="key-hint">{ABILITY_HOTKEYS[ability]}</kbd>
                 <span className="cooldown">
                   {cd > 0
                     ? `${Math.ceil(cd / 30)}/${Math.round(maxCd / 30)}s${state.phase !== 'wave' ? ' ⏸' : ''}`

@@ -6,6 +6,8 @@ import type { Contract, MetaState, RunState } from './types'
 // account's own record, so a reload can never reroll it.
 
 export const CONTRACT_SLOTS = 3
+/** Contracts kept, over the account's life, that earn the Battle Standard. */
+export const STANDARD_CONTRACTS = 8
 
 export function contractDef(id: string): ContractDef | undefined {
   return CONTRACTS.find((c) => c.id === id)
@@ -53,7 +55,7 @@ export function fulfilledContracts(meta: MetaState, run: RunState): Contract[] {
 export function refreshContracts(settled: MetaState, before: Contract[], fulfilled: Contract[]): MetaState {
   const done = fulfilled.map((c) => c.id)
   const kept = before.filter((c) => !done.includes(c.id))
-  return { ...settled, contracts: fill(settled, kept, done, 'settle'), contractSwapped: false }
+  return { ...settled, contractsKept: (settled.contractsKept ?? 0) + done.length, contracts: fill(settled, kept, done, 'settle'), contractSwapped: false }
 }
 
 /** Trade one standing contract for another. Once per run. */

@@ -33,7 +33,7 @@ import { computeSparks } from '../engine/step'
 import type { CataclysmId, EnemyType, MetaState, RelicId, RunState, RunSummary, Tower, TowerType } from '../engine/types'
 import type { MetaUpgradeId } from '../data/metaTree'
 import { ContractBoard } from './ContractBoard'
-import { contractDef } from '../engine/contracts'
+import { STANDARD_CONTRACTS, contractDef } from '../engine/contracts'
 import { SpireTreeGraph } from './SpireTreeGraph'
 import { brokenSeals, sealedRelics } from '../engine/campaign'
 
@@ -530,6 +530,9 @@ export function RunOverOverlay({
         )}
         {(summary.contracts?.length ?? 0) > 0 && (
           <div className="unlocks" data-testid="contracts-paid">
+            {(meta.contractsKept ?? 0) >= STANDARD_CONTRACTS && (meta.contractsKept ?? 0) - summary.contracts!.length < STANDARD_CONTRACTS && (
+              <span className="unlock-chip standard" data-testid="standard-earned">⚑ Battle Standard earned: your next run can plant it with D</span>
+            )}
             {summary.contracts!.map((c) => (
               <span key={c.id} className="unlock-chip contract">
                 ✓ Contract: {contractDef(c.id)?.name} +✦{c.sparks}

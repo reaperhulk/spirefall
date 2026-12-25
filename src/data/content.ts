@@ -328,7 +328,8 @@ export interface AbilityDef {
   damage?: number
   slowFactor?: number
   slowTicks?: number
-  durationTicks?: number // gold_rush
+  durationTicks?: number // gold_rush, bulwark, battle_standard
+  hastePct?: number // battle_standard: extra reload speed
 }
 
 export const ABILITIES: Record<AbilityId, AbilityDef> = {
@@ -336,6 +337,9 @@ export const ABILITIES: Record<AbilityId, AbilityDef> = {
   frost_nova: { name: 'Frost Nova', cooldown: 450, radius: 2000, slowFactor: 55, slowTicks: 90 },
   gold_rush: { name: 'Gold Rush', cooldown: 900, radius: 0, durationTicks: 300 },
   bulwark: { name: 'Bulwark', cooldown: 1200, radius: 0, durationTicks: 150 },
+  // Earned from contracts, not the tree. Towers around it reload half again as
+  // fast, and planting it frees any that are jammed.
+  battle_standard: { name: 'Battle Standard', cooldown: 1050, radius: 2500, durationTicks: 180, hastePct: 50 },
 }
 
 // ---------------------------------------------------------------------------

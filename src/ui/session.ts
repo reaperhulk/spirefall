@@ -546,6 +546,7 @@ export class GameSession {
           const at = { x: e.cell.cx * 1000 + 500, y: e.cell.cy * 1000 + 500 }
           if (e.ability === 'meteor') this.effects.push({ kind: 'meteor', at, t0: now, dur: 500 })
           else if (e.ability === 'frost_nova') this.effects.push({ kind: 'nova', at, t0: now, dur: 500 })
+          else if (e.ability === 'battle_standard') this.effects.push({ kind: 'ring', at, color: '#ffd67a', t0: now, dur: 600 })
           else this.effects.push({ kind: 'gold_rush', t0: now, dur: 500 })
           break
         }

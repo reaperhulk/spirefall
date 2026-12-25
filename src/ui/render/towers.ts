@@ -248,6 +248,69 @@ export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, 
 }
 
 
+/** The planted Battle Standard: its reach on the ground, then the banner. */
+export function drawStandard(ctx: CanvasRenderingContext2D, session: GameSession): void {
+  const standard = session.state.standard
+  if (!standard) return
+  const { radius, durationTicks } = ABILITIES.battle_standard
+  const at = cellCenter(standard.cell)
+  const x = px(at.x)
+  const y = px(at.y)
+  const t0 = settings.reducedMotion ? 0 : animTime(session)
+  // It rises when planted and sinks over its last half second.
+  const rise = Math.min(1, (durationTicks! - standard.ticks + 2) / 8, standard.ticks / 15)
+  ctx.save()
+  ctx.globalAlpha = 0.1 * rise
+  ctx.fillStyle = '#ffd67a'
+  circle(ctx, x, y, px(radius))
+  ctx.fill()
+  ctx.globalAlpha = 0.75 * rise
+  ctx.strokeStyle = '#ffd67a'
+  ctx.lineWidth = 2
+  ctx.setLineDash([10, 7])
+  ctx.lineDashOffset = -t0 * 0.6
+  circle(ctx, x, y, px(radius))
+  ctx.stroke()
+  ctx.setLineDash([])
+  // The ring drains with the time left.
+  ctx.globalAlpha = rise
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.arc(x, y + 8, 11, -Math.PI / 2, -Math.PI / 2 + (standard.ticks / durationTicks!) * Math.PI * 2)
+  ctx.stroke()
+  glow(ctx, x, y, 30, '#ffd67a', 0.5)
+  const top = y + 10 - 34 * rise
+  ctx.strokeStyle = '#3a2a1c'
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.moveTo(x, y + 10)
+  ctx.lineTo(x, top)
+  ctx.stroke()
+  ctx.fillStyle = '#ffe9b0'
+  circle(ctx, x, top, 2.6)
+  ctx.fill()
+  const wave = (i: number): number => Math.sin(t0 * 0.16 - i * 1.1) * (0.6 + i * 0.7)
+  ctx.beginPath()
+  ctx.moveTo(x, top + 3)
+  for (let i = 1; i <= 4; i++) ctx.lineTo(x + i * 6, top + 3 + wave(i))
+  ctx.lineTo(x + 18, top + 11 + wave(3))
+  for (let i = 4; i >= 0; i--) ctx.lineTo(x + i * 6, top + 19 + wave(i))
+  ctx.closePath()
+  ctx.fillStyle = '#d64a3f'
+  ctx.fill()
+  ctx.strokeStyle = '#ffd67a'
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+  ctx.fillStyle = '#ffe9b0'
+  ctx.beginPath()
+  ctx.moveTo(x + 9, top + 6 + wave(1))
+  ctx.lineTo(x + 13, top + 11 + wave(2))
+  ctx.lineTo(x + 9, top + 16 + wave(1))
+  ctx.lineTo(x + 5, top + 11 + wave(1))
+  ctx.fill()
+  ctx.restore()
+}
+
 export function drawPlacementGhost(
   ctx: CanvasRenderingContext2D,
   session: GameSession,
@@ -281,9 +344,10 @@ export function drawPlacementGhost(
 
   if (ui.abilitySelection && ui.abilitySelection !== 'gold_rush') {
     const def = ABILITIES[ui.abilitySelection]
+    const aid = ui.abilitySelection === 'battle_standard'
     const center = cellCenter(c)
-    ctx.fillStyle = 'rgba(255, 95, 60, 0.15)'
-    ctx.strokeStyle = 'rgba(255, 95, 60, 0.5)'
+    ctx.fillStyle = aid ? 'rgba(255, 214, 122, 0.12)' : 'rgba(255, 95, 60, 0.15)'
+    ctx.strokeStyle = aid ? 'rgba(255, 214, 122, 0.7)' : 'rgba(255, 95, 60, 0.5)'
     ctx.beginPath()
     ctx.arc(px(center.x), px(center.y), px(def.radius), 0, Math.PI * 2)
     ctx.fill()

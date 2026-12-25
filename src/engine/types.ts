@@ -31,7 +31,7 @@ export type EnemyType =
   | 'boss5'
   | 'boss6'
   | 'boss_final'
-export type AbilityId = 'meteor' | 'frost_nova' | 'gold_rush' | 'bulwark'
+export type AbilityId = 'meteor' | 'frost_nova' | 'gold_rush' | 'bulwark' | 'battle_standard'
 export type RelicId =
   | 'piercing_arrows'
   | 'heavy_powder'
@@ -215,6 +215,7 @@ export interface RunState {
   pendingSpawns: PendingSpawn[]
   abilities: Record<string, number> // AbilityId -> cooldown remaining; keys = equipped
   goldRushTicks: number
+  standard?: { cell: CellPos; ticks: number } // a planted Battle Standard
   bulwarkTicks: number // spire invulnerability window (ability)
   relics: RelicId[]
   relicOffer: RelicId[] | null
@@ -374,6 +375,7 @@ export interface MetaState {
   emberUpgrades: Record<string, number> // EmberUpgradeId -> level (permanent)
   guardianMilestones?: string[] // banked immediately; survives defeat and ascension
   relicSeals?: RelicSealId[] // rules 6: relic seals broken (lifetime); absent = derived from the record
+  contractsKept?: number // lifetime; enough of them earn the Battle Standard
   contracts?: Contract[] // the contract board; absent = not drawn yet
   contractSwapped?: boolean // the one free swap between runs is spent
   bestWave: number // furthest wave ever cleared

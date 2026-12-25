@@ -233,6 +233,7 @@ function migrate(parsed: { version?: number }): SaveData | null {
       if (!Object.entries(data.meta.emberUpgrades).every(([id,n]) => { const def = EMBER_TREE.find(d => d.id === id); return def && nat(n) && n <= def.maxLevel })) return null
       if (data.meta.guardianMilestones !== undefined && (!Array.isArray(data.meta.guardianMilestones) || !data.meta.guardianMilestones.every(id => ['boss','boss2','boss3'].includes(id)))) return null
       // A board this version cannot read is redrawn, never a lost account.
+      if (data.meta.contractsKept !== undefined && !nat(data.meta.contractsKept)) delete data.meta.contractsKept
       const board: unknown = data.meta.contracts
       if (board !== undefined && !(Array.isArray(board) && board.every((c) => contractDef(c?.id) && nat(c.target) && c.target > 0 && nat(c.sparks) && c.sparks < 1000))) delete data.meta.contracts
       if (!Object.values(data.meta.bestWaveByMap).every(nat) || !Array.isArray(data.meta.achievements) || !data.meta.achievements.every(a => typeof a === 'string')) return null

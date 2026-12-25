@@ -57,7 +57,7 @@ import {
   emberNode,
   type EmberUpgradeId,
 } from '../data/emberTree'
-import { fulfilledContracts, refreshContracts, standingContracts } from './contracts'
+import { fulfilledContracts, STANDARD_CONTRACTS, refreshContracts, standingContracts } from './contracts'
 import { deriveStream, nextInt } from './rng'
 import { drawBoonOffer } from './waves'
 import type { AbilityId, MetaState, RunState, RunSummary, TowerType, TrialId } from './types'
@@ -316,6 +316,7 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
   const abilities: Record<string, number> = { meteor: 0, frost_nova: 0 }
   if (metaLevel(meta, 'unlock_gold_rush') > 0) abilities['gold_rush' satisfies AbilityId] = 0
   if (metaLevel(meta, 'unlock_bulwark') > 0) abilities['bulwark' satisfies AbilityId] = 0
+  if ((meta.contractsKept ?? 0) >= STANDARD_CONTRACTS) abilities['battle_standard' satisfies AbilityId] = 0
 
   let spireHp =
     STARTING_SPIRE_HP +

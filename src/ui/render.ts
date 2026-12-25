@@ -14,7 +14,7 @@ import { animTime, circle, ellipse, glow, px } from './render/primitives'
 import { drawDecals, drawBridges, terrainLayer } from './render/terrain'
 import { CELL_PX, COLORS, enemyColor, mapTheme } from './render/theme'
 import type { MapTheme } from './render/theme'
-import { drawPlacementGhost, drawTowers } from './render/towers'
+import { drawPlacementGhost, drawStandard, drawTowers } from './render/towers'
 import type { RenderUiState } from './render/types'
 
 // The frame: draw() runs the passes in order, and the scene layers that only
@@ -56,6 +56,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   }
   const towerStart = performance.now()
   drawTowers(ctx, session, ui)
+  drawStandard(ctx, session)
   measure('renderTowers', performance.now()-towerStart)
   drawCoins(ctx, session, map)
   const enemyStart = performance.now()

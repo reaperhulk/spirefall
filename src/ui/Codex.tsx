@@ -1,3 +1,4 @@
+import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
 import { EnemyPortrait } from './EnemyPortrait'
 import { useEffect, useRef, useState } from 'react'
@@ -475,6 +476,7 @@ export function CodexModal({
                       <strong>{a.name}</strong> — {withBase(secs(effectiveAbilityCooldown(state, id)), secs(a.cooldown))} cooldown
                       {a.damage ? `, ${a.damage} damage in ${cells(a.radius)} cells` : ''}
                       {a.slowFactor ? `, slows to ${a.slowFactor}% for ${secs(a.slowTicks ?? 0)} in ${cells(a.radius)} cells` : ''}
+                      {a.hastePct ? `, towers within ${cells(a.radius)} cells reload ${a.hastePct}% faster and shake off jams (earned by keeping ${STANDARD_CONTRACTS} contracts)` : ''}
                       {a.durationTicks ? `, lasts ${secs(a.durationTicks)}` : ''}
                     </p>
                   ),

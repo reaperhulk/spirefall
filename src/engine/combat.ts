@@ -407,6 +407,13 @@ export function beaconAuraPct(state: RunState, tower: Tower): number {
   return best
 }
 
+/** Whether a planted Battle Standard reaches this tower. */
+export function underStandard(state: RunState, tower: Tower): boolean {
+  if (!state.standard) return false
+  const { radius } = ABILITIES.battle_standard
+  return distSq(cellCenter(state.standard.cell), cellCenter(tower.cell)) <= radius * radius
+}
+
 export function towersFire(state: RunState, map: MapDef, field: Int32Array, events: GameEvent[]): void {
   // Candidate lists are computed ONCE per tick and shared by every tower —
   // with a full board this kills ~2 array allocations per tower per tick.
@@ -432,7 +439,8 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
       else tower.siegeAim = 0
     }
     if (tower.cooldown > 0) {
-      tower.cooldown -= 1
+      const hasted = state.standard && (state.standard.ticks * ABILITIES.battle_standard.hastePct!) % 100 < ABILITIES.battle_standard.hastePct! && underStandard(state, tower)
+      tower.cooldown = Math.max(0, tower.cooldown - (hasted ? 2 : 1))
       continue
     }
     const def = towerTier(tower.type, tower.tier)
@@ -794,6 +802,15 @@ export function castAbility(
       state.goldRushTicks = def.durationTicks!
       break
     }
+    case 'battle_standard': {
+      state.standard = { cell: { ...cell }, ticks: def.durationTicks! }
+      for (const tower of state.towers) {
+        if ((tower.jamTicks ?? 0) === 0 || distSq(at, cellCenter(tower.cell)) > radiusSq) continue
+        tower.jamTicks = 0
+        events.push({ type: 'jam_cleared', id: tower.id, at: cellCenter(tower.cell) })
+      }
+      break
+    }
     case 'bulwark': {
       state.bulwarkTicks = def.durationTicks!
       break
@@ -890,6 +907,7 @@ export function tickStatuses(state: RunState): void {
   }
   if (state.goldRushTicks > 0) state.goldRushTicks -= 1
   if (state.bulwarkTicks > 0) state.bulwarkTicks -= 1
+  if (state.standard && --state.standard.ticks <= 0) delete state.standard
 }
 
 // Carriers hatch broods of lesser enemies at their own position while alive.
