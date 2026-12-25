@@ -1,7 +1,7 @@
 // Separate slots keep tactical state changes audible during a barrage.
 // Counts are per 250ms; per-sound cooldowns still apply in the audio engine.
 const CRITICAL = new Set(['core_open', 'beam_warning', 'execute_ready', 'spire_low'])
-const URGENT = new Set(['beam_hot','spire_hit','boss','boss_fall','champion','carapace','gale','victory','defeat','execute','meteor','frost_nova','cataclysm'])
+const URGENT = new Set(['beam_hot','spire_hit','boss','boss_fall','champion','nemesis','carapace','gale','victory','defeat','execute','meteor','frost_nova','cataclysm'])
 export class SoundBudget {
   private from = -Infinity
   private counts = [0,0,0]

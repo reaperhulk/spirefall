@@ -52,6 +52,8 @@ type SoundKind = TacticalCue
   | 'boss_fall'
   | 'goldback'
   | 'champion'
+  | 'nemesis'
+  | 'breach'
   | 'treasure'
   | 'ramp_capped'
   | 'coin'
@@ -411,6 +413,23 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { freq: 196, dur: 0.7, type: 'sawtooth', gain: 0.055, attack: 0.05, at: 0.32 },
     { freq: 73, dur: 0.9, type: 'fm', gain: 0.05, ratio: 0.5, index: 4, indexEnd: 1, at: 0 },
   ],
+  // Nemesis: the champion's two horns again, but the answer comes in a
+  // tritone off, and stays. You have heard this one before.
+  nemesis: [
+    { freq: 147, dur: 0.35, type: 'sawtooth', gain: 0.045, attack: 0.04, at: 0 },
+    { freq: 196, dur: 0.35, type: 'sawtooth', gain: 0.05, attack: 0.04, at: 0.3 },
+    { freq: 139, dur: 1.2, type: 'sawtooth', gain: 0.055, attack: 0.08, sweep: 0.94, at: 0.62 },
+    { freq: 98, dur: 1.3, type: 'fm', gain: 0.055, ratio: 1.41, index: 5, indexEnd: 0.6, at: 0.62 },
+    { freq: 49, dur: 0.5, type: 'sine', gain: 0.08, sweep: 0.6, at: 0.62, pure: true },
+  ],
+  // Breach: stone dragged on stone, a wall going over, wind through the gap.
+  breach: [
+    { freq: 240, dur: 0.55, type: 'noise', gain: 0.05, q: 2.4, sweep: 0.6, attack: 0.08, at: 0 },
+    { freq: 62, dur: 0.6, type: 'sine', gain: 0.08, sweep: 0.5, at: 0.5, pure: true },
+    { freq: 150, dur: 0.5, type: 'noise', gain: 0.06, q: 0.6, sweep: 0.4, at: 0.5 },
+    { freq: 110, dur: 0.9, type: 'sawtooth', gain: 0.04, attack: 0.12, sweep: 0.9, at: 0.75 },
+    { freq: 700, dur: 0.9, type: 'noise', gain: 0.018, q: 3, sweep: 1.7, attack: 0.3, at: 0.8 },
+  ],
   // Goldback: something shiny skitters in, twice, quick.
   goldback: [
     { freq: 1568, dur: 0.05, type: 'fm', gain: 0.04, ratio: 3, index: 1, at: 0 },
@@ -581,6 +600,8 @@ const REVERB_SEND: Partial<Record<SoundKind, number>> = {
   gold_rush: 0.16,
   goldback: 0.2,
   champion: 0.3,
+  nemesis: 0.28,
+  breach: 0.26,
   treasure: 0.2,
   bulwark: 0.3,
   battle_standard: 0.24,
@@ -877,7 +898,7 @@ export class Sfx {
           this.play('overcharge', panFromX((e.cell.cx + 0.5) * 1000))
           break
         case 'champion_arrived':
-          this.play('champion')
+          this.play(e.nemesis ? 'nemesis' : 'champion')
           break
         case 'champion_felled':
           this.play('boss_fall', panFromX(e.at.x))
@@ -886,8 +907,10 @@ export class Sfx {
           this.play('rampart_fall', panFromX(e.at.x))
           break
         case 'vow_taken':
-        case 'assault_chosen':
           this.play('boss')
+          break
+        case 'assault_chosen':
+          this.play(e.assault === 'second_front' ? 'breach' : 'boss')
           break
         case 'assault_reward':
           this.play('contract')

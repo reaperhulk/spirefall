@@ -197,7 +197,9 @@ export class Music {
         this.killHeat = Math.min(16, this.killHeat + 1)
         // A boss going down earns the triumphant cadence run immediately.
         if (e.enemy.startsWith('boss')) this.flourishFrom = this.totalStep
-      } else if (e.type === 'enemy_spawned' && e.enemy.startsWith('boss')) {
+      } else if (e.type === 'champion_felled' && e.avenged) {
+        this.flourishFrom = this.totalStep // an old score settled earns the same cadence
+      } else if ((e.type === 'enemy_spawned' && e.enemy.startsWith('boss')) || (e.type === 'champion_arrived' && e.nemesis)) {
         // Boss entrance: the chord slams on the very next step (~0.3s),
         // then a full BAR of dropout — melody, bass, and hats silenced,
         // heartbeat kick only. Silence-then-different reads as "the music
