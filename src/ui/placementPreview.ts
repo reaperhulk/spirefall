@@ -23,7 +23,7 @@ export function placementPreview(state: RunState, type: TowerType, cell: CellPos
   const map = getRunMap(state)
   const ghost: Tower = {id:-1,type,tier:1,spec:null,enhance:0,cell,cooldown:0,targeting:'first',kills:0,damageDealt:0,shots:0}
   const range = type === 'beacon' ? towerTier(type,1).range : towerRangeOnBoard(state,map,ghost)
-  const key = `${type}:${cell.cx},${cell.cy}|${state.relics.join(',')}|${state.towers.map(t => `${t.id}:${t.cell.cx},${t.cell.cy}:${t.type}:${t.tier}:${t.spec}`).join(';')}`
+  const key = `${type}:${cell.cx},${cell.cy}|${state.vow}|${state.relics.join(',')}|${state.towers.map(t => `${t.id}:${t.cell.cx},${t.cell.cy}:${t.type}:${t.tier}:${t.spec}`).join(';')}`
   if (!cached || map !== cachedMap || key !== cachedKey) {
     cachedValidity=canPlaceTower({...state,enemies:[]},map,cell,type)
     const before = navigation(map,state.towers).path

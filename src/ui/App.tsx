@@ -11,6 +11,7 @@ import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
 import { ContractBoard } from './ContractBoard'
 import { SHRINE_GIFTS } from '../engine/shrine'
+import { vowOpen } from '../engine/vows'
 import { contractDef, fulfilledContracts, swapContract } from '../engine/contracts'
 import { commandChargeCap, DOCTRINES } from '../data/doctrines'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -810,6 +811,7 @@ export default function App() {
       <section className="battlefield-column" aria-label="Battlefield and wave planning">
       {!compactLandscape && scouting}
       {!selectedTower && <SideBrief place="board" state={state} tower={shopSelection ?? shopHover} enemy={focusedEnemy} preview={preview} />}
+      {!wideColumn && !selectedTower && !watching && <ContractBoard meta={meta} run={state} />}
         <div className="battlefield-space">
       <main className={`board${shopSelection || abilitySelection ? ' placing' : ''}`}>
         <GameCanvas
@@ -842,6 +844,9 @@ export default function App() {
           }}
         />
         {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
+        {vowOpen(state) && meta.runs > 0 && !watching && !shopSelection && !abilitySelection && <button className="wave-summary vow-offer" data-testid="vow-offer" onClick={() => setShowPlan(true)}>
+          Take a vow for this run? A lasting gain, at a price →
+        </button>}
         {state.phase === 'build' && state.waveStats && !shopSelection && !abilitySelection && <button className="wave-summary" data-testid="wave-debrief" onClick={() => setShowReview(true)}>
           Wave {state.wave}: {state.waveStats.damageTaken ? `${state.waveStats.damageTaken} HP lost` : 'Spire held'} · {state.waveStats.bankedGold} bounty banked · Review defense →
         </button>}
@@ -1024,7 +1029,7 @@ export default function App() {
         </div>
       </footer>
       {!selectedTower && <SideBrief state={state} tower={shopSelection ?? shopHover} enemy={focusedEnemy} preview={preview} />}
-      {!selectedTower && !watching && <ContractBoard meta={meta} run={state} />}
+      {wideColumn && !selectedTower && !watching && <ContractBoard meta={meta} run={state} />}
       </div>
       {wideColumn && blessing}
       <div className="combat-dock" aria-label="Combat action dock">
@@ -1398,6 +1403,7 @@ export default function App() {
       {showPlan && !summary && <RunPlanning state={state} meta={meta} atShrine={showPlan === 'shrine'} watching={watching}
         onChoose={doctrine => { session.dispatch({type:'choose_doctrine', doctrine}); setShowPlan(false) }}
         onAssault={assault => { session.dispatch({type:'choose_assault', assault}); setShowPlan(false) }}
+        onVow={vow => { session.dispatch({type:'take_vow', vow}); setShowPlan(false) }}
         onShrine={() => { session.dispatch({type:'defend_shrine'}); setShowPlan(false) }}
         onClose={() => setShowPlan(false)} />}
       {showStats && !summary && <RunStatsModal state={state} onClose={() => setShowStats(false)} />}

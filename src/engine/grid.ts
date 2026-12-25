@@ -1,5 +1,6 @@
 import { TOWERS } from '../data/content'
 import { MAPS, type MapDef } from '../data/maps'
+import { vowForbids } from './vows'
 import type { CellPos, RunState, Tower, TowerType, Vec } from './types'
 
 export const CELL = 1000 // millicells per grid cell
@@ -122,6 +123,7 @@ export function canPlaceTower(state: RunState, map: MapDef, cell: CellPos, type?
   if (!laid && map.bridge?.[cellIndex(map, cell)]) return { ok: false, reason: 'the bridge will not bear a tower' }
   if (sameCell(cell, map.spawn) || sameCell(cell, map.spire)) return { ok: false, reason: 'cannot build on gate or Spire' }
   if (state.towers.some((t) => sameCell(t.cell, cell))) return { ok: false, reason: 'cell occupied by tower' }
+  if (type !== undefined && vowForbids(state, type)) return { ok: false, reason: 'the vow allows no more towers' }
   if (laid) return { ok: true, reason: '' } // walked over, so it can wall nothing in
   if (state.enemies.some((e) => sameCell(cellOf(e.pos), cell))) return { ok: false, reason: 'cell occupied by enemy' }
 

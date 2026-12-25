@@ -168,6 +168,8 @@ export interface Enemy {
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)
 }
 
+export type VowId = 'borrowed_gold' | 'forced_march' | 'chosen_few' | 'long_watch' | 'open_hand' | 'bare_walls'
+
 export interface PendingSpawn {
   type: EnemyType
   tick: number // absolute tick to spawn at
@@ -213,6 +215,7 @@ export interface RunState {
   waveStats?: { wave: number; kills: number; bankedGold: number; bonusCollected: number; bonusMissed: number; damageTaken: number }
   layoutVersion?: number
   shrine?: { cell: CellPos; status: 'offered' | 'active' | 'won' | 'lost'; wave: number; guardTicks?: number; gift?: ShrineGift } | null
+  vow?: VowId // rules 12: the standing trade taken before the first wave
   shrinesHeld?: number // defences won this run
   leaks?: { tick: number; wave: number; enemy: EnemyType; damage: number }[]
   mapSeed: string // '' = legacy fixed map, else seed for generateMap
@@ -276,6 +279,7 @@ export type Command =
   | { type: 'choose_assault'; assault: AssaultId }
   | { type: 'requisition'; id: number }
   | { type: 'defend_shrine' }
+  | { type: 'take_vow'; vow: VowId }
   | { type: 'choose_doctrine'; doctrine: DoctrineId }
   | { type: 'start_wave' }
   | { type: 'abandon_run' }
@@ -299,6 +303,7 @@ export type GameEvent =
   | { type: 'assault_chosen'; assault: AssaultId }
   | { type: 'assault_reward'; assault: AssaultId; gold: number }
   | { type: 'doctrine_trigger'; doctrine: DoctrineId; id: number; at: Vec }
+  | { type: 'vow_taken'; vow: VowId }
   | { type: 'shrine_offered'; gift: ShrineGift }
   | { type: 'shrine_resolved'; won: boolean; gold: number }
   | { type: 'boss_warning'; id: number }

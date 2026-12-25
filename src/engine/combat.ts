@@ -84,6 +84,7 @@ import { BRIDGE_DAMAGE_PCT, MARSH_SPEED_PCT, MESA_RANGE_PCT } from '../data/biom
 import { blockedGrid, cellCenter, cellIndex, cellOf, distSq, nextCell, sameCell } from './grid'
 import { nextInt } from './rng'
 import { SWORN_DAMAGE_PCT } from './shrine'
+import { vowOf } from './vows'
 import type { TowerSpecId } from '../data/content'
 import type { AbilityId, CellPos, Coin, Enemy, GameEvent, RelicId, RunState, Tower, TowerType, Vec } from './types'
 import { scaledHp } from './waves'
@@ -92,7 +93,7 @@ import { scaledHp } from './waves'
 // cloned — mutation never escapes the step boundary.
 
 export function effectiveDamagePct(state: RunState, tower: Tower['type']): number {
-  let pct = 100 + state.mods.damagePct + doctrineDamage(state.doctrine, tower, modernRules(state))
+  let pct = 100 + state.mods.damagePct + doctrineDamage(state.doctrine, tower, modernRules(state)) + (vowOf(state)?.damagePct ?? 0)
   if (state.activeBoon === 'sharpened') pct += BOON_DAMAGE_PCT // wave boon, dies with the wave
   if (tower === 'arrow' && state.relics.includes('piercing_arrows')) pct += PIERCING_ARROWS_PCT
   if (state.relics.includes('glass_cannon')) pct += GLASS_CANNON_PCT
@@ -143,6 +144,8 @@ export function damageBreakdown(
   const doctrinePct = doctrineDamage(state.doctrine, tower.type, modernRules(state))
   if (doctrinePct) parts.push({ source: `${state.doctrine} doctrine`, pct: doctrinePct })
   if (state.activeBoon === 'sharpened') parts.push({ source: 'Sharpened Steel (boon, this wave)', pct: BOON_DAMAGE_PCT })
+  const vow = vowOf(state)
+  if (vow?.damagePct) parts.push({ source: `${vow.name} (vow)`, pct: vow.damagePct })
   if (state.mods.damagePct > 0) parts.push({ source: 'Honed Arsenal (Spire Tree)', pct: state.mods.damagePct })
   else if (state.mods.damagePct < 0) parts.push({ source: 'Dampening Field (cataclysm)', pct: state.mods.damagePct })
   if (tower.type === 'arrow' && state.relics.includes('piercing_arrows'))
@@ -889,6 +892,8 @@ export function effectiveAbilityCooldown(state: RunState, ability: AbilityId): n
   let cooldown = ABILITIES[ability].cooldown
   if (state.relics.includes('overclock')) cooldown = Math.floor((cooldown * 75) / 100)
   if (state.mods.abilityCdPct > 0) cooldown = Math.max(30, Math.floor((cooldown * (100 - state.mods.abilityCdPct)) / 100))
+  const hand = vowOf(state)?.abilityCdPct
+  if (hand) cooldown = Math.max(30, Math.floor((cooldown * (100 - hand)) / 100))
   return cooldown
 }
 
@@ -907,7 +912,8 @@ export function effectiveTowerCooldown(state: RunState, type: TowerType, tier: 1
 export function effectiveTowerRange(state: RunState, type: TowerType, tier: 1 | 2 | 3, spec: TowerSpecId | null = null): number {
   let base = towerTier(type, tier).range
   if (spec === 'longbow') base = Math.floor((base * LONGBOW_RANGE_PCT) / 100)
-  return state.relics.includes('longsight') ? Math.floor((base * LONGSIGHT_RANGE_PCT) / 100) : base
+  if (state.relics.includes('longsight')) base = Math.floor((base * LONGSIGHT_RANGE_PCT) / 100)
+  return Math.floor((base * (vowOf(state)?.rangePct ?? 100)) / 100)
 }
 
 // The single source of a PLACED tower's true targeting radius on this board —

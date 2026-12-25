@@ -1,3 +1,4 @@
+import { VOWS } from '../engine/vows'
 import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
 import { EnemyPortrait } from './EnemyPortrait'
@@ -170,6 +171,10 @@ const MECHANICS: MechanicEntry[] = [
   {
     title: 'Shrines',
     body: 'A shrine wakes on the road after wave 4, and again every seven waves. Select it to hear its terms. To hold it, keep two combat towers within three cells and let nothing into its ring for a wave. It pays gold, Spire health, or a lasting oath to the towers that stood guard. Losing it costs nothing.',
+  },
+  {
+    title: 'Vows',
+    body: `From your second run on, one of three vows may be taken before the first wave, or none. Each is a trade that lasts the whole run. ${Object.values(VOWS).map((v) => `${v.name}: ${v.gain} ${v.price}`).join(' ')}`,
   },
   {
     title: 'Champions',

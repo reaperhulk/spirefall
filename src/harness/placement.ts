@@ -1,5 +1,6 @@
 import { TOWERS } from '../data/content'
 import { towerRangeOnBoard } from '../engine/combat'
+import { vowForbids } from '../engine/vows'
 import { blockedGrid, canPlaceTower, cellCenter, distanceField, distSq, inBounds, pathFrom } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
 import type { CellPos, RunState } from '../engine/types'
@@ -23,6 +24,7 @@ export const PLACEMENT_STRATEGIES: readonly PlacementStrategy[] = [
 
 // Buildable cells adjacent to the enemies' natural path, in walk order.
 export function buildCandidates(state: RunState): CellPos[] {
+  if (vowForbids(state, 'arrow')) return []
   const map = getRunMap(state)
   const field = distanceField(map, blockedGrid(map, state.towers))
   const path = [map.spawn, ...pathFrom(map, field, map.spawn)]

@@ -196,9 +196,9 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   ],
   // Spikes: a spring let go under the road, and iron through the boards.
   shot_spikes: [
-    { freq: 150, dur: 0.09, type: 'sine', gain: 0.05, sweep: 0.5, at: 0 },
-    { freq: 2600, dur: 0.05, type: 'noise', gain: 0.03, q: 1.6, sweep: 0.5, at: 0.004 },
-    { freq: 880, dur: 0.12, type: 'fm', gain: 0.012, ratio: 2.76, index: 3, at: 0.01 },
+    { freq: 150, dur: 0.09, type: 'sine', gain: 0.034, sweep: 0.5, at: 0 },
+    { freq: 2600, dur: 0.05, type: 'noise', gain: 0.021, q: 1.6, sweep: 0.5, at: 0.004 },
+    { freq: 880, dur: 0.12, type: 'fm', gain: 0.009, ratio: 2.76, index: 3, at: 0.01 },
   ],
   // Specialized towers change their voice along with their shape.
   // Longbow: a deeper string and a longer flight.
@@ -808,6 +808,7 @@ export class Sfx {
         case 'champion_felled':
           this.play('boss_fall', panFromX(e.at.x))
           break
+        case 'vow_taken':
         case 'assault_chosen':
           this.play('boss')
           break

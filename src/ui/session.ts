@@ -7,6 +7,7 @@ import { RULES_VERSION, type Recording } from './validation'
 import { BIOMES, highTide } from '../data/biomes'
 import { AFFIXES, CATACLYSMS, ENEMIES, RELICS, specForTower, type TowerSpecId } from '../data/content'
 import { ASSAULTS } from '../engine/campaign'
+import { VOWS } from '../engine/vows'
 import { cellCenter } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
 import { enemyColor, stampDecal } from './render'
@@ -535,6 +536,9 @@ export class GameSession {
           }
           break
         }
+        case 'vow_taken':
+          this.banner(VOWS[e.vow].name, 'Sworn for this run', '#cbb4f0', 1800)
+          break
         case 'assault_chosen':
           this.banner(ASSAULTS[e.assault].name, 'The next three waves', '#ffb27a', 1800)
           break

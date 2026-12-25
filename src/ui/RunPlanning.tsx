@@ -3,13 +3,14 @@ import { SHRINE_GIFTS, shrineGuards } from '../engine/shrine'
 import { ASSAULTS, assaultOptions, type AssaultId } from '../engine/campaign'
 import { getRunMap } from '../engine/mapgen'
 import type { DoctrineId } from '../data/doctrines'
-import type { MetaState, RunState } from '../engine/types'
+import { VOWS, vowOf, vowOpen, vowOptions } from '../engine/vows'
+import type { MetaState, RunState, VowId } from '../engine/types'
 import { ContractBoard } from './ContractBoard'
 import { BuildDoctrine } from './BuildDoctrine'
 import { RELICS } from '../data/content'
 import { RelicSigil } from './RelicSigil'
 
-export function RunPlanning({state, meta, watching, atShrine, onChoose, onShrine, onAssault, onClose}: {
+export function RunPlanning({state, meta, watching, atShrine, onChoose, onShrine, onAssault, onVow, onClose}: {
   state: RunState
   meta: MetaState
   watching: boolean
@@ -17,8 +18,10 @@ export function RunPlanning({state, meta, watching, atShrine, onChoose, onShrine
   onChoose: (doctrine: DoctrineId) => void
   onShrine: () => void
   onAssault: (id: AssaultId) => void
+  onVow: (id: VowId) => void
   onClose: () => void
 }) {
+  const vow = vowOf(state)
   const shrine = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!atShrine) return
@@ -30,6 +33,12 @@ export function RunPlanning({state, meta, watching, atShrine, onChoose, onShrine
     <div className="modal planning-modal" role="dialog" aria-modal="true" aria-label="Build and objectives" onClick={event => event.stopPropagation()}>
       <h2>Build & objectives</h2>
       <p><strong>{getRunMap(state).situation ?? 'Battlefield'}</strong> · {getRunMap(state).tactic}</p>
+      {vowOpen(state) && meta.runs > 0 && !watching && <section className="doctrine-panel" aria-label="Take a vow">
+        <h3>Take a vow</h3><p>One trade that lasts the whole run, made before the first wave. You may also take none.</p>
+        <div className="doctrine-choices assault-choices">{vowOptions(state).map((id) =>
+          <button key={id} className="ghost-btn" data-testid={`vow-${id}`} onClick={() => onVow(id)}><b>{VOWS[id].name}</b><span>{VOWS[id].gain}</span><small className="price">The price: {VOWS[id].price}</small></button>)}</div>
+      </section>}
+      {vow && <p data-testid="vow-held"><strong>Your vow: {vow.name}.</strong> {vow.gain} {vow.price}</p>}
       {state.assaultOffer && !watching && <section className="doctrine-panel" aria-label="Choose the next assault">
         <h3>Choose the next assault</h3><p>Raise the stakes for three waves, or close this panel and send the standard waves.</p>
         <div className="doctrine-choices assault-choices">{assaultOptions(state).map((id) => ({ id, a: ASSAULTS[id] })).map(({ id, a }) =>

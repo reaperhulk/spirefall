@@ -70,6 +70,7 @@ import { VENT_DAMAGE_BASE, VENT_PERIOD_TICKS, VENT_RADIUS } from '../data/biomes
 import { guardShrine, settleShrine } from './shrine'
 import { canPlaceTower, cellCenter, distSq, inBounds } from './grid'
 import { getRunMap } from './mapgen'
+import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
 import type { MapDef } from '../data/maps'
 import type { AbilityId, AffixId, CataclysmId, ChampionTrait, Command, EnemyType, GameEvent, PendingSpawn, RelicId, RunState, StepResult, Targeting, Tower } from './types'
 import { nextInt } from './rng'
@@ -194,6 +195,13 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       if (s.phase !== 'build' || s.shrine?.status !== 'offered') return reject(command, 'no shrine available', events)
       s.shrine.status = 'active'
       s.shrine.wave = s.wave + 1
+      return
+    }
+    case 'take_vow': {
+      if (!vowOpen(s)) return reject(command, 'vows are taken before the first wave', events)
+      if (!vowOptions(s).includes(command.vow)) return reject(command, 'vow not offered', events)
+      takeVow(s, command.vow)
+      events.push({ type: 'vow_taken', vow: command.vow })
       return
     }
     case 'choose_doctrine': {
@@ -644,6 +652,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
   const iron = Math.floor((s.trials.includes('iron_horde') ? TRIAL_IRON_HP_PCT : 100) * (assaultOn(s, s.phase === 'build' ? s.wave + 1 : s.wave)?.hpPct ?? 100) / 100)
   const swift = Math.floor((s.trials.includes('swift_horde') ? TRIAL_SWIFT_SPEED_PCT : 100) * (assaultOn(s)?.speedPct ?? 100) / 100)
   const crucible = 100 + CRUCIBLE_HP_PCT_PER_RANK * s.crucible
+  const march = vowOf(s)?.enemySpeedPct ?? 100
   for (const spawn of due) {
     const def = ENEMIES[spawn.type]
     const hp = Math.max(
@@ -655,6 +664,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
       ),
     ) * (spawn.champion ? CHAMPION_HP_PCT / 100 : 1)
     let speed = Math.floor((Math.floor((def.speed * affixSpeedPct(s.activeAffix) * surge) / 10_000) * swift) / 100)
+    if (march !== 100) speed = Math.floor((speed * march) / 100)
     if (spawn.champion === 'swift') speed = Math.floor((speed * 130) / 100)
     // Named Crucible tiers: texture on top of the flat HP ramp.
     let crucibleArmor = 0
@@ -771,8 +781,11 @@ function checkWaveEnd(s: RunState, events: GameEvent[]): void {
 // Golden Ledger interest (after mints, so hoarding compounds).
 function payWaveClear(s: RunState, events: GameEvent[]): void {
   const clearBonus = s.relics.includes('deep_pockets') ? DEEP_POCKETS_GOLD_PCT : 0
-  const goldAwarded = Math.floor(
-    ((WAVE_CLEAR_GOLD_BASE + s.wave * WAVE_CLEAR_GOLD_PER_WAVE) * (100 + s.mods.goldPct + clearBonus)) / 100,
+  const goldAwarded = Math.max(
+    0,
+    Math.floor(
+      ((WAVE_CLEAR_GOLD_BASE + s.wave * WAVE_CLEAR_GOLD_PER_WAVE) * (100 + s.mods.goldPct + clearBonus + (vowOf(s)?.clearGoldPct ?? 0))) / 100,
+    ) - vowDebt(s),
   )
   s.gold += goldAwarded
   events.push({ type: 'wave_cleared', wave: s.wave, goldAwarded })
@@ -907,7 +920,7 @@ export function sellRefundPct(s: RunState, tower: Tower): number {
 }
 
 export function relicOfferSize(s: RunState): number {
-  return RELIC_OFFER_SIZE + (s.mods.relicChoices ?? 0)
+  return RELIC_OFFER_SIZE + (s.mods.relicChoices ?? 0) + (vowOf(s)?.relicChoices ?? 0)
 }
 
 export function depthSparks(s: RunState): number {

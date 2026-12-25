@@ -36,6 +36,7 @@ const PLAIN: Record<string, string> = {
   'would block the path': 'That would seal the path — leave the horde a way through',
   'would trap an enemy': 'That would trap an enemy — leave it a way out',
   'tower not unlocked': 'Unlock this tower in the Spire Tree',
+  'the vow allows no more towers': 'The Chosen Few — no more combat towers may stand',
   'ability on cooldown': 'Still recharging',
   'can only cast during a wave': 'Spells need a live wave',
   'command charges recharging': 'No command charges — one recovers every few seconds',

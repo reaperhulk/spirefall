@@ -39,7 +39,7 @@ const BEDS: Record<BiomeId, readonly Bed[]> = {
     { type: 'bandpass', freq: 700, q: 3, gain: 0.018, sway: 0.5, period: 10 },
   ],
   shore: [
-    { type: 'lowpass', freq: 420, q: 0.5, gain: 0.1, sway: 0.7, period: 8 }, // surf, drawing in and out
+    { type: 'lowpass', freq: 420, q: 0.5, gain: 0.08, sway: 0.7, period: 8 }, // surf, drawing in and out
     { type: 'highpass', freq: 3400, q: 0.3, gain: 0.01, sway: 0.7, period: 8 },
   ],
 }

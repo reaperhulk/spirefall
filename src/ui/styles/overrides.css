@@ -66,3 +66,6 @@
   .settings-row select { min-height:44px; }
   .ability-btn, .ghost-btn, .primary-btn, .boon-btn { min-height:44px; }
 }
+
+.assault-choices small.price { color: #ff9e64; }
+.wave-summary.vow-offer { color: #d8c6f5; border-color: #58477a; background: #1c1728; }

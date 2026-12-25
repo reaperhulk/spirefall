@@ -10,6 +10,7 @@ import { MAX_TRANSFER_BYTES } from './boundedStream'
 
 // Gameplay rules are part of a recording, separate from the save schema.
 import { RULES_VERSION } from '../engine/campaign'
+import { VOWS } from '../engine/vows'
 import { SHRINE_GIFTS } from '../engine/shrine'
 import { CHAMPION_TRAITS } from '../engine/champions'
 export { RULES_VERSION }
@@ -34,7 +35,7 @@ export function validRun(value: unknown): value is RunState {
     if (s.schemaVersion !== 1 || typeof s.seed !== 'string' || s.seed.length > 512 || typeof s.mapSeed !== 'string') return false
     if (!BIOME_IDS.includes(s.biome) || !nat(s.mapId) || !nat(s.tick) || s.mapSeed.length > 512 || (s.mapSeed === '' && s.mapId >= MAPS.length)) return false
     if (s.layoutVersion !== undefined && ![1,2,3].includes(s.layoutVersion)) return false
-    if (s.rulesVersion !== undefined && ![4, 5, 6, 7, 8, 9, 10, 11].includes(s.rulesVersion)) return false
+    if (s.rulesVersion !== undefined && ![4, 5, 6, 7, 8, 9, 10, 11, 12].includes(s.rulesVersion)) return false
     if (s.frontierWave !== undefined && !nat(s.frontierWave)) return false
     if (s.sealedRelics !== undefined && (!Array.isArray(s.sealedRelics) || !s.sealedRelics.every(r => known(RELICS, r)))) return false
     if (s.relicSpoils !== undefined && typeof s.relicSpoils !== 'boolean') return false
@@ -56,6 +57,7 @@ export function validRun(value: unknown): value is RunState {
     for (const v of [s.beamTarget, s.collectAt]) if (v !== null && (!object(v) || !nat(v.x) || !nat(v.y) || v.x > 24000 || v.y > 14000)) return false
     if (!s.coins.every(c => nat(c.id) && nat(c.gold) && nat(c.bornTick) && object(c.pos) && nat(c.pos.x) && nat(c.pos.y))) return false
     if (s.shrine && (!cell(s.shrine.cell) || !['offered','active','won','lost'].includes(s.shrine.status) || !nat(s.shrine.wave) || (s.shrine.guardTicks !== undefined && !nat(s.shrine.guardTicks)) || (s.shrine.gift !== undefined && !known(SHRINE_GIFTS, s.shrine.gift)))) return false
+    if (s.vow !== undefined && !known(VOWS, s.vow)) return false
     if (s.shrinesHeld !== undefined && !nat(s.shrinesHeld)) return false
     if (s.leaks && (!Array.isArray(s.leaks) || s.leaks.length > 512 || !s.leaks.every(l => known(ENEMIES, l.enemy) && nat(l.tick) && l.tick <= s.tick && nat(l.wave) && nat(l.damage)))) return false
     if (s.relicOffer !== null && !s.relicOffer.every(r => known(RELICS, r))) return false
@@ -81,6 +83,7 @@ function validCommand(value: unknown): value is Command {
     case 'choose_assault': return known(ASSAULTS, c.assault)
     case 'requisition': return nat(c.id)
     case 'choose_doctrine': return typeof c.doctrine === 'string' && known(DOCTRINES, c.doctrine)
+    case 'take_vow': return known(VOWS, c.vow)
     case 'defend_shrine': case 'start_wave': case 'abandon_run': case 'repair_spire': return true
     case 'reroll_relic': return c.focus === undefined || (typeof c.focus === 'string' && known(DOCTRINES, c.focus))
     case 'place_tower': return typeof c.tower === 'string' && known(TOWERS, c.tower) && cell(c.cell)
@@ -104,7 +107,7 @@ export function parseRecording(text: string): Recording | null {
     const legacy = (d as {v: number}).v === 2 && RULES_VERSION === 1
     // Rules 5 snapshots new mechanics in initial.rulesVersion. Absent markers
     // preserve all rules-3/4 command semantics and RNG consumption.
-    if ((!legacy && (d.v !== 3 || ![3, 4, 5, 6, 7, 8, 9, 10, RULES_VERSION].includes(d.rules))) || !validRun(d.initial) || !Array.isArray(d.log) || d.log.length > 120000) return null
+    if ((!legacy && (d.v !== 3 || ![3, 4, 5, 6, 7, 8, 9, 10, 11, RULES_VERSION].includes(d.rules))) || !validRun(d.initial) || !Array.isArray(d.log) || d.log.length > 120000) return null
     let previous = d.initial.tick
     for (const c of d.log) {
       if (!object(c) || !nat(c.tick) || c.tick < previous || !validCommand(c.command)) return null
