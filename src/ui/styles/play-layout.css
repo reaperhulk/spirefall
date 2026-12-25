@@ -203,3 +203,13 @@
   .combat-dock.packed .key-hint { margin-left: 3px; padding: 0 4px; font-size: 10px; }
   .combat-dock.packed > .command-pool, .combat-dock.packed .target-status { grid-column: 1 / -1; }
 }
+/* On a short phone the ten make two rows of five, not three of four. */
+@media (max-width: 999px) and (max-height: 720px) and (orientation: portrait) {
+  .combat-dock.packed { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .combat-dock.packed button { padding: 2px; font-size: 9.5px; line-height: 1.15; }
+}
+/* On the shortest screens the last hint gives way: six spells are not a
+   newcomer's. */
+@media (orientation: landscape) and (max-height: 359px) {
+  .control-column:has(.combat-dock.packed) .hint-banner { display: none; }
+}

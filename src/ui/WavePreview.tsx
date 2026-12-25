@@ -14,11 +14,13 @@ export function WavePreview({
   state,
   preview,
   blackout,
+  unmet,
   onFocusEnemy,
 }: {
   state: RunState
   preview: ReturnType<typeof previewNextWave>
   blackout: boolean
+  unmet: (type: EnemyType) => boolean
   onFocusEnemy: (type: EnemyType) => void
 }) {
   // Late waves field more kinds than the strip has room to name; the portraits
@@ -84,6 +86,7 @@ export function WavePreview({
                 <span>
                   {n}×<span className="unit-name"> {ENEMIES[type].name}</span>
                 </span>
+                {unmet(type) && <span className="new-mark">New</span>}
                 {ENEMIES[type].flying && (
                   <span className="air-mark" title={`Flying — only ${AA_TOWER_LIST} can hit it`}>
                     ✈

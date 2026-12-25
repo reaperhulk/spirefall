@@ -1,0 +1,19 @@
+/* A first meeting, in the corner of the board furthest from the road. */
+.new-foe { position: absolute; right: 12px; top: 56px; z-index: 6; display: grid; grid-template-columns: 52px minmax(0, 1fr) 28px; gap: 10px; align-items: center; width: min(330px, calc(100% - 24px)); padding: 8px 6px 8px 10px; background: rgba(13, 18, 27, 0.95); border: 1px solid; border-left-width: 4px; border-radius: 10px; pointer-events: none; animation: foe-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.new-foe.low { top: auto; bottom: 48px; }
+.new-foe .enemy-portrait { width: 52px; height: 52px; }
+.new-foe p { margin: 0; display: grid; font-size: 13px; line-height: 1.35; color: #c3cbda; }
+.new-foe small { font-size: 11px; color: #e5c07b; }
+.new-foe b { font-size: 16px; line-height: 1.2; }
+.new-foe button { pointer-events: auto; align-self: start; width: 28px; min-height: 28px; padding: 0; border: 0; background: none; color: #8a93ad; font-size: 18px; cursor: pointer; }
+.new-mark { margin-left: 4px; padding: 0 5px; border-radius: 4px; background: #e5c07b; color: #14181f; font-size: 10px; font-weight: 700; }
+@keyframes foe-in { from { opacity: 0; transform: translateX(24px); } }
+@media (max-width: 999px), (max-height: 539px) {
+  .new-foe { top: 8px; right: 8px; grid-template-columns: 34px minmax(0, 1fr) 28px; gap: 8px; width: min(270px, calc(100% - 16px)); padding: 5px 2px 5px 8px; }
+  .new-foe.low { bottom: 8px; }
+  .new-foe .enemy-portrait { width: 34px; height: 34px; }
+  .new-foe p { font-size: 11px; }
+  .new-foe b { font-size: 13px; }
+  .new-foe small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .new-foe { animation: none; } }

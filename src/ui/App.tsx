@@ -1,4 +1,4 @@
-import { useCompactLandscape, useWideColumn } from './useMediaQuery'
+import { useCompactLandscape, useTouch, useWideColumn } from './useMediaQuery'
 import { WaveReview } from './WaveReview'
 import { TOWER_ROLES, stormNetwork } from '../engine/campaign'
 import { bankGuardianMilestones, warSupply } from '../engine/campaign'
@@ -65,6 +65,8 @@ import { settings, updateSettings } from './settings'
 import { DailyPanel } from './DailyPanel'
 import { saveDailyResult } from './daily'
 import { roadRunsLow } from './roadRunsLow'
+import { isNew, loadMet, saveMet } from './firstSight'
+import { NewFoe } from './NewFoe'
 import { firstSpots } from './firstSpots'
 import { boardPortrait, type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
@@ -152,6 +154,7 @@ export default function App() {
   const [showPlan, setShowPlan] = useState<boolean | 'shrine'>(false)
   const compactLandscape = useCompactLandscape()
   const wideColumn = useWideColumn()
+  const touch = useTouch()
   const [showMenu, setShowMenu] = useState(false)
   const [showReview, setShowReview] = useState(false)
   const [buildOpen, setBuildOpen] = useState(false)
@@ -179,6 +182,10 @@ export default function App() {
   // Why the last command was refused, shown over the board for a moment.
   const jamTaught = useRef('')
   const contractsMet = useRef<{ seed: string; ids: string[] }>({ seed: '', ids: [] })
+  const [metFoes, setMetFoes] = useState(() => loadMet(meta.runs))
+  const metFoesRef = useRef(metFoes)
+  const [newFoes, setNewFoes] = useState<EnemyType[]>([])
+  const nextFoe = useCallback(() => setNewFoes((queue) => queue.slice(1)), [])
   const [notice, setNotice] = useState<{ id: number; text: string; good?: boolean } | null>(null)
   useEffect(() => {
     if (!notice) return
@@ -312,6 +319,14 @@ export default function App() {
           saveNeeded = true
           setSrMessage('Guardian milestone earned. A new biome is permanently unlocked.')
         }
+      }
+      // A creature never met before is introduced once, one card at a time.
+      for (const e of events) {
+        if (e.type !== 'enemy_spawned' || !isNew(metFoesRef.current, e.enemy)) continue
+        metFoesRef.current = new Set([...metFoesRef.current, e.enemy])
+        setMetFoes(metFoesRef.current)
+        saveMet(metFoesRef.current)
+        setNewFoes((queue) => [...queue, e.enemy])
       }
       // A contract met mid-run is worth a word the moment it happens.
       if (!s.seed.startsWith('daily-') && events.some(e => CONTRACT_EVENTS.has(e.type))) {
@@ -473,6 +488,7 @@ export default function App() {
     setWatching(false)
     setSummary(null)
     setCollapsing(false)
+    setNewFoes([])
     setVictoryPrompt(false)
     setShopSelection(null)
     setAbilitySelection(null)
@@ -703,13 +719,13 @@ export default function App() {
     } else if (state.wave === 1 && state.phase === 'wave' && state.towers.length === 0) {
       hint = 'Nothing guards the road. You can still build while they march: pick Arrow, then a cell beside the path.'
     } else if (state.wave === 0 && state.phase === 'build') {
-      hint = 'Send the wave with Space. Guard the final approach: leaks damage the Spire.'
+      hint = `${touch ? 'Send the wave when you are ready.' : 'Send the wave with Space.'} Guard the final approach: leaks damage the Spire.`
     } else if (state.wave === 1 && state.phase === 'build') {
       hint = 'Check the wave report before spending gold. Upgrade coverage where enemies escaped.'
     } else if (state.wave === 2 && state.phase === 'wave') {
       // Meteor and Frost Nova sit charged from run one — the footer buttons
       // players most often never discover on their own.
-      hint = 'Meteor (Q) and Frost Nova (W) are ready. Aim them at the toughest pack.'
+      hint = `Meteor${touch ? '' : ' (Q)'} and Frost Nova${touch ? '' : ' (W)'} are ready. Aim them at the toughest pack.`
     }
   }
   const dismissHints = () => {
@@ -756,7 +772,7 @@ export default function App() {
   const scouting = <>
       {!hintsDismissed && meta.runs === 0 && (
         <div className="hint-banner" data-testid="hint">
-          <span>{hint ?? ((state.rulesVersion ?? 4) >= 5 ? 'Bounty banks automatically. B aims the beam; O overcharges a tower.' : 'Sweep coins for gold. B aims the beam; O overcharges a tower.')}</span>
+          <span>{hint ?? (`${(state.rulesVersion ?? 4) >= 5 ? 'Bounty banks automatically.' : 'Sweep coins for gold.'} ${touch ? 'Tap Beam, then the board, to aim it; tap a tower to overcharge it.' : 'B aims the beam; O overcharges a tower.'}`)}</span>
           <button className="panel-close hint-close" aria-label="Dismiss hints" onClick={dismissHints}>
             ✕
           </button>
@@ -768,6 +784,7 @@ export default function App() {
         state={state}
         preview={preview}
         blackout={blackout}
+        unmet={(type) => isNew(metFoes, type)}
         onFocusEnemy={(type) => {
           setCodexFocus(type)
           setShowCodex(true)
@@ -866,6 +883,7 @@ export default function App() {
             setHoveredTowerId((cur) => (tower ? tower.id : null) === cur ? cur : (tower ? tower.id : null))
           }}
         />
+        {newFoes[0] && !summary && !watching && <NewFoe key={newFoes[0]} type={newFoes[0]} low={!roadRunsLow(state)} onDone={nextFoe} />}
         {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}${roadRunsLow(state) ? ' high' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
         {vowOpen(state) && meta.runs > 0 && !watching && !shopSelection && !abilitySelection && <button className="wave-summary vow-offer" data-testid="vow-offer" onClick={() => setShowPlan(true)}>
           Take a vow for this run? A lasting gain, at a price →

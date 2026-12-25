@@ -554,10 +554,10 @@ export function RunOverOverlay({
         {(summary.contracts?.length ?? 0) > 0 && (
           <div className="unlocks" data-testid="contracts-paid">
             {justEarned(STANDARD_CONTRACTS) && (
-              <span className="unlock-chip standard" data-testid="standard-earned">⚑ Battle Standard earned: your next run can plant it with D</span>
+              <span className="unlock-chip standard" data-testid="standard-earned">⚑ Battle Standard earned: your next run can plant it</span>
             )}
             {justEarned(RAMPART_CONTRACTS) && (
-              <span className="unlock-chip standard" data-testid="rampart-earned">Rampart earned: your next run can raise it with A</span>
+              <span className="unlock-chip standard" data-testid="rampart-earned">Rampart earned: your next run can raise it</span>
             )}
             {summary.contracts!.map((c) => (
               <span key={c.id} className="unlock-chip contract">

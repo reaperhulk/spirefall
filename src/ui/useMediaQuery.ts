@@ -13,3 +13,5 @@ function useMediaQuery(query: string): boolean {
 export const useCompactLandscape = (): boolean => useMediaQuery('(orientation: landscape) and (max-height: 539px)')
 /** Room beside the board for the wave's blessing as well as the brief. */
 export const useWideColumn = (): boolean => useMediaQuery('(min-width: 1000px) and (min-height: 760px)')
+/** Played with a finger: no keys to name. */
+export const useTouch = (): boolean => useMediaQuery('(hover: none) and (pointer: coarse)')
