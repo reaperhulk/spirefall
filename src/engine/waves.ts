@@ -17,6 +17,20 @@ const FIRST_SPAWN_DELAY = 15
 
 const SPAWNABLE: EnemyType[] = ['runner', 'swarmling', 'brute', 'flier', 'shieldbearer', 'healer', 'splitter', 'wraith', 'carrier']
 
+// Rules 8 adds two enemies that act on the board rather than soak damage.
+// They stand in for Brutes, which they match in weight, instead of joining the
+// draw: the waves stay as heavy as the balance envelope measured them.
+function recastBrutes(spawns: PendingSpawn[], wave: number): PendingSpawn[] {
+  let brutes = 0
+  return spawns.map((spawn) => {
+    if (spawn.type !== 'brute') return spawn
+    const slot = brutes++ % 4
+    if (slot === 0 && wave >= ENEMIES.sapper.unlockWave) return { ...spawn, type: 'sapper' }
+    if (slot === 1 && wave >= ENEMIES.herald.unlockWave) return { ...spawn, type: 'herald' }
+    return spawn
+  })
+}
+
 // Early waves are capped in unit count so seed variance can't triple the
 // pressure on a fresh two-tower defense; the cap fades out by mid-game.
 export function bossForWave(wave: number): EnemyType | null {
@@ -40,7 +54,7 @@ export interface GeneratedWave {
 // Spend the wave's budget on enemy groups, drawn from the waves RNG stream,
 // possibly under a seeded affix that reshapes the wave. Spawn times are
 // relative to wave start; the caller absolutizes them.
-export function generateWave(rng: Rng, wave: number, budget: number): GeneratedWave {
+export function generateWave(rng: Rng, wave: number, budget: number, newRoster = true): GeneratedWave {
   let r = rng
 
   // Affixes appear from AFFIX_FIRST_WAVE on (never on boss waves) and make
@@ -100,6 +114,8 @@ export function generateWave(rng: Rng, wave: number, budget: number): GeneratedW
     }
     t += GROUP_GAP_TICKS
   }
+
+  if (newRoster) spawns = recastBrutes(spawns, wave)
 
   if (affix === 'vanguard') {
     spawns = spawns.map((s) => ({

@@ -167,11 +167,12 @@ export default function App() {
   // Screen-reader narration of major beats (aria-live, visually hidden).
   const [srMessage, setSrMessage] = useState('')
   // Why the last command was refused, shown over the board for a moment.
+  const jamTaught = useRef('')
   const contractsMet = useRef<{ seed: string; ids: string[] }>({ seed: '', ids: [] })
   const [notice, setNotice] = useState<{ id: number; text: string; good?: boolean } | null>(null)
   useEffect(() => {
     if (!notice) return
-    const timer = window.setTimeout(() => setNotice(null), 2200)
+    const timer = window.setTimeout(() => setNotice(null), 1400 + notice.text.length * 30)
     return () => window.clearTimeout(timer)
   }, [notice])
   // In-app confirmation (replaces window.confirm — see ConfirmModal).
@@ -266,6 +267,10 @@ export default function App() {
           )
         } else if (e.type === 'cataclysm_struck') {
           setSrMessage(`The world hardens: ${CATACLYSMS[e.cataclysm].name}.`)
+        } else if (e.type === 'tower_jammed' && jamTaught.current !== s.seed && !session.replaying) {
+          // Once a run: the counter is a button players may not connect to it.
+          jamTaught.current = s.seed
+          setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: 'A Sapper jammed a tower. Select it and overcharge (O) to free it.' }))
         } else if (e.type === 'command_rejected' && !session.replaying) {
           const text = explainRejection(s, e.command, e.reason)
           if (text !== null) setNotice((last) => ({ id: (last?.id ?? 0) + 1, text }))
@@ -868,6 +873,7 @@ export default function App() {
               {selectedTower.spec !== null && ` · ${specForTower(selectedTower.type, selectedTower.spec)?.name ?? ''}`}
               {selectedTower.enhance > 0 && ` +${selectedTower.enhance}`}
             </h3>
+            {(selectedTower.jamTicks ?? 0) > 0 && <p className="jam-note">Jammed for {(selectedTower.jamTicks! / 30).toFixed(1)}s. Overcharge frees it now.</p>}
             {TOWERS[selectedTower.type].support ? (
               <p>
                 {selectedTower.type === 'beacon'

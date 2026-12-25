@@ -33,6 +33,12 @@ export interface EnemyDef {
   phasing?: { visibleTicks: number; hiddenTicks: number } // wraiths flicker out of reach
   heal?: { everyTicks: number; amount: number; radius: number } // healer pulse (amount scales with hp curve)
   splitInto?: { type: EnemyType; count: number } // spawned at death position
+  // Sappers: throw a charge at the nearest fighting tower in reach, which
+  // holds its fire until the charge burns out. Overcharging clears it.
+  jam?: { everyTicks: number; radius: number; durationTicks: number }
+  // Hornbearers: ground allies in earshot march faster unless slowed. When
+  // one falls, everything in earshot loses its nerve and slows instead.
+  rally?: { radius: number; speedPct: number; routPct: number; routTicks: number }
   // Boss signature mechanics — the tension peak of every 10th wave is an
   // ENCOUNTER, not a stat check. Each has explicit counterplay:
   // - carapace: periodic damage-immunity window (hits cap at 1) that a
@@ -62,6 +68,8 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   flier: { name: 'Gale Imp', hp: 35, speed: 85, cost: 13, pack: 2, spacing: 10, bounty: 4, damage: 2, shield: 0, unlockWave: 6, flying: true },
   shieldbearer: { name: 'Shieldbearer', hp: 110, speed: 62, cost: 36, pack: 1, spacing: 14, bounty: 10, damage: 2, shield: 3, unlockWave: 8, elite: true },
   healer: { name: 'Mendwitch', hp: 128, speed: 58, cost: 40, pack: 1, spacing: 18, bounty: 10, damage: 1, shield: 0, armor: 1, unlockWave: 11, elite: true, heal: { everyTicks: 60, amount: 3, radius: 1800 } },
+  sapper: { name: 'Sapper', hp: 88, speed: 64, cost: 26, pack: 1, spacing: 14, bounty: 8, damage: 1, shield: 0, unlockWave: 9, jam: { everyTicks: 150, radius: 2200, durationTicks: 45 } },
+  herald: { name: 'Hornbearer', hp: 120, speed: 60, cost: 26, pack: 1, spacing: 16, bounty: 11, damage: 2, shield: 0, armor: 1, unlockWave: 14, elite: true, rally: { radius: 2000, speedPct: 115, routPct: 55, routTicks: 90 } },
   splitter: { name: 'Amalgam', hp: 92, speed: 72, cost: 30, pack: 1, spacing: 14, bounty: 6, damage: 1, shield: 0, armor: 1, unlockWave: 13, elite: true, splitInto: { type: 'splitling', count: 2 } },
   splitling: { name: 'Shard', hp: 13, speed: 115, cost: 0, pack: 1, spacing: 0, bounty: 1, damage: 1, shield: 0, unlockWave: 99 },
   wraith: { name: 'Wraith', hp: 77, speed: 76, cost: 26, pack: 1, spacing: 12, bounty: 6, damage: 2, shield: 0, unlockWave: 12, phasing: { visibleTicks: 60, hiddenTicks: 45 } },

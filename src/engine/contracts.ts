@@ -14,7 +14,7 @@ export function contractDef(id: string): ContractDef | undefined {
 // Sparks for one contract: grows with how deep the account can go, so the
 // board stays worth reading without ever out-earning the run itself.
 function pay(meta: MetaState, def: ContractDef): number {
-  return Math.floor(((20 + 5 * Math.min(24, meta.bestWave)) * def.payPct) / 100)
+  return Math.floor(((10 + 2 * Math.min(24, meta.bestWave)) * def.payPct) / 100)
 }
 
 function fill(meta: MetaState, standing: Contract[], barred: readonly string[], salt: string): Contract[] {

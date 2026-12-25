@@ -22,6 +22,8 @@ export type EnemyType =
   | 'splitling'
   | 'wraith'
   | 'carrier'
+  | 'sapper'
+  | 'herald'
   | 'boss'
   | 'boss2'
   | 'boss3'
@@ -116,6 +118,7 @@ export interface Tower {
   siegeTarget?: number
   siegeAim?: number
   stormCharge?: number
+  jamTicks?: number // Sapper charge: the tower cannot act while > 0
   overcharged?: boolean // armed: the next shot lands at OVERCHARGE_DAMAGE_PCT
   overchargeCd?: number // ticks until this tower can be overcharged again
   rampTarget?: number // lances only: enemy id the ramp is locked onto
@@ -146,6 +149,7 @@ export interface Enemy {
   mechActiveTicks: number // bosses: ticks the mechanic stays active (carapace)
   frostStacks?: number // Shatter doctrine: consumed by heavy hits
   brittleTicks: number // Permafrost: +25% damage taken while > 0
+  jamCooldown?: number // sappers: ticks until the next charge is thrown
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)
 }
 
@@ -301,6 +305,9 @@ export type GameEvent =
   | { type: 'gold_interest'; amount: number; gold: number }
   | { type: 'vents_erupted'; cells: number[]; seared: number }
   | { type: 'boss_carapace'; id: number }
+  | { type: 'tower_jammed'; id: number; by: number; from: Vec; to: Vec }
+  | { type: 'jam_cleared'; id: number; at: Vec } // an overcharge burned the charge off
+  | { type: 'horde_routed'; at: Vec; count: number } // a Hornbearer fell among its followers
   | { type: 'boss_gale'; id: number; hastened: number }
   | { type: 'ramp_capped'; id: number; cell: CellPos } // a lance's climb hit LANCE_MAX_STACKS
   | { type: 'combo_milestone'; combo: number } // every COMBO_MILESTONE unbroken kills

@@ -451,6 +451,16 @@ export class GameSession {
           }
           break
         }
+        case 'tower_jammed':
+          this.effects.push({ kind: 'shell', from: e.from, to: e.to, color: '#9fd8ff', t0: now, dur: 200 })
+          this.effects.push({ kind: 'float', at: e.to, text: 'JAMMED', color: '#9fd8ff', t0: now + 160, dur: 800 })
+          break
+        case 'jam_cleared':
+          this.effects.push({ kind: 'ring', at: e.at, color: '#ffffff', t0: now, dur: 420 })
+          break
+        case 'horde_routed':
+          if (e.count > 0) this.effects.push({ kind: 'float', at: e.at, text: 'ROUTED', color: '#ffb27a', t0: now, dur: 1000 })
+          break
         case 'boss_gale': {
           const caster = this.state.enemies.find((en) => en.id === e.id)
           if (caster) {

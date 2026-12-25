@@ -9,13 +9,15 @@ import { cellCenter, distSq } from './grid'
 export const modernRules = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 5
 // Rules 6: the incremental layer — depth-scaled spark pay, guardian spoils,
 // the sealed relic pool. Rules-5 runs and replays keep their exact outcomes.
-export const RULES_VERSION: number = 7
+export const RULES_VERSION: number = 8
 export const rules6 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 6
 // Rules 7: correctness fixes that move outcomes. An enemy at 0 hp can no
 // longer reach the Spire (an executed or burned one used to walk in), gale haste no longer counts as a slow, a regular relic
 // offer never inherits a guardian-spoils flag, and Shatterheart bursts
 // land after the kill pass instead of cascading within it.
 export const rules7 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 7
+// Rules 8: Sappers and Hornbearers march with the horde.
+export const rules8 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 8
 // Slowed, as frost bonuses mean it. Rules 7 excludes gale haste, which
 // rides the same timer at a factor above 100.
 export const isSlowed = (s: RunState, e: Enemy): boolean => e.slowTicks > 0 && (!rules7(s) || e.slowFactor < 100)

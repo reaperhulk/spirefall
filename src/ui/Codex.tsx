@@ -92,6 +92,14 @@ function enemyTraits(type: EnemyType, def: EnemyDef): string[] {
     traits.push(
       `Hatches ${def.brood.count}× ${ENEMIES[def.brood.type].name} every ${secs(def.brood.everyTicks)} while alive — hatchlings pay no bounty`,
     )
+  if (def.jam)
+    traits.push(
+      `Jams the nearest fighting tower within ${cells(def.jam.radius)} cells for ${secs(def.jam.durationTicks)}, every ${secs(def.jam.everyTicks)} — overcharging the tower burns the charge off at once`,
+    )
+  if (def.rally)
+    traits.push(
+      `Ground allies within ${cells(def.rally.radius)} cells march ${def.rally.speedPct - 100}% faster unless slowed. When it falls they rout: ${def.rally.routPct}% speed for ${secs(def.rally.routTicks)}`,
+    )
   if (def.splitInto) traits.push(`Splits into ${def.splitInto.count}× ${ENEMIES[def.splitInto.type].name} on death`)
   if (def.elite) traits.push(`Elite — Snipers deal +${SNIPER_ELITE_BONUS_PCT}% damage to it`)
   if ((def.shield ?? 0) > 0) traits.push(`Shield ${def.shield} — hits dealing ${def.shield} or less bounce off entirely (scales with waves)`)

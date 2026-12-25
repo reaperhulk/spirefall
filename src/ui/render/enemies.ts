@@ -21,6 +21,8 @@ const ENEMY_RADIUS: Record<string, number> = {
   splitling: 5,
   wraith: 8,
   carrier: 13,
+  sapper: 9,
+  herald: 11,
   boss: 16,
   boss2: 16,
   boss3: 15,
@@ -246,7 +248,7 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
 
 // One creature around the origin, with no board, health or status around it —
 // the battlefield, the Codex and the scouting report all draw this.
-type Creature = Pick<Enemy, 'id' | 'type' | 'phased' | 'broodCooldown' | 'mechActiveTicks' | 'mechCooldown'>
+type Creature = Pick<Enemy, 'id' | 'type' | 'phased' | 'broodCooldown' | 'mechActiveTicks' | 'mechCooldown' | 'jamCooldown'>
 function drawCreature(
   ctx: CanvasRenderingContext2D,
   e: Creature,
@@ -402,6 +404,93 @@ function drawCreature(
       ctx.fillStyle = '#0b0e14'
       circle(ctx, r * 0.8, 0, 1.8)
       ctx.fill()
+      break
+    }
+    case 'sapper': {
+      // A stooped miner, the next charge sparking on its back as it nears
+      // the throw.
+      const swing = Math.sin(phase * 2)
+      const ready = 1 - (e.jamCooldown ?? 0) / (ENEMIES.sapper.jam?.everyTicks ?? 120)
+      ctx.rotate(heading)
+      ctx.strokeStyle = color
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      for (const side of [-1, 1]) {
+        ctx.moveTo(-r * 0.1, side * r * 0.4)
+        ctx.lineTo(side * swing * r * 0.45, side * r * 1.0)
+      }
+      ctx.stroke()
+      ctx.fillStyle = color
+      ellipse(ctx, 0, 0, r * 0.95, r * 0.75)
+      ctx.fill()
+      ctx.fillStyle = '#5b4526' // hard hat brim and lamp
+      circle(ctx, r * 0.45, 0, r * 0.5)
+      ctx.fill()
+      ctx.fillStyle = '#fff6cf'
+      circle(ctx, r * 0.85, 0, r * 0.18)
+      ctx.fill()
+      ctx.fillStyle = '#1b2030' // the charge
+      circle(ctx, -r * 0.65, 0, r * 0.55)
+      ctx.fill()
+      ctx.strokeStyle = '#9fd8ff'
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      ctx.arc(-r * 0.65, 0, r * 0.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, ready)))
+      ctx.stroke()
+      ctx.lineWidth = 1
+      break
+    }
+    case 'herald': {
+      // A drummer-general: war banner over the shoulder, curled horn ahead,
+      // and the reach of its call breathing on the ground.
+      ctx.strokeStyle = color
+      for (const beat of [0, 0.5]) {
+        const age = (t0 * 0.012 + beat) % 1
+        ctx.globalAlpha = 0.35 * (1 - age)
+        circle(ctx, 0, 0, r + age * r * 1.6)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+      ctx.save()
+      ctx.rotate(heading)
+      const swing = Math.sin(phase * 1.6)
+      ctx.lineWidth = 2.4
+      ctx.beginPath()
+      for (const side of [-1, 1]) {
+        ctx.moveTo(-r * 0.2, side * r * 0.5)
+        ctx.lineTo(side * swing * r * 0.4 - r * 0.1, side * r * 1.05)
+      }
+      ctx.stroke()
+      ctx.fillStyle = color
+      ellipse(ctx, 0, 0, r * 0.95, r * 0.8)
+      ctx.fill()
+      ctx.fillStyle = '#7a3014'
+      ellipse(ctx, -r * 0.25, 0, r * 0.5, r * 0.62)
+      ctx.fill()
+      ctx.strokeStyle = '#ffe3b0' // the horn
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.arc(r * 0.75, r * 0.35, r * 0.55, Math.PI * 1.1, Math.PI * 1.95)
+      ctx.stroke()
+      ctx.restore()
+      // The banner stands upright whichever way it marches.
+      ctx.strokeStyle = '#d9c6a5'
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.3, 0)
+      ctx.lineTo(-r * 0.3, -r * 1.7)
+      ctx.stroke()
+      const wave = Math.sin(t0 * 0.12) * 1.5
+      ctx.fillStyle = '#d8452e'
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.3, -r * 1.7)
+      ctx.quadraticCurveTo(r * 0.3, -r * 1.75 + wave, r * 0.85, -r * 1.55)
+      ctx.lineTo(r * 0.5, -r * 1.2 + wave * 0.5)
+      ctx.lineTo(r * 0.85, -r * 0.85)
+      ctx.quadraticCurveTo(r * 0.3, -r * 0.8 - wave, -r * 0.3, -r * 0.9)
+      ctx.closePath()
+      ctx.fill()
+      ctx.lineWidth = 1
       break
     }
     case 'boss_final': {

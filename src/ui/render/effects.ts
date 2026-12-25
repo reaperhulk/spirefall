@@ -83,11 +83,11 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
           ctx.fill()
         }
         ctx.globalAlpha = 1
-        glow(ctx, x, y, fx.crit ? 12 : 8, COLORS.towers.cannon, 0.55)
+        glow(ctx, x, y, fx.crit ? 12 : 8, (fx.color ?? COLORS.towers.cannon), 0.55)
         ctx.fillStyle = fx.crit ? '#ffffff' : '#2c2418'
         circle(ctx, x, y, fx.crit ? 4.5 : 3.5)
         ctx.fill()
-        ctx.strokeStyle = COLORS.towers.cannon
+        ctx.strokeStyle = (fx.color ?? COLORS.towers.cannon)
         ctx.lineWidth = 1.5
         circle(ctx, x, y, fx.crit ? 4.5 : 3.5)
         ctx.stroke()

@@ -59,6 +59,11 @@ and the release profile for current measurements.
 >   guardian, victory and Crucible milestones. `src/harness/pacing.ts` and
 >   `scripts/profile-careers.ts` measure careers end to end, and the envelope
 >   pins income growth and prestige speed-up.
+> - **Sapper and Hornbearer** (rules 8): two enemies that act on the board.
+>   Sappers jam the nearest fighting tower; overcharging it clears the jam.
+>   Hornbearers hurry ground allies that are not slowed, and rout them when
+>   they fall. `recastBrutes` in `waves.ts` swaps them in for Brutes, so the
+>   wave draw and its weight are the same as under rules 7.
 > - **Contracts** (`src/data/contracts.ts`, `src/engine/contracts.ts`): three
 >   standing per-run goals held in `MetaState`, drawn from the account's own
 >   record so a reload cannot reroll them, with target and pay fixed at the

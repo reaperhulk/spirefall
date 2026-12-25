@@ -49,6 +49,8 @@ type SoundKind = TacticalCue
   | 'place'
   | 'upgrade'
   | 'contract'
+  | 'jam'
+  | 'rout'
   | 'sell'
   | 'repair'
   | 'denied'
@@ -110,6 +112,16 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { freq: 880, dur: 0.3, type: 'fm', gain: 0.034, ratio: 2, index: 0.9, at: 0.11 },
     { freq: 1319, dur: 0.6, type: 'fm', gain: 0.036, ratio: 2, index: 0.9, at: 0.22 },
     { freq: 220, dur: 0.35, type: 'pluck', gain: 0.045, at: 0.22 },
+  ],
+  // Jam: a fizzing thud, power draining down out of the tower.
+  jam: [
+    { freq: 1900, dur: 0.12, type: 'noise', gain: 0.03, q: 5, sweep: 0.4, at: 0 },
+    { freq: 330, dur: 0.24, type: 'sawtooth', gain: 0.022, sweep: 0.35, at: 0.03 },
+  ],
+  // Rout: the horn cracks and falls away.
+  rout: [
+    { freq: 392, dur: 0.22, type: 'sawtooth', gain: 0.03, attack: 0.02, at: 0 },
+    { freq: 294, dur: 0.5, type: 'sawtooth', gain: 0.034, attack: 0.02, sweep: 0.55, at: 0.18 },
   ],
   sell: [
     { freq: 587, dur: 0.11, type: 'pluck', gain: 0.04, at: 0 },
@@ -334,6 +346,7 @@ const REVERB_SEND: Partial<Record<SoundKind, number>> = {
   cataclysm: 0.28,
   carapace: 0.16,
   gale: 0.2,
+  rout: 0.16,
   meteor: 0.2,
   frost_nova: 0.22,
   gold_rush: 0.16,
@@ -578,6 +591,15 @@ export class Sfx {
           break
         case 'boss_carapace':
           this.play('carapace')
+          break
+        case 'tower_jammed':
+          this.play('jam', panFromX(e.to.x))
+          break
+        case 'jam_cleared':
+          this.play('overcharge', panFromX(e.at.x))
+          break
+        case 'horde_routed':
+          this.play('rout', panFromX(e.at.x))
           break
         case 'boss_gale':
           this.play('gale')

@@ -89,7 +89,7 @@ bosses, victory and ascension, voiced differently in each biome.
 
 See [the second-review implementation report](docs/second-review-implementation.md)
 for the current checklist, measurements, build-family results and validation limits.
-New runs use rules 7; existing saved runs and replays retain their original rules.
+New runs use rules 8; existing saved runs and replays retain their original rules.
 The [September 27 project review](docs/project-review.md) lists the rules-7
 correctness fixes and the tooling changes that shipped with them.
 

@@ -6,7 +6,7 @@ import { placementPreview } from '../placementPreview'
 
 // Each tower type has its own silhouette; attacking turrets rotate to face
 // their last target (session.aim, fed by tower_fired events).
-import { ABILITIES, LANCE_MAX_STACKS, VETERANCY_TIERS, mintStars, towerTier, veterancyStars } from '../../data/content'
+import { ABILITIES, ENEMIES, LANCE_MAX_STACKS, VETERANCY_TIERS, mintStars, towerTier, veterancyStars } from '../../data/content'
 import type { Tower } from '../../engine/types'
 import type { MapDef } from '../../data/maps'
 import { towerRangeOnBoard } from '../../engine/combat'
@@ -136,6 +136,32 @@ export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, 
     // Overcharge: an armed tower burns white-hot until the shot spends it.
     if (t.overcharged) {
       glow(ctx, cx, cy, CELL_PX * 0.6, '#ffffff', 0.35 + 0.15 * Math.sin(t0 * 0.25))
+    }
+
+    // Jammed by a Sapper: dimmed, wrapped in crawling arcs, a clock running
+    // down. It reads as "off", and Overcharge is what turns it back on.
+    if ((t.jamTicks ?? 0) > 0) {
+      ctx.fillStyle = 'rgba(8, 12, 24, 0.62)'
+      ctx.fillRect(gx + 3, gy + 3, CELL_PX - 6, CELL_PX - 6)
+      ctx.strokeStyle = '#9fd8ff'
+      ctx.lineWidth = 1.5
+      const flick = settings.reducedMotion ? 0 : Math.floor(t0 / 3)
+      for (let arc = 0; arc < 3; arc++) {
+        ctx.beginPath()
+        for (let i = 0; i <= 4; i++) {
+          const ax = gx + 6 + (i * (CELL_PX - 12)) / 4
+          const ay = gy + 9 + arc * 8 + (((flick * 5 + i * 7 + arc * 3) % 5) - 2) * 1.6
+          if (i === 0) ctx.moveTo(ax, ay)
+          else ctx.lineTo(ax, ay)
+        }
+        ctx.stroke()
+      }
+      ctx.strokeStyle = '#ffd27a'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(cx, cy, CELL_PX * 0.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, t.jamTicks! / (ENEMIES.sapper.jam?.durationTicks ?? 60)))
+      ctx.stroke()
+      ctx.lineWidth = 1
     }
 
     // Tier pips + enhancement badge, on top of everything.

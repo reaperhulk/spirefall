@@ -103,7 +103,11 @@ test('a defended wave plays out: enemies die, bounties arrive, build phase retur
 
 test('the rogue-lite loop closes in the browser: defeat → sparks → spire tree → stronger next run', async ({
   page,
+  context,
 }) => {
+  // The copy buttons only say ✓ once the clipboard accepts, and a browser
+  // that has not been asked refuses.
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const errors = await boot(page, 'e2e-loop')
   // Mount a light defense — sparks pay for PROGRESS (waves cleared + kills),
   // so a totally undefended collapse would bank nothing to spend below.

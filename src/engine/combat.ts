@@ -219,12 +219,22 @@ function applySlow(enemy: Enemy, slowFactor: number, slowTicks: number, state: R
 export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, events: GameEvent[]): void {
   const blocked = blockedGrid(map, state.towers)
   let arrived: number[] = []
+  const horns = state.enemies.filter((e) => e.hp > 0 && ENEMIES[e.type].rally)
 
   for (const enemy of state.enemies) {
     let budget = enemy.slowTicks > 0 ? Math.max(1, Math.floor((enemy.speed * enemy.slowFactor) / 100)) : enemy.speed
     // Frostfen pools: soft ground drags at ground enemies (fliers skip it).
     if (map.marsh.length > 0 && !ENEMIES[enemy.type].flying && map.marsh[cellIndex(map, cellOf(enemy.pos))]) {
       budget = Math.max(1, Math.floor((budget * MARSH_SPEED_PCT) / 100))
+    }
+    // The horn: ground allies in earshot of a living Hornbearer hurry on,
+    // unless something is already slowing (or a gale already driving) them.
+    if (horns.length > 0 && enemy.slowTicks === 0 && !ENEMIES[enemy.type].flying && !ENEMIES[enemy.type].rally) {
+      const horn = horns.find((h) => {
+        const { radius } = ENEMIES[h.type].rally!
+        return distSq(h.pos, enemy.pos) <= radius * radius
+      })
+      if (horn) budget = Math.floor((budget * ENEMIES[horn.type].rally!.speedPct) / 100)
     }
     // Hoarfrost Wind (wave boon): the whole horde wades through it.
     if (state.activeBoon === 'frosted') {
@@ -403,6 +413,10 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
   for (const tower of state.towers) {
     if (TOWERS[tower.type].support) continue // support towers don't fight
     if ((tower.overchargeCd ?? 0) > 0) tower.overchargeCd = tower.overchargeCd! - 1
+    if ((tower.jamTicks ?? 0) > 0) {
+      tower.jamTicks = tower.jamTicks! - 1
+      continue
+    }
     if (modernRules(state) && state.doctrine === 'siege' && (tower.type === 'sniper' || tower.type === 'lance')) {
       const held = state.enemies.find(e => e.id === tower.siegeTarget && e.hp > 0 && !e.phased)
       if (held && distSq(held.pos, cellCenter(tower.cell)) <= towerRangeOnBoard(state, map, tower) * towerRangeOnBoard(state, map, tower)) tower.siegeAim = Math.min(45, (tower.siegeAim ?? 0) + 1)
@@ -902,6 +916,33 @@ export function bossMechanics(state: RunState, events: GameEvent[]): void {
   }
 }
 
+// Sappers: each throws at the nearest fighting tower in reach that is not
+// already jammed. Ties go to the older tower (array order is id order).
+export function sappersThrow(state: RunState, events: GameEvent[]): void {
+  for (const e of state.enemies) {
+    const jam = ENEMIES[e.type].jam
+    if (!jam || e.hp <= 0) continue
+    if ((e.jamCooldown ?? 0) > 0) {
+      e.jamCooldown = e.jamCooldown! - 1
+      continue
+    }
+    let best: Tower | null = null
+    let bestSq = jam.radius * jam.radius + 1
+    for (const tower of state.towers) {
+      if (TOWERS[tower.type].support || (tower.jamTicks ?? 0) > 0) continue
+      const d = distSq(e.pos, cellCenter(tower.cell))
+      if (d < bestSq) {
+        best = tower
+        bestSq = d
+      }
+    }
+    if (!best) continue // holds the charge until a tower comes into reach
+    best.jamTicks = jam.durationTicks
+    e.jamCooldown = jam.everyTicks
+    events.push({ type: 'tower_jammed', id: best.id, by: e.id, from: { ...e.pos }, to: cellCenter(best.cell) })
+  }
+}
+
 export function carrierBroods(state: RunState, events: GameEvent[]): void {
   const children: Enemy[] = []
   for (const carrier of state.enemies) {
@@ -1096,6 +1137,7 @@ export function tickCoins(state: RunState, map: MapDef, events: GameEvent[]): vo
 export function collectDead(state: RunState, events: GameEvent[]): void {
   const survivors: Enemy[] = []
   const children: Enemy[] = []
+  const routs: { pos: Vec; type: Enemy['type'] }[] = []
   const bursts: { pos: Vec; damage: number }[] = [] // rules 7: Shatterheart, after the pass
   for (const e of state.enemies) {
     if (e.hp > 0) {
@@ -1180,6 +1222,7 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
       events.push({ type: 'spire_repaired', amount: 1, cost: 0, spireHp: state.spireHp })
     }
 
+    if (ENEMIES[e.type].rally) routs.push({ pos: { ...e.pos }, type: e.type })
     // Splitters burst into shards where they fell.
     const split = ENEMIES[e.type].splitInto
     if (split) {
@@ -1225,6 +1268,18 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
       other.hp -= dealt
       state.damageByTower.frost = (state.damageByTower.frost ?? 0) + dealt
     }
+  }
+  // A fallen Hornbearer turns its own horn against the column.
+  for (const rout of routs) {
+    const { radius, routPct, routTicks } = ENEMIES[rout.type].rally!
+    let count = 0
+    for (const e of survivors) {
+      if (e.hp <= 0 || distSq(rout.pos, e.pos) > radius * radius) continue
+      e.slowFactor = Math.min(e.slowTicks > 0 ? e.slowFactor : 100, routPct)
+      e.slowTicks = Math.max(e.slowTicks, routTicks)
+      count += 1
+    }
+    events.push({ type: 'horde_routed', at: rout.pos, count })
   }
   // Children have the highest ids, so appending keeps spawn order stable.
   state.enemies = survivors.concat(children)

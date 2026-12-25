@@ -1,4 +1,4 @@
-import { AA_TOWER_LIST, CARAPACE_BREAK_DAMAGE, ENEMIES, TOWERS } from '../data/content'
+import { AA_TOWER_LIST, CARAPACE_BREAK_DAMAGE, ENEMIES, TOWERS, towerTier } from '../data/content'
 import { damageBreakdown } from '../engine/combat'
 import type { EnemyType, RunState } from '../engine/types'
 
@@ -31,9 +31,13 @@ export function threatsOf(state: RunState, type: EnemyType): Threat[] {
     const breakers = able.filter((t) => damageBreakdown(state, t).effective >= CARAPACE_BREAK_DAMAGE).length
     threats.push({ trait: 'Raises a carapace', met: breakers > 0, answer: breakers > 0 ? `${breakers} can crack it` : `needs a ${CARAPACE_BREAK_DAMAGE}-damage hit` })
   }
-  if (def.mech?.kind === 'gale') {
+  if (def.mech?.kind === 'gale' || def.rally) {
     const frost = fighters.filter((t) => t.type === 'frost').length
     threats.push({ trait: 'Hastens the horde', met: frost > 0, answer: frost > 0 ? `${frost} Frost to calm it` : 'needs Frost' })
+  }
+  if (def.jam) {
+    const reach = fighters.filter((t) => towerTier(t.type, t.tier).range > def.jam!.radius).length
+    threats.push({ trait: 'Jams the nearest tower', met: reach >= 2, answer: reach >= 2 ? `${reach} outrange it` : 'needs two towers that outrange it' })
   }
   return threats
 }

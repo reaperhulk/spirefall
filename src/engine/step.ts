@@ -1,4 +1,4 @@
-import { ASSAULTS, assaultActive, canSpecialize, familyRelicsAvailable, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, specializationCost, swappableRelics, warSupply } from './campaign'
+import { ASSAULTS, assaultActive, canSpecialize, familyRelicsAvailable, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
 import { BUILD_FAMILIES } from '../data/buildFamilies'
 import { navigation } from './navigation'
 import { COMMAND_CHARGES, COMMAND_RECHARGE_TICKS, commandChargeCap, DOCTRINES } from '../data/doctrines'
@@ -53,6 +53,7 @@ import {
   tickCoins,
   bossMechanics,
   carrierBroods,
+  sappersThrow,
   castAbility,
   collectDead,
   drawRelicOffer,
@@ -115,6 +116,7 @@ export function step(state: RunState, commands: Command[]): StepResult {
     } else {
       enemyAuras(s, events)
       bossMechanics(s, events)
+      sappersThrow(s, events)
       carrierBroods(s, events)
       towersFire(s, map, field, events)
       beamFire(s, map, events)
@@ -190,6 +192,10 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       s.supply = warSupply(s) - 1
       tower.cooldown = 0
       tower.overcharged = true
+      if ((tower.jamTicks ?? 0) > 0) {
+        tower.jamTicks = 0
+        events.push({ type: 'jam_cleared', id: tower.id, at: cellCenter(tower.cell) })
+      }
       events.push({ type: 'doctrine_trigger', doctrine: 'war_economy', id: tower.id, at: cellCenter(tower.cell) })
       return
     }
@@ -220,7 +226,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       s.wave = wave
       s.waveBudget = waveBudget
       s.hpScalePct = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave)) / 100)
-      const generated = generateWave(s.rng.waves, wave, fielded)
+      const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
       s.rng.waves = generated.rng
       s.activeAffix = generated.affix
       s.pendingSpawns = generated.spawns.map((p) => ({ type: p.type, tick: s.tick + p.tick }))
@@ -369,6 +375,10 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       if ((s.commandCharges ?? COMMAND_CHARGES) <= 0) return reject(command, 'command charges recharging', events)
       s.commandCharges = (s.commandCharges ?? COMMAND_CHARGES) - 1
       tower.overcharged = true
+      if ((tower.jamTicks ?? 0) > 0) {
+        tower.jamTicks = 0
+        events.push({ type: 'jam_cleared', id: tower.id, at: cellCenter(tower.cell) })
+      }
       events.push({ type: 'tower_overcharged', id: tower.id, cell: tower.cell })
       return
     }
@@ -551,7 +561,7 @@ export interface WavePreview {
 export function previewNextWave(s: RunState): WavePreview | null {
   if (s.phase !== 'build') return null
   const { wave, fielded } = nextWaveBudget(s)
-  const generated = generateWave(s.rng.waves, wave, fielded)
+  const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
   const counts: Partial<Record<EnemyType, number>> = {}
   // Mirror spawnDue's HP math exactly so the threat estimate can never lie.
   const nextHpScale = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave)) / 100)
@@ -675,6 +685,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
       burnTicks: 0,
       burnPerTick: 0,
       overcharge: 0,
+      ...(def.jam ? { jamCooldown: Math.floor(def.jam.everyTicks / 2) } : {}),
       mechCooldown: def.mech ? def.mech.everyTicks : 0,
       mechActiveTicks: 0,
       brittleTicks: 0,

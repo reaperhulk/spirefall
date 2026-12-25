@@ -31,7 +31,7 @@ function hunt(id: string, name: string, enemy: EnemyType, perWave: number): Cont
     name,
     goal: (n) => `Fell ${n} ${ENEMIES[enemy].name}s in one run`,
     available: (meta) => meta.bestWave >= ENEMIES[enemy].unlockWave + 2,
-    target: (meta) => Math.max(4, Math.floor(perWave * (reach(meta) - ENEMIES[enemy].unlockWave + 1))),
+    target: (meta) => Math.max(perWave < 1 ? 2 : 4, Math.floor(perWave * (reach(meta) - ENEMIES[enemy].unlockWave + 1))),
     progress: (run) => run.killsByEnemy[enemy] ?? 0,
     payPct: 80,
   }
@@ -43,6 +43,8 @@ export const CONTRACTS: ContractDef[] = [
   hunt('hunt_flier', 'Clip Their Wings', 'flier', 5),
   hunt('hunt_brute', 'Heavy Lifting', 'brute', 3),
   hunt('hunt_shieldbearer', 'Shieldbreaker', 'shieldbearer', 2.5),
+  hunt('hunt_sapper', 'Cut the Fuse', 'sapper', 0.8),
+  hunt('hunt_herald', 'Silence the Horn', 'herald', 0.7),
   hunt('hunt_splitter', 'Come Apart', 'splitter', 2),
   hunt('hunt_wraith', 'Grave Business', 'wraith', 2),
   hunt('hunt_healer', 'No Second Wind', 'healer', 2),

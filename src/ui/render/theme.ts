@@ -20,6 +20,8 @@ export const ENEMY_COLORS: Record<string, string> = {
   splitling: '#f0a45d',
   wraith: '#9aa5ce',
   carrier: '#d16d9e',
+  sapper: '#e8b04a',
+  herald: '#ff8f5a',
   boss: '#ff007c',
   boss2: '#c53b53',
   boss3: '#ffc777',
@@ -45,12 +47,15 @@ export const ENEMY_COLORS_ASSIST: Record<string, string> = {
   splitling: '#e7b3d0', // lighter step of splitter
   wraith: '#999999', // grey
   carrier: '#aa4499', // deep purple
+  sapper: '#ddaa33', // ochre
+  herald: '#ff7755', // coral
   boss: '#ee3377', // magenta
   boss2: '#0077bb', // strong blue
   boss3: '#eecc66', // pale gold
   boss4: '#ddccff', // pale violet
   boss5: '#117733', // deep green
   boss6: '#66ccee', // sky blue (Okabe–Ito adjacent)
+  boss_final: '#fff3c4', // near white
 }
 
 

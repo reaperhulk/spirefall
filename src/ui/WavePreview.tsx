@@ -93,6 +93,16 @@ export function WavePreview({
                     ✚
                   </span>
                 )}
+                {ENEMIES[type].jam && (
+                  <span className="mech-mark" data-testid={`jam-mark-${type}`} title="Jams the nearest tower. Overcharge the tower to free it.">
+                    ⚡
+                  </span>
+                )}
+                {ENEMIES[type].rally && (
+                  <span className="mech-mark" data-testid={`rally-mark-${type}`} title="Hurries ground allies near it. Slows cancel the horn, and its followers rout when it falls.">
+                    ⚑
+                  </span>
+                )}
                 {ENEMIES[type].splitInto && (
                   <span
                     className="brood-mark"
