@@ -285,3 +285,5 @@ button.preview-unit:hover {
   .codex-head .codex-tabs { order: 1; flex: 1 0 100%; flex-wrap: wrap; gap: 5px; }
   .codex-head .codex-tab { flex: 1 1 auto; padding: 5px 8px; }
 }
+.news-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #ffd67a; vertical-align: 2px; }
+.ghost-btn.news-btn { border-color: #a87c30; color: #ffd67a; }

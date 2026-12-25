@@ -41,7 +41,7 @@ it('an hour on one battlefield, then every other, never piles up sound', () => {
   expect(oneBed).toBeGreaterThan(0)
   for (let i = 0; i < 3600; i++) {
     clock.currentTime += 1
-    place.update(ctx, out, 'verdant', 1, i % 90 > 45, (i % 300) / 300)
+    place.update(ctx, out, 'verdant', 1, i % 90 > 45, (i % 300) / 300, i % 700 > 350)
   }
   expect(running.size, 'details end by themselves').toBe(oneBed)
   for (const biome of BIOME_IDS) {

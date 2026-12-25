@@ -28,7 +28,7 @@ interface KeyboardOptions {
   setShowTree: Setter<boolean>
   setShowSettings: Setter<boolean>
   setShowStats: Setter<boolean>
-  setShowCodex: Setter<boolean>
+  setShowCodex: Setter<boolean | 'news'>
   setShowDaily: Setter<boolean>
   setShowChronicle: Setter<boolean>
   setRockCell: Setter<CellPos | null>

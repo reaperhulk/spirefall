@@ -11,6 +11,7 @@ import { TowerCard } from './TowerCard'
 import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
 import { ContractBoard } from './ContractBoard'
+import { markNewsRead, newsUnread } from './news'
 import { canOfferClearing, ClearRock } from './ClearRock'
 import { DECREES } from '../engine/decrees'
 import { canCallEarly, earlyGold } from '../engine/early'
@@ -151,6 +152,11 @@ export default function App() {
     return { meta, run, linkReplay, back: back !== null, recording: linkSeed === null ? (save?.recording ?? back?.recording) : undefined }
   })
   const [meta, setMeta] = useState(boot.meta)
+  // Nothing is news to somebody who has just arrived.
+  const [news, setNews] = useState(() => {
+    if (boot.meta.runs === 0) markNewsRead()
+    return newsUnread()
+  })
   const [session, setSession] = useState(() => new GameSession(boot.run, boot.recording))
   const [summary, setSummary] = useState<RunSummary | null>(null)
   // The Spire's collapse plays out before the results cover the board.
@@ -179,7 +185,7 @@ export default function App() {
   const [showReview, setShowReview] = useState(false)
   const [buildOpen, setBuildOpen] = useState(false)
   const [reviewFocus, setReviewFocus] = useState<CellPos | null>(null)
-  const [showCodex, setShowCodex] = useState(false)
+  const [showCodex, setShowCodex] = useState<boolean | 'news'>(false)
   const [showDaily, setShowDaily] = useState(false)
   const [showStands, setShowStands] = useState<boolean | StandId>(false)
   const [standResult, setStandResult] = useState<StandOutcome | null>(null)
@@ -268,7 +274,7 @@ export default function App() {
 
   useSyncExternalStore(session.subscribe, session.getVersion)
   useEffect(() => {
-    session.setSuspended(showTree || showSettings || showStats || showCodex || showDaily || showStands !== false || showChronicle || showPlan !== false || showMenu || showReview || confirm !== null)
+    session.setSuspended(showTree || showSettings || showStats || showCodex !== false || showDaily || showStands !== false || showChronicle || showPlan !== false || showMenu || showReview || confirm !== null)
     return () => { session.setSuspended(false) }
   }, [session, showTree, showSettings, showStats, showCodex, showDaily, showStands, showChronicle, showPlan, showMenu, showReview, confirm, victoryPrompt])
   const state = session.state
@@ -747,7 +753,7 @@ export default function App() {
   // victory prompt, run over).
   const autoStart = uiSettings.autoStart
   useEffect(() => {
-    if (!autoStart || summary || victoryPrompt || showTree || showSettings || showStats || showCodex || showDaily || showStands !== false || showChronicle || showPlan || showMenu || showReview || confirm) return
+    if (!autoStart || summary || victoryPrompt || showTree || showSettings || showStats || showCodex !== false || showDaily || showStands !== false || showChronicle || showPlan || showMenu || showReview || confirm) return
     // A pending relic or cataclysm choice pauses the conveyor — firing
     // start_wave into the gate would just spam rejections into the log.
     if (state.phase !== 'build' || state.relicOffer !== null || state.cataclysmOffer !== null) return
@@ -934,7 +940,7 @@ export default function App() {
           
         </div>
         <span className="hud-gold" data-testid="gold">⛀ {state.gold}</span>
-        <button className="ghost-btn" data-testid="open-menu" aria-haspopup="dialog" onClick={() => setShowMenu(true)}>Menu</button>
+        <button className="ghost-btn" data-testid="open-menu" aria-haspopup="dialog" onClick={() => setShowMenu(true)}>Menu{news && <i className="news-dot" role="img" aria-label="Something new" />}</button>
       </header>
 
       {/* Invisible narrator: screen readers hear the run's major beats. */}
@@ -1488,6 +1494,9 @@ export default function App() {
           >
             <Icon name="book" /> Codex
           </button>
+          {news && <button className="ghost-btn news-btn" data-testid="open-news" onClick={() => { setShowMenu(false); setCodexFocus(null); setShowCodex('news') }}>
+            <Icon name="star" /> What’s new
+          </button>}
           <button
             className="ghost-btn"
             onClick={() => { setShowMenu(false); setShowChronicle(true) }}
@@ -1591,7 +1600,9 @@ export default function App() {
           state={state}
           meta={meta}
           focusEnemy={codexFocus}
+          open={showCodex === 'news' ? 'news' : 'enemies'}
           onClose={() => {
+            setNews(newsUnread())
             setShowCodex(false)
             setCodexFocus(null)
           }}

@@ -122,9 +122,17 @@ function grain(ctx: BaseAudioContext, out: AudioNode, noise: AudioBuffer, at: nu
 }
 
 /** One small sound that belongs to this place. */
-export function ambientDetail(ctx: BaseAudioContext, bus: AudioNode, noise: AudioBuffer, biome: BiomeId, at: number): void {
+export function ambientDetail(ctx: BaseAudioContext, bus: AudioNode, noise: AudioBuffer, biome: BiomeId, at: number, night = false): void {
   const out = pan(ctx, bus)
-  if (biome === 'verdant') {
+  if (night && (biome === 'verdant' || biome === 'highlands' || biome === 'shore')) {
+    // After dark, crickets: short trills, answered or not.
+    const pitch = between(3900, 4700)
+    let t = at
+    for (let trill = 1 + Math.floor(Math.random() * 3); trill > 0; trill--) {
+      for (let i = 0; i < 3; i++) tone(ctx, out, t + i * 0.034, pitch, pitch * 0.98, 0.026, 0.016)
+      t += between(0.24, 0.32)
+    }
+  } else if (biome === 'verdant') {
     // A bird: a few quick notes on its own small phrase.
     const pitch = between(2300, 3700)
     const notes = 2 + Math.floor(Math.random() * 4)
@@ -187,7 +195,7 @@ export class Ambience {
   private detailAt = 0
 
   /** Called a few times a second; `level` 0 is silence. */
-  update(ctx: BaseAudioContext, destination: AudioNode, biome: BiomeId, level: number, fighting: boolean, weather = 0): void {
+  update(ctx: BaseAudioContext, destination: AudioNode, biome: BiomeId, level: number, fighting: boolean, weather = 0, night = false): void {
     const now = ctx.currentTime
     if (ctx !== this.ctx || !this.bus || !this.air) {
       this.ctx = ctx
@@ -213,8 +221,8 @@ export class Ambience {
     if (now < this.detailAt) return
     const [lo, hi] = DETAIL_GAP[biome]
     this.detailAt = now + between(lo, hi)
-    // Birds keep out of a fight, and out of the rain.
-    if (!((fighting || weather > 0) && biome === 'verdant')) ambientDetail(ctx, this.bus, this.air, biome, now + 0.05)
+    // Birds and crickets keep out of a fight, and out of the rain.
+    if (!((fighting || weather > 0) && biome === 'verdant')) ambientDetail(ctx, this.bus, this.air, biome, now + 0.05, night)
   }
 
   private stopBed(now: number): void {

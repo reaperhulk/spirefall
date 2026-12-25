@@ -10,6 +10,7 @@ import type { MetaState, VowId } from '../engine/types'
 import { ASSAULTS, type AssaultId } from '../engine/campaign'
 import { DOCTRINES, type DoctrineId } from '../data/doctrines'
 import { ChoiceSigil } from './ChoiceSigil'
+import { markNewsRead, NEWS } from './news'
 import { CLEAR_COST, CLEAR_COST_STEP } from '../engine/clearing'
 import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
@@ -84,7 +85,7 @@ import {
 // Everything renders straight from the data files — the same objects the
 // engine reads — so the reference can never drift from the sim.
 
-type CodexTab = 'enemies' | 'towers' | 'relics' | 'fields' | 'mechanics'
+export type CodexTab = 'enemies' | 'towers' | 'relics' | 'fields' | 'mechanics' | 'news'
 
 const secs = (ticks: number): string => {
   const s = ticks / 30
@@ -306,14 +307,16 @@ export function CodexModal({
   state,
   meta,
   focusEnemy,
+  open = 'enemies',
   onClose,
 }: {
   state: RunState
   meta: MetaState
   focusEnemy?: EnemyType | null
+  open?: CodexTab
   onClose: () => void
 }) {
-  const [tab, setTab] = useState<CodexTab>('enemies')
+  const [tab, setTab] = useState<CodexTab>(open)
   const bodyRef = useRef<HTMLDivElement | null>(null)
 
   // Effective vs base: when this run modifies a number (Spire Tree, relics,
@@ -331,6 +334,10 @@ export function CodexModal({
     state.relics.includes('quickdraw') ||
     state.vow === 'long_watch' ||
     state.relics.includes('longsight')
+
+  useEffect(() => {
+    if (tab === 'news') markNewsRead()
+  }, [tab])
 
   // Opened from a wave-preview chip: land on that enemy's entry.
   useEffect(() => {
@@ -356,7 +363,7 @@ export function CodexModal({
         <div className="codex-head">
           <h2>Codex</h2>
           <div className="codex-tabs" role="tablist">
-            {(['enemies', 'towers', 'relics', 'fields', 'mechanics'] as CodexTab[]).map((t) => (
+            {(['enemies', 'towers', 'relics', 'fields', 'mechanics', 'news'] as CodexTab[]).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -365,7 +372,7 @@ export function CodexModal({
                 data-testid={`codex-tab-${t}`}
                 onClick={() => setTab(t)}
               >
-                {t === 'enemies' ? 'Enemies' : t === 'towers' ? 'Towers' : t === 'relics' ? 'Relics' : t === 'fields' ? 'Battlefields' : 'Mechanics'}
+                {t === 'enemies' ? 'Enemies' : t === 'towers' ? 'Towers' : t === 'relics' ? 'Relics' : t === 'fields' ? 'Battlefields' : t === 'news' ? 'What’s new' : 'Mechanics'}
               </button>
             ))}
           </div>
@@ -530,6 +537,14 @@ export function CodexModal({
             </>
           )}
 
+          {tab === 'news' && NEWS.map((n) => (
+            <div key={n.title} className="codex-entry">
+              <div className="codex-entry-head">
+                <strong>{n.title}</strong>
+              </div>
+              <p className="codex-trait">{n.body}</p>
+            </div>
+          ))}
           {tab === 'mechanics' && (
             <>
               {MECHANICS.map((m) => (

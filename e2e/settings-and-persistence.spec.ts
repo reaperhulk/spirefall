@@ -258,3 +258,22 @@ test('planning pauses combat and remapped hold-beam controls remain usable', asy
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('spirefall-settings')!).keyBindings.b)).toBe('j')
   expect(errors).toEqual([])
 })
+
+test('a returning player is pointed at what is new, once', async ({ page }) => {
+  const errors = await boot(page, 'e2e-news')
+  await expect(page.locator('.news-dot')).toHaveCount(0) // nothing is news on a first visit
+  await page.evaluate(() => {
+    window.__harness.getMeta().runs = 3
+    window.dispatchEvent(new Event('pagehide'))
+    localStorage.removeItem('spirefall-news')
+  })
+  await page.reload()
+  await expect(page.locator('.news-dot')).toBeVisible()
+  await clickMenu(page, 'open-news')
+  await expect(page.getByTestId('codex-modal')).toContainText('Clear the ground')
+  await page.getByLabel('Close the codex').click()
+  await expect(page.locator('.news-dot')).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.news-dot')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
