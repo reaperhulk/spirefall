@@ -69,3 +69,28 @@ test('the battle brief describes the armed tower, then the readiness for the nex
   await expect(brief).toContainText('Chains to')
   expect(errors).toEqual([])
 })
+
+test('the send button calls the next wave once the gate is empty', async ({ page }) => {
+  await boot(page, 'e2e-early')
+  await page.addInitScript(() => {
+    const save = JSON.parse(localStorage.getItem('spirefall-save')!)
+    if (save.run.wave > 0) return
+    Object.assign(save.run, { wave: 2, wavesCleared: 2, waveBudget: 60, spireHp: 400, spireMaxHp: 400 })
+    delete save.recording
+    localStorage.setItem('spirefall-save', JSON.stringify(save))
+  })
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  await page.reload()
+  const button = page.getByTestId('start-wave')
+  await button.click()
+  await expect(button).toBeDisabled()
+  await page.evaluate(() => {
+    const h = window.__harness
+    h.setSpeed(0)
+    for (let i = 0; i < 400 && (h.getState().pendingSpawns.length > 0 || h.getState().enemies.length === 0); i++) h.fastForward(0.1)
+  })
+  await expect(button).toHaveText(/Call wave 4/)
+  await button.click()
+  await expect(page.getByTestId('wave-label')).toContainText('Wave 4/24')
+  await expect(page.getByTestId('board-notice')).toContainText('called early')
+})

@@ -104,6 +104,9 @@ and the release profile for current measurements.
 > - **Vows** (rules 12, `src/engine/vows.ts`): before the first wave a run may
 >   take one of three seeded trades, a gain and a price that last to its end.
 >   Offered from the second run; `RunState.vow` is absent when none is taken.
+> - **Calling early** (`src/engine/early.ts`, command `call_wave`): with the gate
+>   empty and nothing due at the clear, the next wave can start over the
+>   stragglers. The clear is paid at the call; `wavesCleared` waits for the road.
 > - **Last stands** (`src/engine/stands.ts`): eight authored battles on the seeds
 >   `stand-<id>`. `RunState.stand` fixes ground, purse, towers and waves; they
 >   settle through `settleStand` (stars in `MetaState.stands`) and touch no other

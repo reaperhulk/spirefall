@@ -1,3 +1,4 @@
+import { canCallEarly } from '../engine/early'
 import { useEffect, useLayoutEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import { MAP_HEIGHT, MAP_WIDTH } from '../data/maps'
 import { ENEMIES, EXECUTE_THRESHOLD_PCT } from '../data/content'
@@ -192,6 +193,10 @@ export function useGameKeyboard(options: KeyboardOptions): void {
       }
       if (key === 'm') {
         setMuted(sfx.toggleMute())
+        return
+      }
+      if (key === 'n' && !e.repeat) {
+        if (canCallEarly(sessionRef.current.state)) sessionRef.current.dispatch({ type: 'call_wave' })
         return
       }
       if (key === 'b' && !e.repeat) {

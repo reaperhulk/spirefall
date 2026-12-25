@@ -120,3 +120,7 @@
   font-size: 13px;
   max-width: calc(100% - 24px);
 }
+
+/* The offer to go early is an offer, not the next step. */
+.primary-btn.call-early { background: #1a1c22; border-color: #e5c07b; color: #e5c07b; }
+.primary-btn.call-early:hover { background: #26262a; }

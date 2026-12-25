@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { BIOME_IDS } from '../../data/biomes'
+import { SKY } from '../weather'
 import { Ambience } from '../ambience'
 
 // A context that only counts: every node accepts every connection, and
@@ -40,13 +41,14 @@ it('an hour on one battlefield, then every other, never piles up sound', () => {
   expect(oneBed).toBeGreaterThan(0)
   for (let i = 0; i < 3600; i++) {
     clock.currentTime += 1
-    place.update(ctx, out, 'verdant', 1, i % 90 > 45)
+    place.update(ctx, out, 'verdant', 1, i % 90 > 45, (i % 300) / 300)
   }
   expect(running.size, 'details end by themselves').toBe(oneBed)
   for (const biome of BIOME_IDS) {
     clock.currentTime += 1
     place.update(ctx, out, biome, 1, false)
-    expect(running.size, biome).toBe(oneBed) // each bed is two layers
+    // Two layers of air, two nodes each, and a third where the weather is heard.
+    expect(running.size, biome).toBe(['rain', 'dust', 'ash'].includes(SKY[biome]) ? 6 : 4)
   }
   place.update(ctx, out, 'verdant', 0, false)
   expect(running.size, 'muted means nothing left running').toBe(0)

@@ -78,6 +78,7 @@ import { formationDue, formationGold, formUp, type FormationId } from './formati
 import { applyWare, peddlerArrives } from './peddler'
 import { countWave, pathOpen } from './mastery'
 import { decreed, decreeOf, giantHealth, thinOut } from './decrees'
+import { canCallEarly, earlyGold } from './early'
 import { standOf, standWave } from './stands'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
@@ -272,6 +273,25 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       if (s.combo > 0) s.comboTicks = COMBO_WINDOW_TICKS
       events.push({ type: 'wave_started', wave, spawnCount: s.pendingSpawns.length, affix: generated.affix, ...(generated.formation ? { formation: generated.formation } : {}) })
       return
+    }
+
+    case 'call_wave': {
+      if (!canCallEarly(s)) return reject(command, 'the next wave cannot be called yet', events)
+      const before = s.gold
+      s.gold += earlyGold(s)
+      s.activeBoon = null
+      const nextBoons = drawBoonOffer(s.rng.boons)
+      s.rng.boons = nextBoons.rng
+      payWaveClear(s, events, false)
+      delete s.rampart
+      if (s.formation) s.formationsBroken = (s.formationsBroken ?? 0) + 1
+      delete s.formation
+      countWave(s)
+      s.wavesCalled = (s.wavesCalled ?? 0) + 1
+      events.push({ type: 'wave_called', wave: s.wave + 1, gold: s.gold - before })
+      // The wave behind counts as cleared only once its stragglers fall.
+      s.phase = 'build'
+      return applyCommand(s, { type: 'start_wave' }, events)
     }
 
     case 'place_tower': {
@@ -861,7 +881,7 @@ function checkWaveEnd(s: RunState, events: GameEvent[]): void {
 // Everything a cleared wave pays, in order: clear gold, the Spire's knit,
 // the HP timeline sample, mint yields, war supply, an assault's reward and
 // Golden Ledger interest (after mints, so hoarding compounds).
-function payWaveClear(s: RunState, events: GameEvent[]): void {
+function payWaveClear(s: RunState, events: GameEvent[], announce = true): void {
   const clearBonus = s.relics.includes('deep_pockets') ? DEEP_POCKETS_GOLD_PCT : 0
   const goldAwarded = decreed(s, 'windfall') ? 0 : Math.max(
     0,
@@ -870,7 +890,7 @@ function payWaveClear(s: RunState, events: GameEvent[]): void {
     ) - vowDebt(s),
   )
   s.gold += goldAwarded
-  events.push({ type: 'wave_cleared', wave: s.wave, goldAwarded, ...(s.formation ? { formation: s.formation } : {}) })
+  if (announce) events.push({ type: 'wave_cleared', wave: s.wave, goldAwarded, ...(s.formation ? { formation: s.formation } : {}) })
 
   // The spire knits itself a little after every survived wave — early
   // scratches are forgivable; late-game floods far outpace it. Under the

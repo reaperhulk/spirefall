@@ -1,3 +1,4 @@
+import { drawWeather } from './render/weather'
 import { drawLastEmbers, drawLastLight } from './render/last-light'
 import { drawRampart } from './render/rampart'
 import { drawDoomEdge, drawScars } from './render/scars'
@@ -136,6 +137,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   const enemyStart = performance.now()
   drawEnemies(ctx, session, ui.focusedEnemyId ?? null)
   measure('renderEnemies', performance.now()-enemyStart)
+  if (!graphicsState.reduced) drawWeather(ctx, session, w, h)
   drawBeam(ctx, session, map)
   const effectStart = performance.now()
   drawEffects(ctx, session)

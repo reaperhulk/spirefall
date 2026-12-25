@@ -1,4 +1,5 @@
 import { Ambience } from './ambience'
+import { weatherNow } from './weather'
 import { measure } from './performance'
 import { PHRASES, SCORE_BEAT, drumGain, waveCall, phraseDelay, phraseDuration, phraseFrequency, phraseGain, scoreVoice, type ScorePhase } from './score'
 import { BIOME_IDS, type BiomeId } from '../data/biomes'
@@ -373,7 +374,7 @@ export class Music {
     if (!ctx || ctx.state !== 'running' || !state || !out) return
     const level = this.sfx.muted ? 0 : (settings.volume / 100) * (settings.quietAudio ? 0.5 : 1)
     const biome: BiomeId = BIOME_IDS.includes(state.biome) ? state.biome : 'verdant'
-    this.ambience.update(ctx, out, biome, level, state.phase === 'wave')
+    this.ambience.update(ctx, out, biome, level, state.phase === 'wave', weatherNow(state))
   }
 
   private scheduleStep(

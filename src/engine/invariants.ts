@@ -147,8 +147,9 @@ export function assertInvariants(state: RunState): void {
   for (const [tw, dmg] of Object.entries(state.damageByTower)) {
     check(Number.isInteger(dmg) && dmg >= 0, `damageByTower.${tw} bad total ${dmg}`)
   }
+  // A wave left behind by an early call has its sample before it is cleared.
   check(
-    state.hpByWave.length <= Math.max(0, state.wavesCleared - state.startWave),
+    state.hpByWave.length <= Math.max(0, (state.wavesCalled ? state.wave : state.wavesCleared) - state.startWave),
     `hpByWave has ${state.hpByWave.length} samples for ${state.wavesCleared - state.startWave} cleared waves`,
   )
   for (const hp of state.hpByWave) {

@@ -250,6 +250,7 @@ const SHORTCUTS: [string, string][] = [
   ['↑ ↓ ← →', 'Steer the placement cursor while armed'],
   ['Enter', 'Place / cast at the cursor'],
   ['Space', 'Start the next wave (or begin the next run)'],
+  ['N', 'Call the next wave early, while the last stragglers are still on the road'],
   ['U', 'Upgrade / enhance the selected tower'],
   ['O', 'Overcharge the selected tower (next shot ×2.5; spends one shared charge)'],
   ['B', 'Toggle the Spire beam — tap or hover the field to aim it'],

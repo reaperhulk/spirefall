@@ -2,6 +2,7 @@ import { RAMPART_CONTRACTS } from '../engine/rampart'
 import { DoomSigil } from './DoomSigil'
 import { NATIVES } from '../engine/natives'
 import { NATIVE_TRICKS } from './nativeTricks'
+import { EARLY_GOLD_PCT } from '../engine/early'
 import { STAR_SPARKS } from '../engine/stands'
 import { FORMATION_FIRST_WAVE, FORMATION_GOLD_PCT, FORMATIONS } from '../engine/formations'
 import { VOWS } from '../engine/vows'
@@ -269,6 +270,10 @@ const MECHANICS: MechanicEntry[] = [
   {
     title: 'Contracts',
     body: 'Three goals stand from your second run on, each naming a target and its pay. Meet one during a run and it pays when that run ends, win or lose, then a new one takes its place. Unmet contracts wait for you. Between runs you may swap one on the Next run tab. Daily runs pay none.',
+  },
+  {
+    title: 'Calling a wave early',
+    body: `From wave 3, once everything in a wave has come through the gate, you can call the next one onto its heels. The clear pays ${EARLY_GOLD_PCT}% more, and you give up the pause and the next blessing. It is not offered with a guardian on the road, or when the clear would bring a choice, such as a relic.`,
   },
   {
     title: 'Last stands',

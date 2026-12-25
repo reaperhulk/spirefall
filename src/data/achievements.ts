@@ -245,6 +245,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     earned: (run) => run.victoryClaimed && run.crucible >= 3,
   },
   {
+    id: 'headlong',
+    name: 'Headlong',
+    description: 'Win a run in which you called six waves early.',
+    sparks: 250,
+    earned: (run) => run.victoryClaimed && (run.wavesCalled ?? 0) >= 6,
+  },
+  {
     id: 'stand_fast',
     name: 'Stand Fast',
     description: 'Hold all eight last stands.',

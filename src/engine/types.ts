@@ -290,6 +290,7 @@ export interface RunState {
   stand?: StandId // a hand-made battle (stands.ts) instead of a run
   decree?: DecreeId // the day's rule, on a daily siege
   peddler?: Peddler // here until the next wave is sent
+  wavesCalled?: number // called early this run
   waresBought?: number
   bedrockWave?: number // the last wave whose first blow the Bedrock bond turned
   cairns?: number[] // the Barrows: what each cairn has gathered; absent = nothing yet
@@ -322,6 +323,7 @@ export type Command =
   | { type: 'take_vow'; vow: VowId }
   | { type: 'choose_doctrine'; doctrine: DoctrineId }
   | { type: 'start_wave' }
+  | { type: 'call_wave' } // the next one, before this one is done (early.ts)
   | { type: 'abandon_run' }
   | { type: 'repair_spire' }
   | { type: 'place_tower'; tower: TowerType; cell: CellPos }
@@ -389,6 +391,7 @@ export type GameEvent =
   | { type: 'coin_expired'; at: Vec; gold: number }
   | { type: 'relic_offered'; options: RelicId[]; spoils?: boolean }
   | { type: 'peddler_arrived'; at: Vec }
+  | { type: 'wave_called'; wave: number; gold: number }
   | { type: 'ware_bought'; ware: WareId; price: number }
   | { type: 'bond_formed'; bond: BondId }
   | { type: 'fire_spread'; at: Vec }

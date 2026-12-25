@@ -11,6 +11,7 @@ import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
 import { ContractBoard } from './ContractBoard'
 import { DECREES } from '../engine/decrees'
+import { canCallEarly, earlyGold } from '../engine/early'
 import { settleStand, STANDS, standSeed } from '../engine/stands'
 import { SHRINE_GIFTS } from '../engine/shrine'
 import { vowOpen } from '../engine/vows'
@@ -314,6 +315,8 @@ export default function App() {
           setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: 'A Sapper jammed a tower. Select the tower and overcharge it.' }))
         } else if (e.type === 'shrine_offered' && !session.replaying) {
           setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: `${SHRINE_GIFTS[e.gift].name}: select it on the field to hear its terms.` }))
+        } else if (e.type === 'wave_called' && !session.replaying) {
+          setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: `Wave ${e.wave} called early: +⛀${e.gold}.`, good: true }))
         } else if (e.type === 'peddler_arrived' && !session.replaying) {
           setSrMessage('A peddler has drawn up beside the road.')
         } else if (e.type === 'shrine_resolved') {
@@ -730,7 +733,7 @@ export default function App() {
   // victory prompt, run over).
   const autoStart = uiSettings.autoStart
   useEffect(() => {
-    if (!autoStart || summary || victoryPrompt || showTree || showSettings || showStats || showCodex || showDaily || showChronicle || showPlan || showMenu || showReview || confirm) return
+    if (!autoStart || summary || victoryPrompt || showTree || showSettings || showStats || showCodex || showDaily || showStands !== false || showChronicle || showPlan || showMenu || showReview || confirm) return
     // A pending relic or cataclysm choice pauses the conveyor — firing
     // start_wave into the gate would just spam rejections into the log.
     if (state.phase !== 'build' || state.relicOffer !== null || state.cataclysmOffer !== null) return
@@ -740,7 +743,7 @@ export default function App() {
         sessionRef.current.dispatch({ type: 'start_wave' })
     }, 1200)
     return () => clearTimeout(timer)
-  }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showDaily, showChronicle, showPlan, showMenu, showReview, confirm])
+  }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showDaily, showStands, showChronicle, showPlan, showMenu, showReview, confirm])
 
   useGameKeyboard({armed: shopSelection !== null || abilitySelection !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
 
@@ -769,6 +772,7 @@ export default function App() {
   const repairCap = REPAIR_CASTS_PER_WAVE + state.mods.repairCasts
   const repairsExhausted = state.phase === 'wave' && state.repairsThisWave >= repairCap
 
+  const early = !watching && !summary && canCallEarly(state)
   // Scouting report: deterministic preview of what start_wave will field.
   // Blackout trial: the report exists (the engine still computes it — bots
   // and replays are unaffected) but the UI refuses to show it.
@@ -952,7 +956,7 @@ export default function App() {
         />
         {newFoes[0] && !summary && !watching && <NewFoe key={newFoes[0]} type={newFoes[0]} low={!roadRunsLow(state)} onDone={nextFoe} />}
         {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}${roadRunsLow(state) ? ' high' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
-        {session.speed === 0 && !watching && !summary && <p className="paused-chip" data-testid="paused-chip">Paused. You can still build and give orders.</p>}
+        {session.speed === 0 && !notice && !watching && !summary && <p className="paused-chip" data-testid="paused-chip">Paused. You can still build and give orders.</p>}
         {!shopSelection && !abilitySelection && <BoardStrip state={state} vow={vowOpen(state) && meta.runs > 0 && !watching} watching={watching}
           onPlan={() => setShowPlan(true)} onPeddler={() => setShowPlan('peddler')} onReview={() => setShowReview(true)} />}
         {hoveredTower && !shopSelection && hoveredTower.id !== selectedTowerId && (
@@ -963,17 +967,19 @@ export default function App() {
 
       <div className="run-context command-dock" aria-label="Run controls">
 <button
-            className="primary-btn btn-wave"
-            onClick={() => session.dispatch({ type: 'start_wave' })}
+            className={`primary-btn btn-wave${early ? ' call-early' : ''}`}
+            onClick={() => session.dispatch({ type: early ? 'call_wave' : 'start_wave' })}
             data-testid="start-wave"
-            disabled={state.phase !== 'build'}
+            disabled={state.phase !== 'build' && !early}
             title={
               state.phase === 'build'
                 ? 'Start the next wave (Space)'
-                : 'The wave is live — the next one starts once it clears'
+                : early
+                  ? `Send wave ${state.wave + 1} now, onto the heels of this one, for ${earlyGold(state)} extra gold (N). You give up the pause to build.`
+                  : 'The wave is live — the next one starts once it clears'
             }
           >
-            {state.phase === 'wave' ? 'Wave live' : lastWaveNext(state) ? 'Send last wave' : `Send wave ${state.wave + 1}`}
+            {early ? <>Call wave {state.wave + 1} <small>+⛀{earlyGold(state)}</small></> : state.phase === 'wave' ? 'Wave live' : lastWaveNext(state) ? 'Send last wave' : `Send wave ${state.wave + 1}`}
           </button>        <button className="ghost-btn" data-testid="pause-game" aria-label={session.speed === 0 ? 'Resume' : 'Pause'} onClick={() => session.setSpeed(session.speed === 0 ? 1 : 0)}>{session.speed === 0 ? '▶' : 'Ⅱ'}</button>
         <select data-testid="game-speed" aria-label="Game speed" value={session.speed} onChange={e => session.setSpeed(Number(e.target.value))}>{SPEEDS.map(n => <option key={n} value={n}>{n ? `${n}×` : 'Paused'}</option>)}</select>
         <button className="ghost-btn build-toggle" data-testid="toggle-build" aria-expanded={buildOpen} onClick={() => { setBuildOpen(v => !v); setSelectedTowerId(null); setShopSelection(null) }}>Build</button>

@@ -1,4 +1,5 @@
 import type { BiomeId } from '../data/biomes'
+import { SKY, type Weather } from './weather'
 
 // The place itself, under the score: a quiet moving bed of air for each
 // battlefield, and now and then one small sound that belongs there. It rides
@@ -46,6 +47,13 @@ const BEDS: Record<BiomeId, readonly Bed[]> = {
     { type: 'bandpass', freq: 310, q: 2.2, gain: 0.08, sway: 0.5, period: 14 }, // wind over the mounds
     { type: 'lowpass', freq: 110, q: 1.2, gain: 0.09, sway: 0.25, period: 9 },
   ],
+}
+
+/** What the weather adds, at its heaviest. Snow and mist fall quietly. */
+const SKY_BEDS: Partial<Record<Weather, Bed>> = {
+  rain: { type: 'highpass', freq: 2400, q: 0.3, gain: 0.06, sway: 0.12, period: 6 },
+  dust: { type: 'bandpass', freq: 760, q: 1.1, gain: 0.1, sway: 0.5, period: 5 },
+  ash: { type: 'lowpass', freq: 320, q: 0.6, gain: 0.09, sway: 0.35, period: 8 },
 }
 
 /** Seconds between details, shortest and longest. */
@@ -175,11 +183,11 @@ export class Ambience {
   private ctx: BaseAudioContext | null = null
   private bus: GainNode | null = null
   private air: AudioBuffer | null = null
-  private bed: { biome: BiomeId; fade: GainNode; nodes: AudioScheduledSourceNode[] } | null = null
+  private bed: { biome: BiomeId; fade: GainNode; nodes: AudioScheduledSourceNode[]; sky?: GainNode } | null = null
   private detailAt = 0
 
   /** Called a few times a second; `level` 0 is silence. */
-  update(ctx: BaseAudioContext, destination: AudioNode, biome: BiomeId, level: number, fighting: boolean): void {
+  update(ctx: BaseAudioContext, destination: AudioNode, biome: BiomeId, level: number, fighting: boolean, weather = 0): void {
     const now = ctx.currentTime
     if (ctx !== this.ctx || !this.bus || !this.air) {
       this.ctx = ctx
@@ -201,10 +209,12 @@ export class Ambience {
       this.startBed(ctx, this.air, biome)
       this.detailAt = now + between(1.5, 4)
     }
+    this.bed?.sky?.gain.setTargetAtTime(weather, now, 1.5)
     if (now < this.detailAt) return
     const [lo, hi] = DETAIL_GAP[biome]
     this.detailAt = now + between(lo, hi)
-    if (!(fighting && biome === 'verdant')) ambientDetail(ctx, this.bus, this.air, biome, now + 0.05)
+    // Birds keep out of a fight, and out of the rain.
+    if (!((fighting || weather > 0) && biome === 'verdant')) ambientDetail(ctx, this.bus, this.air, biome, now + 0.05)
   }
 
   private stopBed(now: number): void {
@@ -221,7 +231,13 @@ export class Ambience {
     fade.gain.setTargetAtTime(BED_SHARE, now, 1.2)
     fade.connect(this.bus!)
     const nodes: AudioScheduledSourceNode[] = []
-    for (const [i, layer] of BEDS[biome].entries()) {
+    const skyBed = SKY_BEDS[SKY[biome]]
+    const sky = skyBed ? ctx.createGain() : undefined
+    if (sky) {
+      sky.gain.value = 0
+      sky.connect(fade)
+    }
+    for (const [i, layer] of [...BEDS[biome], ...(skyBed ? [skyBed] : [])].entries()) {
       const source = ctx.createBufferSource()
       source.buffer = noise
       source.loop = true
@@ -242,11 +258,11 @@ export class Ambience {
       }
       source.connect(filter)
       filter.connect(gain)
-      gain.connect(fade)
+      gain.connect(layer === skyBed ? sky! : fade)
       source.start(now)
       breath.start(now)
       nodes.push(source, breath)
     }
-    this.bed = { biome, fade, nodes }
+    this.bed = { biome, fade, nodes, ...(sky ? { sky } : {}) }
   }
 }

@@ -48,6 +48,9 @@ export function guardShrine(s: RunState, events: GameEvent[]): void {
 }
 
 /** A cleared wave settles a defence, and on its beat wakes the next shrine. */
+/** Whether clearing this wave brings a shrine to light. */
+export const shrineDue = (s: RunState): boolean => (rules11(s) ? s.wave % EVERY === FIRST_WAVE : s.wave === FIRST_WAVE && !s.shrine)
+
 export function settleShrine(s: RunState, events: GameEvent[]): void {
   if (s.shrine?.status === 'active') {
     const won = (s.shrine.guardTicks ?? 0) >= GUARD_TICKS
@@ -63,8 +66,7 @@ export function settleShrine(s: RunState, events: GameEvent[]): void {
     if (won) s.shrinesHeld = (s.shrinesHeld ?? 0) + 1
     events.push({ type: 'shrine_resolved', won, gold })
   }
-  const due = rules11(s) ? s.wave % EVERY === FIRST_WAVE : s.wave === FIRST_WAVE && !s.shrine
-  if (!due) return
+  if (!shrineDue(s)) return
   const map = getRunMap(s)
   const path = pathFrom(map, distanceField(map, blockedGrid(map, s.towers)), map.spawn)
   s.shrine = {
