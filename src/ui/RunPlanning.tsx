@@ -1,11 +1,13 @@
 import { ASSAULTS, type AssaultId } from '../engine/campaign'
 import { getRunMap } from '../engine/mapgen'
 import type { DoctrineId } from '../data/doctrines'
-import type { RunState } from '../engine/types'
+import type { MetaState, RunState } from '../engine/types'
+import { ContractBoard } from './ContractBoard'
 import { BuildDoctrine } from './BuildDoctrine'
 
-export function RunPlanning({state, watching, onChoose, onShrine, onAssault, onClose}: {
+export function RunPlanning({state, meta, watching, onChoose, onShrine, onAssault, onClose}: {
   state: RunState
+  meta: MetaState
   watching: boolean
   onChoose: (doctrine: DoctrineId) => void
   onShrine: () => void
@@ -30,6 +32,7 @@ export function RunPlanning({state, watching, onChoose, onShrine, onAssault, onC
         <p>Station two combat towers within three cells for at least three seconds, and keep enemies outside its ring for one wave to earn {100 + state.shrine.wave * 12} gold. Failure costs no Spire health.</p>
         {state.shrine.status === 'offered' && !watching ? <button className="primary-btn" data-testid="accept-shrine" onClick={onShrine}>Accept shrine defense</button> : <b>{state.shrine.status === 'offered' ? 'Shrine available' : state.shrine.status === 'active' ? 'Defending this wave' : state.shrine.status === 'won' ? 'Shrine secured' : 'Shrine lost'}</b>}
       </section>}
+      {!watching && <ContractBoard meta={meta} run={state} />}
       <button className="ghost-btn" onClick={onClose}>Close</button>
     </div>
   </div>

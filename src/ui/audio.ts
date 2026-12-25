@@ -48,6 +48,7 @@ type SoundKind = TacticalCue
   | 'relic'
   | 'place'
   | 'upgrade'
+  | 'contract'
   | 'sell'
   | 'repair'
   | 'denied'
@@ -102,6 +103,13 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { freq: 440, dur: 0.12, type: 'pluck', gain: 0.045, at: 0 },
     { freq: 660, dur: 0.16, type: 'pluck', gain: 0.045, at: 0.07 },
     { freq: 1320, dur: 0.3, type: 'fm', gain: 0.02, ratio: 2, index: 0.6, at: 0.14 },
+  ],
+  // Contract met: three rising bells and a low answer, a seal pressed home.
+  contract: [
+    { freq: 659, dur: 0.3, type: 'fm', gain: 0.034, ratio: 2, index: 0.9, at: 0 },
+    { freq: 880, dur: 0.3, type: 'fm', gain: 0.034, ratio: 2, index: 0.9, at: 0.11 },
+    { freq: 1319, dur: 0.6, type: 'fm', gain: 0.036, ratio: 2, index: 0.9, at: 0.22 },
+    { freq: 220, dur: 0.35, type: 'pluck', gain: 0.045, at: 0.22 },
   ],
   sell: [
     { freq: 587, dur: 0.11, type: 'pluck', gain: 0.04, at: 0 },
@@ -353,6 +361,7 @@ const CHORD_SNAPPED: ReadonlySet<SoundKind> = new Set([
   'relic',
   'place',
   'upgrade',
+  'contract',
   'sell',
   'gold_rush',
   'bulwark',
@@ -491,6 +500,11 @@ export class Sfx {
       // unsaved preference is fine
     }
     return this.muted
+  }
+
+  /** The one cue that belongs to the account rather than the run's events. */
+  contractMet(): void {
+    this.play('contract')
   }
 
   handleEvents(events: GameEvent[]): void {

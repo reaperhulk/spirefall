@@ -218,13 +218,14 @@ describe('settleRun', () => {
       relics: [],
       cataclysms: [],
       unlocked: [{ id: 'first_blood', name: 'First Blood', sparks: 25 }],
+      contracts: [], // none stand before the first run is over
     })
     expect(meta.sparks).toBe(110)
     expect(meta.totalSparks).toBe(110)
     expect(meta.runs).toBe(1)
     expect(meta.achievements).toEqual(['first_blood'])
     // Second settle of a similar run earns nothing new.
-    const again = settleRun(meta, { ...ended, seed: 'again' })
+    const again = settleRun({ ...meta, contracts: [] }, { ...ended, seed: 'again' })
     expect(again.summary.unlocked).toEqual([])
     expect(again.summary.sparks).toBe(85)
   })

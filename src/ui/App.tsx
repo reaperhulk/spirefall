@@ -8,6 +8,8 @@ import { useRunCheckpoint } from './useRunCheckpoint'
 import { Icon } from './Icon'
 import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
+import { ContractBoard } from './ContractBoard'
+import { contractDef, fulfilledContracts, swapContract } from '../engine/contracts'
 import { commandChargeCap, DOCTRINES } from '../data/doctrines'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
@@ -84,6 +86,9 @@ function enemyNear(state: RunState, at: { x: number; y: number }): Enemy | undef
   }
   return best
 }
+
+// The events that can move a contract; checking on every shot would be waste.
+const CONTRACT_EVENTS: ReadonlySet<string> = new Set(['enemy_killed', 'wave_cleared', 'shrine_resolved', 'tower_specialized', 'relic_chosen'])
 
 export default function App() {
   useDialogFocus()
@@ -162,7 +167,8 @@ export default function App() {
   // Screen-reader narration of major beats (aria-live, visually hidden).
   const [srMessage, setSrMessage] = useState('')
   // Why the last command was refused, shown over the board for a moment.
-  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null)
+  const contractsMet = useRef<{ seed: string; ids: string[] }>({ seed: '', ids: [] })
+  const [notice, setNotice] = useState<{ id: number; text: string; good?: boolean } | null>(null)
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => setNotice(null), 2200)
@@ -283,6 +289,19 @@ export default function App() {
           setMeta(earned)
           saveNeeded = true
           setSrMessage('Guardian milestone earned. A new biome is permanently unlocked.')
+        }
+      }
+      // A contract met mid-run is worth a word the moment it happens.
+      if (!s.seed.startsWith('daily-') && events.some(e => CONTRACT_EVENTS.has(e.type))) {
+        const met = fulfilledContracts(metaRef.current, s)
+        const known = contractsMet.current.seed === s.seed ? contractsMet.current.ids : []
+        const fresh = met.find(c => !known.includes(c.id))
+        contractsMet.current = { seed: s.seed, ids: met.map(c => c.id) }
+        if (fresh) {
+          const text = `Contract met: ${contractDef(fresh.id)?.name}, +✦${fresh.sparks} when the run ends`
+          setNotice((last) => ({ id: (last?.id ?? 0) + 1, text, good: true }))
+          setSrMessage(text)
+          sfx.contractMet()
         }
       }
       for (const e of events) {
@@ -466,6 +485,11 @@ export default function App() {
     const live = sessionRef.current
     if (live.replaying || (!live.terminal && (live.state.wave > 0 || live.state.towers.length > 0))) return
     const result = respecKeystone(metaRef.current, id)
+    if (result.ok) commitMeta(result.meta)
+  }
+
+  const swapStandingContract = (id: string) => {
+    const result = swapContract(metaRef.current, id)
     if (result.ok) commitMeta(result.meta)
   }
 
@@ -794,7 +818,7 @@ export default function App() {
             setHoveredTowerId((cur) => (tower ? tower.id : null) === cur ? cur : (tower ? tower.id : null))
           }}
         />
-        {notice && !summary && <p key={notice.id} className="board-notice" role="status" data-testid="board-notice">{notice.text}</p>}
+        {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
         {state.phase === 'build' && state.waveStats && !shopSelection && !abilitySelection && <button className="wave-summary" data-testid="wave-debrief" onClick={() => setShowReview(true)}>
           Wave {state.wave}: {state.waveStats.damageTaken ? `${state.waveStats.damageTaken} HP lost` : 'Spire held'} · {state.waveStats.bankedGold} bounty banked · Review defense →
         </button>}
@@ -1036,6 +1060,7 @@ export default function App() {
         </div>
       </footer>
       {!selectedTower && <SideBrief state={state} tower={shopSelection ?? shopHover} enemy={focusedEnemy} preview={preview} />}
+      {!selectedTower && !watching && <ContractBoard meta={meta} run={state} />}
       </div>
       <div className="combat-dock" aria-label="Combat action dock">
       <TacticalControls state={state} beamMode={beamMode} getTargetId={() => keyboardEnemyRef.current}
@@ -1172,6 +1197,7 @@ export default function App() {
             return blob && blob.length <= MAX_REPLAY_LINK_CHARS ? `${window.location.origin}${window.location.pathname}?replay=${blob}` : null
           }}
           onBuy={buyMeta}
+          onSwapContract={swapStandingContract}
           onRespec={session.terminal || (state.wave === 0 && state.towers.length === 0) ? respec : undefined}
           onBuyEmber={buyEmber}
           onAscend={doAscend}
@@ -1403,7 +1429,7 @@ export default function App() {
         setShowReview(false); setReviewFocus(finding.cell); hoverRef.current = finding.cell
         setSelectedTowerId(finding.towerId ?? null); setShopSelection(null)
       }} />}
-      {showPlan && !summary && <RunPlanning state={state} watching={watching}
+      {showPlan && !summary && <RunPlanning state={state} meta={meta} watching={watching}
         onChoose={doctrine => { session.dispatch({type:'choose_doctrine', doctrine}); setShowPlan(false) }}
         onAssault={assault => { session.dispatch({type:'choose_assault', assault}); setShowPlan(false) }}
         onShrine={() => { session.dispatch({type:'defend_shrine'}); setShowPlan(false) }}

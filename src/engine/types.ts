@@ -321,7 +321,15 @@ export interface StepResult {
   events: GameEvent[]
 }
 
+// A standing goal for the account. Target and pay are fixed when drawn.
+export interface Contract {
+  id: string // ContractDef id
+  target: number
+  sparks: number
+}
+
 export interface RunSummary {
+  contracts?: Contract[] // standing contracts this run fulfilled
   leaks?: { tick: number; wave: number; enemy: EnemyType; damage: number }[]
   outcome: 'defeat' | 'victory'
   seed: string // shareable challenge: ?seed=<seed> replays this battlefield
@@ -358,6 +366,8 @@ export interface MetaState {
   emberUpgrades: Record<string, number> // EmberUpgradeId -> level (permanent)
   guardianMilestones?: string[] // banked immediately; survives defeat and ascension
   relicSeals?: RelicSealId[] // rules 6: relic seals broken (lifetime); absent = derived from the record
+  contracts?: Contract[] // the contract board; absent = not drawn yet
+  contractSwapped?: boolean // the one free swap between runs is spent
   bestWave: number // furthest wave ever cleared
   bestWaveByMap: Record<string, number> // mapId (as string key) -> furthest wave cleared there
   lifetimeKills: number

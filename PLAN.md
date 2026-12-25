@@ -59,6 +59,11 @@ and the release profile for current measurements.
 >   guardian, victory and Crucible milestones. `src/harness/pacing.ts` and
 >   `scripts/profile-careers.ts` measure careers end to end, and the envelope
 >   pins income growth and prestige speed-up.
+> - **Contracts** (`src/data/contracts.ts`, `src/engine/contracts.ts`): three
+>   standing per-run goals held in `MetaState`, drawn from the account's own
+>   record so a reload cannot reroll them, with target and pay fixed at the
+>   draw. They read the finished `RunState` at settle and never touch the
+>   simulation, so replays and goldens are unaffected. Dailies pay none.
 > - **Replays** (`session.replaySession()`): determinism as a feature — watch
 >   your last run, import compatible v3/rules-versioned replay JSON, or open a ?replay= link;
 >   spectator sessions never touch meta or saves. Original starts survive reloads;

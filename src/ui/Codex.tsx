@@ -225,6 +225,10 @@ const MECHANICS: MechanicEntry[] = [
     body: `Every run that makes progress pays Sparks when it ends. Each cleared wave pays ${SPARKS_PER_WAVE_BASE} plus ${SPARKS_PER_WAVE_DEPTH_PCT / 100}× its wave number, so deep waves are worth far more than early ones; every wave past your best ever pays +${SPARKS_FRONTIER_BONUS} more. Kills add a little, victory adds 500, and Trials, the Crucible and Spark upgrades multiply the total.`,
   },
   {
+    title: 'Contracts',
+    body: 'Three goals stand from your second run on, each naming a target and its pay. Meet one during a run and it pays when that run ends, win or lose, then a new one takes its place. Unmet contracts wait for you. Between runs you may swap one on the Next run tab. Daily runs pay none.',
+  },
+  {
     title: 'The Crucible',
     body: `Opt-in heat, chosen on the Next run tab. Each rank adds +${CRUCIBLE_HP_PCT_PER_RANK}% enemy HP and +${CRUCIBLE_SPARK_PCT_PER_RANK}% Sparks, and a victory pays 1 Ember plus its rank at the next ascension. Your first victory opens rank 1; winning at a rank opens the next, up to ${CRUCIBLE_MAX_RANK}. The ladder is permanent — ascension never resets it. Rank milestones add named tiers — ${CRUCIBLE_TIERS.map((t) => `${t.name} (rank ${t.rank}: ${t.description})`).join('; ')}.`,
   },

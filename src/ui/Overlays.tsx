@@ -32,6 +32,8 @@ import {
 import { computeSparks } from '../engine/step'
 import type { CataclysmId, EnemyType, MetaState, RelicId, RunState, RunSummary, Tower, TowerType } from '../engine/types'
 import type { MetaUpgradeId } from '../data/metaTree'
+import { ContractBoard } from './ContractBoard'
+import { contractDef } from '../engine/contracts'
 import { SpireTreeGraph } from './SpireTreeGraph'
 import { brokenSeals, sealedRelics } from '../engine/campaign'
 
@@ -363,6 +365,7 @@ export function RunOverOverlay({
   onAscend,
   onNextRun,
   onRematch,
+  onSwapContract,
   reducedMotion,
 }: {
   towers: Tower[]
@@ -382,6 +385,7 @@ export function RunOverOverlay({
   onAscend: () => void
   onNextRun: () => void
   onRematch: () => void
+  onSwapContract: (id: string) => void
   reducedMotion: boolean
 }) {
   const victory = summary.outcome === 'victory'
@@ -524,6 +528,15 @@ export function RunOverOverlay({
             ))}
           </div>
         )}
+        {(summary.contracts?.length ?? 0) > 0 && (
+          <div className="unlocks" data-testid="contracts-paid">
+            {summary.contracts!.map((c) => (
+              <span key={c.id} className="unlock-chip contract">
+                ✓ Contract: {contractDef(c.id)?.name} +✦{c.sparks}
+              </span>
+            ))}
+          </div>
+        )}
         {/* Why it ended comes before the numbers. */}
         <RunLessons summary={summary} />
         {summary.hpByWave.length >= 2 && <HpSparkline hp={summary.hpByWave} />}
@@ -620,6 +633,7 @@ export function RunOverOverlay({
         )}
         {tab === 'next' && (
         <div className="next-run-row">
+          <ContractBoard meta={meta} onSwap={onSwapContract} />
           <label className="map-pick">
             Biome
             <select

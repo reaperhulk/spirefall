@@ -57,6 +57,7 @@ import {
   emberNode,
   type EmberUpgradeId,
 } from '../data/emberTree'
+import { fulfilledContracts, refreshContracts, standingContracts } from './contracts'
 import { deriveStream, nextInt } from './rng'
 import { drawBoonOffer } from './waves'
 import type { AbilityId, MetaState, RunState, RunSummary, TowerType, TrialId } from './types'
@@ -464,7 +465,8 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
   const unlocked = ACHIEVEMENTS.filter((a) => !meta.achievements.includes(a.id) && a.earned(run, meta)).map(
     (a) => ({ id: a.id, name: a.name, sparks: a.sparks }),
   )
-  const bounty = unlocked.reduce((sum, a) => sum + a.sparks, 0)
+  const contracts = fulfilledContracts(meta, run)
+  const bounty = [...unlocked, ...contracts].reduce((sum, a) => sum + a.sparks, 0)
   const summary: RunSummary = {
     outcome: run.phase,
     seed: run.seed,
@@ -482,6 +484,7 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
     relics: [...run.relics],
     cataclysms: [...run.cataclysms],
     unlocked,
+    contracts,
   }
   // A daily plays a shared, boosted preset account with every relic
   // unsealed: its Sparks and history are yours, but it cannot climb your
@@ -522,7 +525,7 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
   return {
     // Seals break on the record this run just wrote: guardians, a first
     // victory, a win at Crucible rank 1.
-    meta: bankRelicSeals(settled),
+    meta: refreshContracts(bankRelicSeals(settled), standingContracts(meta), contracts),
     summary,
   }
 }

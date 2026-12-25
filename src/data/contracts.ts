@@ -1,0 +1,159 @@
+import { BIOME_IDS, BIOMES, biomeUnlocked } from './biomes'
+import { ENEMIES, TRIALS } from './content'
+import type { EnemyType, MetaState, RunState } from '../engine/types'
+
+// Standing contracts: small per-run goals that ask for a different run than
+// the last one. Three stand at a time; each names one target, fixed when it
+// is drawn, and pays Sparks at the end of the run that meets it.
+
+export interface ContractDef {
+  id: string
+  name: string
+  /** What to do, for a given target. */
+  goal: (target: number) => string
+  /** Whether this account can meet it at all. */
+  available: (meta: MetaState) => boolean
+  target: (meta: MetaState) => number
+  /** Counts toward the target; may fall as well as rise mid-run. */
+  progress: (run: RunState) => number
+  /** Share of the standard pay, in percent. */
+  payPct: number
+}
+
+// A depth the account can reach but not sleepwalk to.
+const reach = (meta: MetaState): number => Math.max(4, Math.min(20, meta.bestWave - 2))
+const always = (): boolean => true
+
+// `perWave` is about how many a run meets for each wave past the first sighting.
+function hunt(id: string, name: string, enemy: EnemyType, perWave: number): ContractDef {
+  return {
+    id,
+    name,
+    goal: (n) => `Fell ${n} ${ENEMIES[enemy].name}s in one run`,
+    available: (meta) => meta.bestWave >= ENEMIES[enemy].unlockWave + 2,
+    target: (meta) => Math.max(4, Math.floor(perWave * (reach(meta) - ENEMIES[enemy].unlockWave + 1))),
+    progress: (run) => run.killsByEnemy[enemy] ?? 0,
+    payPct: 80,
+  }
+}
+
+const damagingTowers = (run: RunState): number => Object.values(run.damageByTower).filter((d) => d > 0).length
+
+export const CONTRACTS: ContractDef[] = [
+  hunt('hunt_flier', 'Clip Their Wings', 'flier', 5),
+  hunt('hunt_brute', 'Heavy Lifting', 'brute', 3),
+  hunt('hunt_shieldbearer', 'Shieldbreaker', 'shieldbearer', 2.5),
+  hunt('hunt_splitter', 'Come Apart', 'splitter', 2),
+  hunt('hunt_wraith', 'Grave Business', 'wraith', 2),
+  hunt('hunt_healer', 'No Second Wind', 'healer', 2),
+  hunt('hunt_carrier', 'Empty the Nest', 'carrier', 1.5),
+  {
+    id: 'clean_gate',
+    name: 'Clean Gate',
+    goal: (n) => `Clear wave ${n} before anything touches the Spire`,
+    available: always,
+    target: (meta) => Math.max(3, Math.min(14, Math.floor((meta.bestWave * 2) / 3))),
+    progress: (run) => Math.min(run.wavesCleared, (run.leaks?.[0]?.wave ?? Infinity) - 1),
+    payPct: 120,
+  },
+  {
+    id: 'streak',
+    name: 'Unbroken Rhythm',
+    goal: (n) => `Reach a streak of ${n} kills`,
+    available: always,
+    target: (meta) => Math.max(60, reach(meta) * 30),
+    progress: (run) => run.bestCombo,
+    payPct: 80,
+  },
+  {
+    id: 'no_cannon',
+    name: 'Powder Shortage',
+    goal: (n) => `Clear wave ${n} without a Cannon doing damage`,
+    available: always,
+    target: reach,
+    progress: (run) => ((run.damageByTower.cannon ?? 0) > 0 ? 0 : run.wavesCleared),
+    payPct: 130,
+  },
+  {
+    id: 'no_arrow',
+    name: 'Snapped Strings',
+    goal: (n) => `Clear wave ${n} without an Arrow doing damage`,
+    available: always,
+    target: reach,
+    progress: (run) => ((run.damageByTower.arrow ?? 0) > 0 ? 0 : run.wavesCleared),
+    payPct: 130,
+  },
+  {
+    id: 'purist',
+    name: 'Purist',
+    goal: (n) => `Clear wave ${n} with only two kinds of tower doing damage`,
+    available: always,
+    target: reach,
+    progress: (run) => (damagingTowers(run) > 2 ? 0 : run.wavesCleared),
+    payPct: 140,
+  },
+  {
+    id: 'arsenal',
+    name: 'Full Arsenal',
+    goal: (n) => `Deal damage with ${n} kinds of tower in one run`,
+    available: always,
+    target: (meta) => 4 + Number((meta.upgrades['unlock_tesla'] ?? 0) > 0) + Number((meta.upgrades['unlock_lance'] ?? 0) > 0),
+    progress: damagingTowers,
+    payPct: 60,
+  },
+  {
+    id: 'veteran',
+    name: 'Old Hand',
+    goal: (n) => `Have one tower land ${n} killing blows`,
+    available: always,
+    target: (meta) => Math.max(40, reach(meta) * 10),
+    progress: (run) => run.towers.reduce((most, t) => Math.max(most, t.kills), 0),
+    payPct: 80,
+  },
+  {
+    id: 'specialists',
+    name: 'Specialists',
+    goal: (n) => `Field ${n} specialized towers at once`,
+    available: (meta) => meta.bestWave >= 6,
+    target: (meta) => (meta.bestWave >= 14 ? 4 : 2),
+    progress: (run) => run.towers.filter((t) => t.spec !== null).length,
+    payPct: 80,
+  },
+  {
+    id: 'shrine',
+    name: 'Keeper of the Shrine',
+    goal: () => 'Accept the shrine and hold it for a wave',
+    available: always,
+    target: () => 1,
+    progress: (run) => Number(run.shrine?.status === 'won'),
+    payPct: 90,
+  },
+  {
+    id: 'assault',
+    name: 'Bring Them On',
+    goal: () => 'Choose an assault and outlast it',
+    available: (meta) => meta.bestWave >= 10,
+    target: () => 1,
+    progress: (run) => Number(!!run.assault && run.wavesCleared >= run.assault.untilWave),
+    payPct: 110,
+  },
+  {
+    id: 'trial',
+    name: 'The Hard Way',
+    goal: (n) => `Clear wave ${n} under any Trial but ${TRIALS.blackout.name}`,
+    available: (meta) => meta.bestWave >= 8,
+    target: (meta) => Math.max(4, Math.min(16, meta.bestWave - 5)),
+    progress: (run) => (run.trials.some((t) => t !== 'blackout') ? run.wavesCleared : 0),
+    payPct: 130,
+  },
+  ...BIOME_IDS.map((biome): ContractDef => ({
+    id: `travel_${biome}`,
+    name: `Road to ${BIOMES[biome].name.replace(/^The /, 'the ')}`,
+    goal: (n) => `Clear wave ${n} in ${BIOMES[biome].name.replace(/^The /, 'the ')}`,
+    // A change of scene, so only once there is more than one scene.
+    available: (meta) => biomeUnlocked(meta, biome) && BIOME_IDS.filter((b) => biomeUnlocked(meta, b)).length > 1,
+    target: reach,
+    progress: (run) => (run.biome === biome ? run.wavesCleared : 0),
+    payPct: 100,
+  })),
+]
