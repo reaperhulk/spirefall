@@ -24,7 +24,8 @@
 .battlefield-space { display: grid; place-items: center; flex: 1; min-width: 0; min-height: 0; container-type: size; }
 .battlefield-space .board { width: min(100cqw, calc((100cqh - 40px) * 24 / 14)); }
 .placement-report { height: 32px; min-height: 32px; margin: 8px 0 0; font-size: 11px; line-height: 16px; overflow-y: auto; }
-.wave-summary { position: absolute; bottom: 0; left: 0; width: 100%; height: 36px; padding: 3px 8px; text-align: left; font-size: 12px; color: #f2d594; border-color: #645335; background: #211e16; }
+.board-strip { position: absolute; bottom: 0; left: 0; width: 100%; display: flex; gap: 6px; }
+.wave-summary { flex: 1 1 0; min-width: 0; height: 36px; padding: 3px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; font-size: 12px; color: #f2d594; border-color: #645335; background: #211e16; }
 .command-dock { display: flex; align-items: stretch; gap: 6px; min-height: 40px; flex-wrap: nowrap; width: 100%; }
 .command-dock button, .command-dock select { min-height: 40px; font-size: 13px; padding: 4px 10px; }
 .command-dock .btn-wave { min-width: 122px; }

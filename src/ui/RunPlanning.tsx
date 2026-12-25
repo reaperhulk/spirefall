@@ -8,6 +8,7 @@ import type { MetaState, RunState, VowId } from '../engine/types'
 import { ContractBoard } from './ContractBoard'
 import { BuildDoctrine } from './BuildDoctrine'
 import { RELICS } from '../data/content'
+import { ChoiceSigil } from './ChoiceSigil'
 import { RelicSigil } from './RelicSigil'
 
 export function RunPlanning({state, meta, watching, atShrine, onChoose, onShrine, onAssault, onVow, onClose}: {
@@ -36,13 +37,13 @@ export function RunPlanning({state, meta, watching, atShrine, onChoose, onShrine
       {vowOpen(state) && meta.runs > 0 && !watching && <section className="doctrine-panel" aria-label="Take a vow">
         <h3>Take a vow</h3><p>One trade that lasts the whole run, made before the first wave. You may also take none.</p>
         <div className="doctrine-choices assault-choices">{vowOptions(state).map((id) =>
-          <button key={id} className="ghost-btn" data-testid={`vow-${id}`} onClick={() => onVow(id)}><b>{VOWS[id].name}</b><span>{VOWS[id].gain}</span><small className="price">The price: {VOWS[id].price}</small></button>)}</div>
+          <button key={id} className="ghost-btn" data-testid={`vow-${id}`} onClick={() => onVow(id)}><b><ChoiceSigil kind="vow" id={id} />{VOWS[id].name}</b><span>{VOWS[id].gain}</span><small className="price">The price: {VOWS[id].price}</small></button>)}</div>
       </section>}
       {vow && <p data-testid="vow-held"><strong>Your vow: {vow.name}.</strong> {vow.gain} {vow.price}</p>}
       {state.assaultOffer && !watching && <section className="doctrine-panel" aria-label="Choose the next assault">
         <h3>Choose the next assault</h3><p>Raise the stakes for three waves, or close this panel and send the standard waves.</p>
         <div className="doctrine-choices assault-choices">{assaultOptions(state).map((id) => ({ id, a: ASSAULTS[id] })).map(({ id, a }) =>
-          <button key={id} className="ghost-btn" data-testid={`assault-${id}`} onClick={() => onAssault(id)}><b>{a.name}</b><span>{a.danger}</span><small>Outlast it: {a.reward}</small></button>)}</div>
+          <button key={id} className="ghost-btn" data-testid={`assault-${id}`} onClick={() => onAssault(id)}><b><ChoiceSigil kind="assault" id={id} />{a.name}</b><span>{a.danger}</span><small>Outlast it: {a.reward}</small></button>)}</div>
       </section>}
       {state.assault && <p><strong>{ASSAULTS[state.assault.id].name}</strong> through wave {state.assault.untilWave}. {ASSAULTS[state.assault.id].danger} Reward: {ASSAULTS[state.assault.id].reward}</p>}
       {(state.rulesVersion ?? 4) >= 5 && state.wave >= 2 && !state.commissionUsed && <p className="doctrine-panel">Opening commission available: specialize one tier-2 combat tower for 20 gold. Select a tower to choose its path.</p>}

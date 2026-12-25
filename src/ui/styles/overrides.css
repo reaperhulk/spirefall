@@ -69,3 +69,6 @@
 
 .assault-choices small.price { color: #ff9e64; }
 .wave-summary.vow-offer { color: #d8c6f5; border-color: #58477a; background: #1c1728; }
+.wave-summary.assault-offer { color: #ffc2a6; border-color: #8a4a34; background: #2a1814; }
+.wave-summary.doctrine-offer { color: #bfe3ff; border-color: #3f668a; background: #14202d; }
+@media (max-width: 999px) { .strip-extra { display: none; } }

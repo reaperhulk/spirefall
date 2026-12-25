@@ -68,6 +68,7 @@ import { roadRunsLow } from './roadRunsLow'
 import { isNew, loadMet, saveMet } from './firstSight'
 import { NewFoe } from './NewFoe'
 import { DoomSigil } from './DoomSigil'
+import { BoardStrip } from './BoardStrip'
 import { firstSpots } from './firstSpots'
 import { boardPortrait, type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
@@ -886,12 +887,8 @@ export default function App() {
         />
         {newFoes[0] && !summary && !watching && <NewFoe key={newFoes[0]} type={newFoes[0]} low={!roadRunsLow(state)} onDone={nextFoe} />}
         {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}${roadRunsLow(state) ? ' high' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
-        {vowOpen(state) && meta.runs > 0 && !watching && !shopSelection && !abilitySelection && <button className="wave-summary vow-offer" data-testid="vow-offer" onClick={() => setShowPlan(true)}>
-          Take a vow for this run? A lasting gain, at a price →
-        </button>}
-        {state.phase === 'build' && state.waveStats && !shopSelection && !abilitySelection && <button className="wave-summary" data-testid="wave-debrief" onClick={() => setShowReview(true)}>
-          Wave {state.wave}: {state.waveStats.damageTaken ? `${state.waveStats.damageTaken} HP lost` : 'Spire held'} · {state.waveStats.bankedGold} bounty banked · Review defense →
-        </button>}
+        {!shopSelection && !abilitySelection && <BoardStrip state={state} vow={vowOpen(state) && meta.runs > 0 && !watching} watching={watching}
+          onPlan={() => setShowPlan(true)} onReview={() => setShowReview(true)} />}
         {hoveredTower && !shopSelection && hoveredTower.id !== selectedTowerId && (
           <TowerTooltip state={state} tower={hoveredTower} />
         )}

@@ -47,3 +47,13 @@
 .loadout-chip:has(.doom-sigil) { display: inline-flex; align-items: center; gap: 5px; }
 .codex-doom { display: flex; align-items: center; gap: 10px; }
 .codex-doom .doom-sigil { width: 34px; height: 34px; }
+.choice-sigil.assault { --metal: #b5563c; --cut: #ffd0b8; }
+.choice-sigil.doctrine { --metal: #4d86b8; --cut: #cfeaff; }
+.choice-sigil.vow { --metal: #7d5cb0; --cut: #e6d6ff; }
+.choice-sigil { width: 40px; height: 40px; }
+.doctrine-choices b:has(.choice-sigil) { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.doctrine-panel h3 + p { margin: 4px 0; }
+@media (max-width: 480px) {
+  .doctrine-choices { grid-template-columns: 1fr; }
+  .doctrine-choices button { min-height: 0; }
+}
