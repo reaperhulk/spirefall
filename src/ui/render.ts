@@ -42,6 +42,10 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   const h = map.height * CELL_PX
 
   const theme = mapTheme(map)
+  // The backing canvas rounds up to whole pixels, so its last row and column
+  // can outlive the terrain blit; unpainted, additive light piles up there.
+  ctx.fillStyle = theme.bg
+  ctx.fillRect(0, 0, w + 2, h + 2)
   ctx.drawImage(terrainLayer(map, theme, backingDpr), 0, 0, w, h)
   drawPathHighlight(ctx, state, map, animTime(session), theme)
   drawDecals(ctx, session.renderId)

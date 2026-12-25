@@ -8,6 +8,8 @@ const paths = {
   muted: 'M3 9h4l5-5v16l-5-5H3z M16 9l6 6 M22 9l-6 6',
   pause: 'M8 5v14 M16 5v14',
   advance: 'M3 5l8 7-8 7z M13 5l8 7-8 7z',
+  tree: 'M12 21v-6 M12 15L6 9 M12 15l6-6 M12 15V6 M6 9a2 2 0 1 0-.1 0 M18 9a2 2 0 1 0-.1 0 M12 6a2 2 0 1 0-.1 0',
+  flag: 'M6 21V4 M6 4c4-2 7 3 12 0v9c-5 3-8-2-12 0',
   beam: 'M3 12h12 M15 8l6 4-6 4 M6 5l2 3 M6 19l2-3 M13 3v3 M13 21v-3',
   lock: 'M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',
   air: 'M3 14l8-4V4l1-2 1 2v6l8 4v2l-8-2v5l3 2H8l3-2v-5l-8 2z',

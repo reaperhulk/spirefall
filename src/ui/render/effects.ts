@@ -217,28 +217,86 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
         if (!fx.at) break
         const mx = px(fx.at.x)
         const my = px(fx.at.y)
+        const radius = px(ABILITIES.meteor.radius)
+        // The damage lands on the tick it is cast, so the fall is over in a
+        // blink: a white-hot streak that is still burning as the ground goes.
+        const streak = 1 - age * 5
+        if (streak > 0) {
+          for (const [width, color] of [[20, '#ff5f3c'], [10, '#ffb36b'], [4, '#fff6dc']] as const) {
+            ctx.strokeStyle = color
+            ctx.globalAlpha = streak * 0.85
+            ctx.lineWidth = width * streak
+            ctx.lineCap = 'round'
+            ctx.beginPath()
+            ctx.moveTo(mx + 130 * streak, my - 250 * streak)
+            ctx.lineTo(mx, my)
+            ctx.stroke()
+          }
+          ctx.lineCap = 'butt'
+        }
+        const out = 1 - (1 - age) ** 3
+        // Scorched ground, cooling from orange to nothing.
+        ctx.globalAlpha = fade * 0.45
         ctx.fillStyle = '#ff5f3c'
-        ctx.globalAlpha = fade * 0.5
-        ctx.beginPath()
-        ctx.arc(mx, my, px(ABILITIES.meteor.radius) * Math.min(1, age * 2), 0, Math.PI * 2)
+        circle(ctx, mx, my, radius * Math.min(1, 0.4 + out))
         ctx.fill()
+        glow(ctx, mx, my, radius * 1.1, '#ff7a3c', fade * 0.9)
+        glow(ctx, mx, my, radius * 0.6, '#ffe0ab', Math.max(0, 1 - age * 2.2))
+        // The ring stops at the true blast radius.
+        ctx.globalAlpha = fade
+        ctx.strokeStyle = '#ffd9a0'
+        ctx.lineWidth = 1 + 4 * fade
+        circle(ctx, mx, my, radius * out)
+        ctx.stroke()
+        ctx.lineWidth = 1
+        if (!settings.reducedMotion) {
+          for (let i = 0; i < 14; i++) {
+            const a = i * 2.4 + 0.3
+            const d = radius * out * (0.5 + ((i * 29) % 13) / 16)
+            const lift = Math.sin(Math.min(1, age * 1.3) * Math.PI) * (14 + ((i * 17) % 22))
+            ctx.globalAlpha = Math.min(1, fade * 1.6)
+            ctx.fillStyle = i % 3 ? '#4a3530' : '#ffb36b'
+            const size = 2 + (i % 4)
+            ctx.fillRect(mx + Math.cos(a) * d - size / 2, my + Math.sin(a) * d * 0.8 - lift - size / 2, size, size)
+          }
+        }
         ctx.globalAlpha = 1
-        glow(ctx, mx, my, px(ABILITIES.meteor.radius) * 0.9, '#ff7a3c', fade * 0.9)
-        glow(ctx, mx, my, px(ABILITIES.meteor.radius) * 0.4, '#ffd9a0', fade)
         break
       }
       case 'nova': {
         if (!fx.at) break
+        const x = px(fx.at.x), y = px(fx.at.y)
+        const radius = px(ABILITIES.frost_nova.radius)
+        const out = 1 - (1 - age) ** 3
         ctx.save()
+        // Rime left on the ground, thinning as it melts.
+        ctx.globalAlpha = fade * 0.22
+        ctx.fillStyle = '#bfeaff'
+        circle(ctx, x, y, radius * out)
+        ctx.fill()
         ctx.globalCompositeOperation = 'lighter'
         ctx.strokeStyle = COLORS.towers.frost
         ctx.globalAlpha = fade
-        ctx.lineWidth = 4
-        ctx.beginPath()
-        ctx.arc(px(fx.at.x), px(fx.at.y), px(ABILITIES.frost_nova.radius) * age, 0, Math.PI * 2)
+        ctx.lineWidth = 1 + 5 * fade
+        circle(ctx, x, y, radius * out)
         ctx.stroke()
+        // Six crystal arms race out with the ring and branch.
         ctx.strokeStyle = '#eaf7ff'
-        ctx.lineWidth = 1.5
+        ctx.lineWidth = 1.6
+        ctx.beginPath()
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3 + 0.26
+          const at = (d: number, turn = 0): [number, number] => [x + Math.cos(a + turn) * d, y + Math.sin(a + turn) * d]
+          ctx.moveTo(...at(8))
+          ctx.lineTo(...at(radius * out * 0.94))
+          for (const along of [0.45, 0.7]) {
+            const stem = radius * out * along
+            for (const turn of [-0.22, 0.22]) {
+              ctx.moveTo(...at(stem))
+              ctx.lineTo(...at(stem * 1.24, turn))
+            }
+          }
+        }
         ctx.stroke()
         ctx.restore()
         ctx.lineWidth = 1
@@ -246,7 +304,7 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
       }
       case 'float': {
         if (!fx.at || !fx.text) break
-        ctx.font = 'bold 12px ui-monospace, monospace'
+        ctx.font = `bold ${10 + (fx.weight ?? 1) * 2 + (fx.weight ? 2 : 0)}px ui-monospace, monospace`
         ctx.textAlign = 'center'
         ctx.fillStyle = fx.color ?? '#ffffff'
         // Hold, then fade; outlined so pale text survives pale ground.
@@ -383,18 +441,43 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
         break
       }
       case 'burst': {
-        // Shards flying outward from a kill, colored like the fallen, over a
-        // brief additive pop of light.
+        // The fallen comes apart: colored shards, more of them for bigger
+        // creatures, shaped by what killed it.
         if (!fx.at) break
-        glow(ctx, px(fx.at.x), px(fx.at.y), 5 + age * 10, fx.color ?? '#ffd76e', fade * 0.7)
-        ctx.fillStyle = fx.color ?? '#ffd76e'
-        ctx.globalAlpha = fade
+        const weight = fx.weight ?? 1
+        const x = px(fx.at.x), y = px(fx.at.y)
+        const color = fx.element === 'ice' ? '#c4f1ff' : fx.element === 'fire' ? '#ff9a4d' : (fx.color ?? '#ffd76e')
+        const reach = [0, 15, 27, 62][weight]!
+        const out = 1 - (1 - age) ** 2.4 // thrown hard, then drag
+        glow(ctx, x, y, reach * (0.4 + age), color, fade * 0.7)
         const spin = fx.t0 % (Math.PI * 2)
-        for (let i = 0; i < 5; i++) {
-          const a = spin + (i * Math.PI * 2) / 5
-          const d = 3 + age * 14
-          circle(ctx, px(fx.at.x) + Math.cos(a) * d, px(fx.at.y) + Math.sin(a) * d, Math.max(0.5, 2.4 * fade))
+        const count = [0, 5, 10, 22][weight]!
+        for (let i = 0; i < count; i++) {
+          const n = ((i * 37 + Math.floor(fx.t0)) % 17) / 17
+          const a = spin + (i * Math.PI * 2) / count + n * 0.7
+          const d = 3 + out * reach * (0.55 + n * 0.6)
+          const sx = x + Math.cos(a) * d
+          // Embers climb; feathers drift down; everything else stays flat.
+          const sy = y + Math.sin(a) * d + (fx.element === 'fire' ? -age * 16 : fx.element === 'air' ? age * age * 22 : 0)
+          ctx.globalAlpha = fade
+          ctx.fillStyle = i % 3 === 0 && fx.color ? fx.color : color
+          const size = (weight === 1 ? 2.4 : 2.6 + n * 2.2) * (0.35 + 0.65 * fade)
+          if (fx.element === 'ice' || weight > 1) {
+            ctx.beginPath()
+            ctx.moveTo(sx + Math.cos(a) * size * 1.8, sy + Math.sin(a) * size * 1.8)
+            ctx.lineTo(sx + Math.cos(a + 2.2) * size, sy + Math.sin(a + 2.2) * size)
+            ctx.lineTo(sx + Math.cos(a - 2.2) * size, sy + Math.sin(a - 2.2) * size)
+            ctx.closePath()
+          } else circle(ctx, sx, sy, Math.max(0.5, size))
           ctx.fill()
+        }
+        if (weight > 1) {
+          ctx.globalAlpha = fade * 0.8
+          ctx.strokeStyle = color
+          ctx.lineWidth = weight * fade + 0.5
+          circle(ctx, x, y, 6 + out * reach * 1.1)
+          ctx.stroke()
+          ctx.lineWidth = 1
         }
         break
       }

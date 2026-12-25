@@ -375,6 +375,6 @@ const SHORTCUTS: [string, string][] = [
   ['M', 'Mute / unmute'],
   ['− / =', 'Slower / faster game speed'],
   ['?', 'Settings & shortcuts'],
-  ['Esc', 'Deselect / close panels'],
+  ['Esc', 'Deselect, close panels, open the menu'],
 ]
 

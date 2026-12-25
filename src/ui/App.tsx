@@ -68,7 +68,7 @@ import { settings, updateSettings } from './settings'
 import { type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
 import { useDialogFocus } from './useDialogFocus'
-import { RULES_VERSION, parseRecording } from './validation'
+import { parseRecording } from './validation'
 import { GameSession } from './session'
 import { explainRejection } from './rejections'
 import { dailySeed, loadDailyBest, loadDailyRaw, loadMapPref, loadTrialPref, MAP_PREF_KEY, newSeed, TRIAL_PREF_KEY, type DailyBest } from './prefs'
@@ -623,7 +623,7 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showPlan, showMenu, showReview, confirm])
 
-  useGameKeyboard({summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
+  useGameKeyboard({armed: shopSelection !== null || abilitySelection !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
 
   const renderUi: RenderUiState = {
     reviewCell: reviewFocus,
@@ -951,7 +951,7 @@ export default function App() {
               >
                 {TARGETING_OPTIONS.map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {t[0]!.toUpperCase() + t.slice(1)}
                   </option>
                 ))}
               </select>
@@ -1259,7 +1259,7 @@ export default function App() {
       <div hidden={!showMenu} className="modal-backdrop" onClick={() => setShowMenu(false)}>
         <section className="modal run-menu" role="dialog" aria-modal={showMenu ? true : undefined} aria-label="Run menu" onClick={e => e.stopPropagation()}>
           <h2>Run menu</h2>
-          <p>{state.seed.startsWith('daily-') ? 'Daily · fixed progression' : BIOMES[state.biome].name} · rules {state.rulesVersion ?? RULES_VERSION - 1}</p>
+          <p>{state.seed.startsWith('daily-') ? 'Daily · fixed progression' : BIOMES[state.biome].name}</p>
           <button className="primary-btn" onClick={() => setShowMenu(false)}>Resume game</button>
           <div className="run-records"><span data-testid="meta-sparks">✦ {meta.sparks} Sparks</span><span data-testid="meta-embers">❖ {meta.embers} Embers</span>
         {state.phase === 'wave' && state.activeAffix && (
@@ -1372,7 +1372,7 @@ export default function App() {
             data-testid="open-tree"
             title={canAscend(meta) ? 'Spire Tree (T) — Ascension is ready 🔥' : 'Spire Tree (T)'}
           >
-            Spire Tree{canAscend(meta) ? ' 🔥' : ''}
+            <Icon name="tree" /> Spire Tree{canAscend(meta) ? ' 🔥' : ''}
           </button>
           <button
             className="ghost-btn"
@@ -1395,7 +1395,7 @@ export default function App() {
                 )
               }
             >
-              {state.victoryClaimed ? 'End run' : 'Give up'}
+              <Icon name="flag" /> {state.victoryClaimed ? 'End run' : 'Give up'}
             </button>
           )}
 <button
@@ -1426,7 +1426,7 @@ export default function App() {
             title={autoStart ? 'Auto-advance is ON — waves send themselves' : 'Auto-advance waves'}
             onClick={() => setUiSettings({ ...updateSettings({ autoStart: !autoStart }) })}
           >
-            <Icon name="advance" />
+            <Icon name="advance" /> Auto waves{autoStart ? ' ✓' : ''}
           </button>          </div>
           <p>Guardian milestones: {(meta.guardianMilestones ?? []).length}/3 · biome unlocks survive defeat and ascension.</p>
         </section>

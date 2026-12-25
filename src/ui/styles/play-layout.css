@@ -184,3 +184,10 @@
   /* Keep the board beside the thumb controls on tall portrait screens. */
   .battlefield-space { align-items: end; }
 }
+
+.hint-banner .hint-close { position: static; margin-left: auto; flex: none; }
+.battlefield-column .hint-banner, .control-column .hint-banner { padding-right: 4px; }
+/* Fingers have no U key. */
+@media (hover: none) and (pointer: coarse) {
+  .combat-dock .key-hint, .tower-panel .key-hint, .command-dock .key-hint, .modal .primary-btn .key-hint { display: none; }
+}

@@ -7,7 +7,7 @@ import { sameCell } from '../engine/grid'
 import type { CellPos, RunState } from '../engine/types'
 import { CELL_PX, draw, LOUPE_D, LOUPE_GAP, renderLoupe, type RenderUiState, type TouchAim } from './render'
 import { settings } from './settings'
-import type { GameSession } from './session'
+import type { GameSession, VisualEffect } from './session'
 
 // Placement text must hold still this long before the live region announces it.
 const REPORT_SETTLE_MS = 350
@@ -103,10 +103,11 @@ export function GameCanvas({ session, ui, armed, beamAim, dragCollect, onCellCli
       ctx.save()
       ctx.scale(dpr, dpr)
       // Screen shake while a spire hit is fresh (rendering-only randomness).
-      const hit =
-        !settings.reducedMotion && session.effects.find((fx) => fx.kind === 'spire_hit' && now - fx.t0 < fx.dur)
+      // A meteor and a falling boss jolt it too, for a quarter second.
+      const jolt = (fx: VisualEffect): number => (fx.kind === 'spire_hit' ? fx.dur : fx.kind === 'meteor' || (fx.kind === 'burst' && fx.weight === 3) ? 250 : 0)
+      const hit = !settings.reducedMotion && session.effects.find((fx) => now >= fx.t0 && now - fx.t0 < jolt(fx))
       if (hit) {
-        const strength = 3 * (1 - (now - hit.t0) / hit.dur)
+        const strength = 3 * (1 - (now - hit.t0) / jolt(hit))
         ctx.translate((Math.random() - 0.5) * 2 * strength, (Math.random() - 0.5) * 2 * strength)
       }
       draw(ctx, session, uiRef.current, dpr)

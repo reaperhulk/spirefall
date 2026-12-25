@@ -89,7 +89,7 @@
 .board-notice {
   position: absolute;
   left: 50%;
-  top: 12px;
+  top: 9%; /* clear of the boss bar */
   transform: translateX(-50%);
   margin: 0;
   padding: 7px 14px;

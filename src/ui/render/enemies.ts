@@ -151,6 +151,19 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
         ctx.stroke()
       }
     }
+    // Out on a bridge with nowhere to dodge: the extra damage, worn openly.
+    if (e.exposed) {
+      ctx.strokeStyle = '#ffb27a'
+      ctx.lineWidth = 1.5
+      for (const side of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(x + side * (r + 8), y - 4)
+        ctx.lineTo(x + side * (r + 4), y)
+        ctx.lineTo(x + side * (r + 8), y + 4)
+        ctx.stroke()
+      }
+      ctx.lineWidth = 1
+    }
     // Fresh hits flash the body white for a blink.
     const hitAt = session.hits.get(e.id)
     if (hitAt !== undefined) {

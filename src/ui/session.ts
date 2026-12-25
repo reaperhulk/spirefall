@@ -50,6 +50,8 @@ export interface VisualEffect {
   text?: string
   sub?: string // banner: the line under the title
   crit?: boolean
+  weight?: number // how big a death: 1 small, 2 elite, 3 boss
+  element?: 'ice' | 'fire' | 'air' // how it died, for the shards
   leak?: number // Spire damage summed into this float so far
   t0: number // performance.now() timestamp
   dur: number // ms
@@ -280,6 +282,7 @@ export class GameSession {
 
   private collectEffects(events: GameEvent[]): void {
     const now = performance.now()
+    const felled: Vec[] = []
     for (const e of events) {
       switch (e.type) {
         case 'doctrine_trigger': {
@@ -330,10 +333,16 @@ export class GameSession {
           break
         }
         case 'enemy_killed':
+          felled.push(e.at)
           this.effects.push({ kind: 'death', at: e.at, t0: now, dur: 300 })
           stampDecal(this.renderId, e.at, enemyColor(e.enemy))
           if (this.speed <= 3) {
-            this.effects.push({ kind: 'burst', at: e.at, color: enemyColor(e.enemy), t0: now, dur: 380 })
+            // What was on it when it fell decides how it comes apart.
+            const last = this.prev.enemies.find((en) => en.id === e.id)
+            const def = ENEMIES[e.enemy]
+            const weight = e.enemy.startsWith('boss') ? 3 : def.elite ? 2 : 1
+            const element = last && last.burnTicks > 0 ? 'fire' : last && last.slowTicks > 0 && last.slowFactor < 100 ? 'ice' : def.flying ? 'air' : undefined
+            this.effects.push({ kind: 'burst', at: e.at, color: enemyColor(e.enemy), weight, ...(element ? { element } : {}), t0: now, dur: weight === 3 ? 1100 : weight === 2 ? 560 : 400 })
             // The bounty itself lands as a REAL coin entity (engine state)
             // — drawn by drawCoins until collected or expired.
             // The bounty DROPS as a coin now — the +N float moved to the
@@ -554,8 +563,8 @@ export class GameSession {
         }
         case 'ability_cast': {
           const at = { x: e.cell.cx * 1000 + 500, y: e.cell.cy * 1000 + 500 }
-          if (e.ability === 'meteor') this.effects.push({ kind: 'meteor', at, t0: now, dur: 500 })
-          else if (e.ability === 'frost_nova') this.effects.push({ kind: 'nova', at, t0: now, dur: 500 })
+          if (e.ability === 'meteor') this.effects.push({ kind: 'meteor', at, t0: now, dur: 900 })
+          else if (e.ability === 'frost_nova') this.effects.push({ kind: 'nova', at, t0: now, dur: 800 })
           else if (e.ability === 'battle_standard') this.effects.push({ kind: 'ring', at, color: '#ffd67a', t0: now, dur: 600 })
           else this.effects.push({ kind: 'gold_rush', t0: now, dur: 500 })
           break
@@ -563,6 +572,11 @@ export class GameSession {
         default:
           break
       }
+    }
+    // One blow that fells a crowd says so, where the crowd was.
+    if (felled.length >= 5 && this.speed <= 3) {
+      const mean = (axis: 'x' | 'y'): number => felled.reduce((sum, at) => sum + at[axis], 0) / felled.length
+      this.effects.push({ kind: 'float', at: { x: mean('x'), y: mean('y') }, text: `×${felled.length} FELLED`, color: '#ffd67a', weight: felled.length >= 10 ? 3 : 2, t0: now, dur: 1100 })
     }
     // Drop expired effects so the array never grows without bound.
     const alive = this.effects.filter(fx => now - fx.t0 < fx.dur + 100)
