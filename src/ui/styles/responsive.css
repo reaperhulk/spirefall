@@ -109,3 +109,10 @@
     box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.55);
   }
 }
+
+/* Phones: every result tab on screen, and notices that leave the board seen. */
+@media (max-width: 480px) {
+  .tab-bar { gap: 2px; }
+  .tab-bar .tab { flex: 1 1 auto; padding-inline: 6px; font-size: 13px; white-space: nowrap; }
+  .board-notice { width: max-content; padding: 5px 12px; font-size: 11px; }
+}

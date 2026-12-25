@@ -2,6 +2,7 @@ import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
 import { EnemyPortrait } from './EnemyPortrait'
 import { RelicSigil } from './RelicSigil'
+import { CHAMPION_FIRST_WAVE, CHAMPION_TRAITS } from '../engine/champions'
 import { useEffect, useRef, useState } from 'react'
 import {
   AA_TOWER_LIST,
@@ -112,6 +113,7 @@ function enemyTraits(type: EnemyType, def: EnemyDef): string[] {
     )
   if (def.mech?.kind === 'gale')
     traits.push('Gale Surge — periodically hastens the whole horde. Slows override the haste: frost coverage cancels the storm')
+  if (type === 'goldback') traits.push('Treasure. Runs with some waves and harms nothing: it only wants out. Fell it before it reaches the Spire and it pays 2 gold for every wave you have reached')
   if (type === 'splitling') traits.push('Only appears when an Amalgam dies')
   if (type.startsWith('boss')) traits.push(`Boss — act guardians at 6/12/18/24; the endless roster rotates every ${BOSS_WAVE_INTERVAL} waves`)
   return traits
@@ -163,6 +165,10 @@ const MECHANICS: MechanicEntry[] = [
   {
     title: 'Elites & bosses',
     body: `Heavy units marked ⚔ are elites — Snipers deal +${SNIPER_ELITE_BONUS_PCT}% damage to them. Waves 6, 12, 18 and 24 close an act; every ${BOSS_WAVE_INTERVAL}th wave after victory is led by a boss, and the boss roster rotates as you go deeper.`,
+  },
+  {
+    title: 'Champions',
+    body: `From wave ${CHAMPION_FIRST_WAVE}, some waves are led by a champion: one named elite with a crown, three times its kind's health and one trait. ${Object.values(CHAMPION_TRAITS).map((t) => `${t.title.replace('the ', '')}: ${t.tell}`).join(' ')} When it falls, every ability, the execute and all command charges are ready again, so spend them on it.`,
   },
   {
     title: 'Flying',
@@ -345,7 +351,7 @@ export function CodexModal({
                   <span title="Base HP — scales up every wave">♥ {def.hp}</span>
                   <span title="Speed in cells per second">→ {speedCps(def.speed)} c/s</span>
                   <span title="Damage to the Spire if it arrives">🏰 −{def.damage}</span>
-                  <span title="Gold per kill">⛀ {def.bounty}</span>
+                  <span title="Gold per kill">⛀ {def.bounty}{type === 'goldback' && ' × wave'}</span>
                   {def.pack > 1 && <span title="Spawns in groups of this many">×{def.pack} pack</span>}
                 </div>
                 {enemyTraits(type, def).map((t) => (
