@@ -70,6 +70,9 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   healer: { name: 'Mendwitch', hp: 128, speed: 58, cost: 40, pack: 1, spacing: 18, bounty: 10, damage: 1, shield: 0, armor: 1, unlockWave: 11, elite: true, heal: { everyTicks: 60, amount: 3, radius: 1800 } },
   sapper: { name: 'Sapper', hp: 88, speed: 64, cost: 26, pack: 1, spacing: 14, bounty: 8, damage: 1, shield: 0, unlockWave: 9, jam: { everyTicks: 150, radius: 2200, durationTicks: 45 } },
   herald: { name: 'Hornbearer', hp: 120, speed: 60, cost: 26, pack: 1, spacing: 16, bounty: 11, damage: 2, shield: 0, armor: 1, unlockWave: 14, elite: true, rally: { radius: 2000, speedPct: 115, routPct: 55, routTicks: 90 } },
+  // Never part of the wave's budget: fieldWave slips one in now and then. It
+  // cannot hurt anything, only leave. Its bounty is per wave survived.
+  goldback: { name: 'Goldback', hp: 64, speed: 112, cost: 0, pack: 1, spacing: 0, bounty: 2, damage: 0, shield: 0, unlockWave: 4 },
   splitter: { name: 'Amalgam', hp: 92, speed: 72, cost: 30, pack: 1, spacing: 14, bounty: 6, damage: 1, shield: 0, armor: 1, unlockWave: 13, elite: true, splitInto: { type: 'splitling', count: 2 } },
   splitling: { name: 'Shard', hp: 13, speed: 115, cost: 0, pack: 1, spacing: 0, bounty: 1, damage: 1, shield: 0, unlockWave: 99 },
   wraith: { name: 'Wraith', hp: 77, speed: 76, cost: 26, pack: 1, spacing: 12, bounty: 6, damage: 2, shield: 0, unlockWave: 12, phasing: { visibleTicks: 60, hiddenTicks: 45 } },

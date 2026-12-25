@@ -316,12 +316,17 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
   if (arrived.length > 0) {
     const leakPct = assaultOn(state)?.leakPct ?? 100
     const stoneskin = state.relics.includes('stoneskin')
-    // A leak breaks the flow: the kill streak zeroes the moment anything
-    // reaches the spire — even a bulwark-absorbed arrival.
-    state.combo = 0
-    state.comboTicks = 0
     state.enemies = state.enemies.filter((e) => {
       if (!arrived.includes(e.id)) return true
+      if (e.type === 'goldback') {
+        // It only ever wanted out: no harm done, no streak broken.
+        events.push({ type: 'treasure_escaped', id: e.id, at: { ...e.pos } })
+        return false
+      }
+      // A leak breaks the flow: the kill streak zeroes the moment anything
+      // reaches the spire — even a bulwark-absorbed arrival.
+      state.combo = 0
+      state.comboTicks = 0
       // Bulwark: the spire absorbs arrivals entirely while the sigil burns.
       const damage = state.bulwarkTicks > 0 ? 0 : Math.floor(((stoneskin ? Math.max(1, e.damage - 1) : e.damage) * leakPct) / 100)
       state.spireHp = Math.max(0, state.spireHp - damage)

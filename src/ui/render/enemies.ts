@@ -8,7 +8,7 @@ import type { Enemy, EnemyType, Vec } from '../../engine/types'
 import { drawBossBody } from './bosses'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
-import { animTime, circle, easeOutBack, ellipse, glow, px, roundRect } from './primitives'
+import { animTime, circle, drawStar, easeOutBack, ellipse, glow, px, roundRect } from './primitives'
 import { COLORS, enemyColor } from './theme'
 const ENEMY_RADIUS: Record<string, number> = {
   runner: 8,
@@ -23,6 +23,7 @@ const ENEMY_RADIUS: Record<string, number> = {
   carrier: 13,
   sapper: 9,
   herald: 11,
+  goldback: 11,
   boss: 16,
   boss2: 16,
   boss3: 15,
@@ -451,6 +452,48 @@ function drawCreature(
       ctx.arc(-r * 0.65, 0, r * 0.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, ready)))
       ctx.stroke()
       ctx.lineWidth = 1
+      break
+    }
+    case 'goldback': {
+      // A scarab with a hoard for a shell, scattering light as it bolts.
+      glow(ctx, 0, 0, r * 2.4, color, 0.5 + 0.12 * Math.sin(t0 * 0.2))
+      for (let i = 0; i < 3; i++) {
+        const age = (t0 * 0.02 + i / 3) % 1
+        const a = i * 2.4 + Math.floor(t0 * 0.02 + i / 3) * 1.9
+        ctx.globalAlpha = 1 - age
+        drawStar(ctx, Math.cos(a) * r * (0.8 + age), Math.sin(a) * r * (0.8 + age) - age * 3, 1.8)
+      }
+      ctx.globalAlpha = 1
+      ctx.rotate(heading)
+      ctx.strokeStyle = '#7a5a1c'
+      ctx.lineWidth = 1.6
+      ctx.beginPath()
+      for (const side of [-1, 1]) {
+        for (const leg of [-0.5, 0, 0.5]) {
+          const kick = Math.sin(phase * 3 + leg * 5) * r * 0.25
+          ctx.moveTo(leg * r, side * r * 0.5)
+          ctx.lineTo(leg * r + kick, side * r * 1.05)
+        }
+      }
+      ctx.stroke()
+      ctx.fillStyle = '#6b4c17' // head
+      circle(ctx, r * 0.75, 0, r * 0.38)
+      ctx.fill()
+      ctx.fillStyle = '#a97a22'
+      ellipse(ctx, -r * 0.1, 0, r * 0.95, r * 0.78)
+      ctx.fill()
+      ctx.fillStyle = color
+      ellipse(ctx, -r * 0.1, 0, r * 0.82, r * 0.64)
+      ctx.fill()
+      ctx.fillStyle = '#fff6d0'
+      ellipse(ctx, -r * 0.05, -r * 0.28, r * 0.42, r * 0.15)
+      ctx.fill()
+      ctx.strokeStyle = '#a97a22' // the seam between the wing cases
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(-r * 0.9, 0)
+      ctx.lineTo(r * 0.6, 0)
+      ctx.stroke()
       break
     }
     case 'herald': {

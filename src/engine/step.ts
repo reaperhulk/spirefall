@@ -1,4 +1,4 @@
-import { ASSAULTS, assaultOn, canSpecialize, familyRelicsAvailable, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
+import { ASSAULTS, assaultOn, canSpecialize, familyRelicsAvailable, goldbackDue, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
 import { BUILD_FAMILIES } from '../data/buildFamilies'
 import { navigation } from './navigation'
 import { COMMAND_CHARGES, COMMAND_RECHARGE_TICKS, commandChargeCap, DOCTRINES } from '../data/doctrines'
@@ -548,6 +548,11 @@ function nextWaveBudget(s: RunState): { wave: number; waveBudget: number; fielde
 // comes in behind the vanguard on its own clock.
 function fieldWave(s: RunState, wave: number, fielded: number): GeneratedWave {
   const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
+  if (goldbackDue(s, wave)) {
+    // In the thick of it, where a good eye earns something.
+    const middle = Math.floor(generated.spawns.length / 2)
+    generated.spawns.splice(middle, 0, { type: 'goldback', tick: generated.spawns[middle]?.tick ?? 0 })
+  }
   if (s.assault?.id !== 'sky_raid' || !assaultOn(s, wave)) return generated
   const flight: PendingSpawn[] = []
   for (let i = 0; i < 4 + Math.floor(wave / 3); i++) flight.push({ type: 'flier', tick: 120 + i * 12 })
@@ -687,7 +692,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
       speed,
       slowFactor: 100,
       slowTicks: 0,
-      bounty: def.bounty,
+      bounty: spawn.type === 'goldback' ? def.bounty * s.wave : def.bounty,
       damage: def.damage,
       shield,
       armor,

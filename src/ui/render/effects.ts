@@ -4,6 +4,7 @@
 
 import { ABILITIES } from '../../data/content'
 import { getRunMap } from '../../engine/mapgen'
+import { MAP_WIDTH } from '../../data/maps'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
 import { circle, ellipse, glow, px } from './primitives'
@@ -311,9 +312,13 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
         ctx.globalAlpha = Math.min(1, fade * 1.8)
         ctx.strokeStyle = 'rgba(9, 12, 18, 0.85)'
         ctx.lineWidth = 3
-        ctx.strokeText(fx.text, px(fx.at.x), px(fx.at.y) - 14 - age * 16)
+        // Whole on the board, even over the entrance hard against its edge.
+        const half = ctx.measureText(fx.text).width / 2 + 4
+        const x = Math.max(half, Math.min(MAP_WIDTH * CELL_PX - half, px(fx.at.x)))
+        const y = Math.max(16, px(fx.at.y) - 14 - age * 16)
+        ctx.strokeText(fx.text, x, y)
         ctx.lineWidth = 1
-        ctx.fillText(fx.text, px(fx.at.x), px(fx.at.y) - 14 - age * 16)
+        ctx.fillText(fx.text, x, y)
         ctx.textAlign = 'left'
         break
       }

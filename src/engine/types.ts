@@ -24,6 +24,7 @@ export type EnemyType =
   | 'carrier'
   | 'sapper'
   | 'herald'
+  | 'goldback'
   | 'boss'
   | 'boss2'
   | 'boss3'
@@ -290,6 +291,7 @@ export type GameEvent =
   | { type: 'enemy_spawned'; id: number; enemy: EnemyType }
   | { type: 'enemy_killed'; id: number; enemy: EnemyType; at: Vec; bounty: number; lucky: boolean }
   | { type: 'enemy_reached_spire'; id: number; enemy: EnemyType; damage: number; spireHp: number }
+  | { type: 'treasure_escaped'; id: number; at: Vec } // a Goldback got away with its gold
   | { type: 'tower_placed'; id: number; tower: TowerType; cell: CellPos }
   | { type: 'tower_upgraded'; id: number; tier: number }
   | { type: 'tower_enhanced'; id: number; level: number; cost: number }

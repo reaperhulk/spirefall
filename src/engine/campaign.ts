@@ -1,16 +1,17 @@
-import { RELIC_IDS, RELIC_SEALS, specForTower, type RelicSealId } from '../data/content'
+import { ENEMIES, RELIC_IDS, RELIC_SEALS, specForTower, type RelicSealId } from '../data/content'
 import { BUILD_FAMILIES } from '../data/buildFamilies'
 import type { DoctrineId } from '../data/doctrines'
 import type { Enemy, MetaState, RelicId, RunState, Tower, TowerType } from './types'
 import type { TowerSpecId } from '../data/content'
 import { cellCenter, distSq } from './grid'
 import { deriveStream, nextInt } from './rng'
+import { bossForWave } from './waves'
 
 // Absence is deliberate: saved rules-3/4 runs retain their original semantics.
 export const modernRules = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 5
 // Rules 6: the incremental layer — depth-scaled spark pay, guardian spoils,
 // the sealed relic pool. Rules-5 runs and replays keep their exact outcomes.
-export const RULES_VERSION: number = 8
+export const RULES_VERSION: number = 9
 export const rules6 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 6
 // Rules 7: correctness fixes that move outcomes. An enemy at 0 hp can no
 // longer reach the Spire (an executed or burned one used to walk in), gale haste no longer counts as a slow, a regular relic
@@ -19,6 +20,14 @@ export const rules6 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 6
 export const rules7 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 7
 // Rules 8: Sappers and Hornbearers march with the horde.
 export const rules8 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 8
+// Rules 9: Goldbacks, a stray treasure to chase in about one wave in four.
+export const rules9 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 9
+/** Does a Goldback run with this wave? Settled by the seed, off to the side of
+ *  the wave's own draw, so the horde it hides in is the one it would have been. */
+export function goldbackDue(s: RunState, wave: number): boolean {
+  if (!rules9(s) || wave < ENEMIES.goldback.unlockWave || bossForWave(wave) !== null) return false
+  return nextInt(deriveStream(`${s.seed}:${wave}`, 'goldback'), 1, 4).value === 1
+}
 // Slowed, as frost bonuses mean it. Rules 7 excludes gale haste, which
 // rides the same timer at a factor above 100.
 export const isSlowed = (s: RunState, e: Enemy): boolean => e.slowTicks > 0 && (!rules7(s) || e.slowFactor < 100)

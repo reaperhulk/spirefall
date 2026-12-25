@@ -332,8 +332,15 @@ export class GameSession {
           if (e.crit && e.tower !== 'cannon') this.effects.push({ kind: 'splash', at: e.to, t0: now, dur: 250 })
           break
         }
+        case 'treasure_escaped':
+          this.effects.push({ kind: 'float', at: { x: e.at.x - 900, y: e.at.y - 500 }, text: 'GOT AWAY', color: '#c9b27a', t0: now, dur: 1100 })
+          break
         case 'enemy_killed':
           felled.push(e.at)
+          if (e.enemy === 'goldback') {
+            this.effects.push({ kind: 'float', at: e.at, text: `+⛀${e.bounty}`, color: '#ffd34d', weight: 3, t0: now, dur: 1400 })
+            for (let i = 0; i < 9; i++) this.effects.push({ kind: 'coin', from: e.at, to: { x: 900, y: 600 }, t0: now + i * 55, dur: 750 })
+          }
           this.effects.push({ kind: 'death', at: e.at, t0: now, dur: 300 })
           stampDecal(this.renderId, e.at, enemyColor(e.enemy))
           if (this.speed <= 3) {
@@ -367,6 +374,8 @@ export class GameSession {
             const spawn = cellCenter(getRunMap(this.state).spawn)
             this.effects.push({ kind: 'nova', at: spawn, t0: now, dur: 700 })
             this.banner(ENEMIES[e.enemy].name, BOSS_TELLS[e.enemy], enemyColor(e.enemy), 2600)
+          } else if (e.enemy === 'goldback') {
+            this.banner('A Goldback!', 'Fell it before it gets away', enemyColor(e.enemy), 1500)
           }
           break
         case 'wave_started':

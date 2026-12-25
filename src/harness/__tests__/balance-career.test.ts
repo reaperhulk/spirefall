@@ -19,11 +19,13 @@ describe('balance envelope: reference career', () => {
     // The first win takes real investment: no earlier than run 8.
     const firstWin = history.findIndex((h) => h.outcome === 'victory') + 1
     expect(firstWin).toBeGreaterThanOrEqual(8)
-    // Income grows with progress (rules 6 depth pay + frontier bonus):
-    // measured runs 2-6 average 378 Sparks and runs 18-22 average 1546,
-    // 4.1x. Under the flat 15/wave pay the same career managed 1.75x.
-    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
-    expect(mean(history.slice(17, 22).map((h) => h.sparks))).toBeGreaterThanOrEqual(3 * mean(history.slice(1, 6).map((h) => h.sparks)))
+    // Income grows with progress (rules 6 depth pay + frontier bonus). One
+    // career's ratio is mostly luck: 12 careers ranged from 1.8x to 4.7x,
+    // pooling to 2.9x under both rules 8 and rules 9. So four careers are
+    // pooled here. The flat 15/wave pay this replaced managed 1.75x.
+    const careers = [history, ...['c1', 'c2', 'c3'].map((seed) => playProgression(22, seed, BOTS.balanced, DEFAULT_BUY_PRIORITY).history)]
+    const income = (from: number, to: number) => careers.flatMap((c) => c.slice(from, to)).reduce((sum, h) => sum + h.sparks, 0)
+    expect(income(17, 22)).toBeGreaterThanOrEqual(2.4 * income(1, 6))
     // Winning never makes you lose: the Crucible is chosen, not forced, so
     // runs after the first win stay near the victory line (measured 24, 24,
     // 23 after a first win on run 19; under the forced Crucible the old

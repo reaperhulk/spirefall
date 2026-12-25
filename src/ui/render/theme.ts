@@ -22,6 +22,7 @@ export const ENEMY_COLORS: Record<string, string> = {
   carrier: '#d16d9e',
   sapper: '#e8b04a',
   herald: '#ff8f5a',
+  goldback: '#ffd34d',
   boss: '#ff007c',
   boss2: '#c53b53',
   boss3: '#ffc777',
@@ -49,6 +50,7 @@ export const ENEMY_COLORS_ASSIST: Record<string, string> = {
   carrier: '#aa4499', // deep purple
   sapper: '#ddaa33', // ochre
   herald: '#ff7755', // coral
+  goldback: '#ffe94d', // bright gold
   boss: '#ee3377', // magenta
   boss2: '#0077bb', // strong blue
   boss3: '#eecc66', // pale gold

@@ -241,7 +241,7 @@ export default function App() {
   useEffect(() => {
     let routineSaveTimer: number | undefined
     session.setOnEvents((events, s) => {
-      sfx.handleEvents(events)
+      sfx.handleEvents(events, (id) => s.towers.find((t) => t.id === id)?.spec)
       music.handleEvents(events)
       handleHaptics(events)
       // Screen-reader narration: major beats only, one polite message per

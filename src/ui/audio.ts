@@ -3,7 +3,8 @@ import { AudioCues, type TacticalCue } from './audioCues'
 import type { RunState } from '../engine/types'
 import { measure } from './performance'
 import { MAP_WIDTH } from '../data/maps'
-import type { GameEvent, TowerType } from '../engine/types'
+import type { TowerSpecId } from '../data/content'
+import type { EnemyType, GameEvent, TowerType } from '../engine/types'
 import { settings } from './settings'
 import { snapToPitchClasses, type Tonality } from './tonality'
 
@@ -35,6 +36,21 @@ type SoundKind = TacticalCue
   | 'shot_tesla'
   | 'shot_sniper'
   | 'shot_lance'
+  | 'shot_longbow'
+  | 'shot_mortar'
+  | 'shot_breaker'
+  | 'shot_blizzard'
+  | 'shot_permafrost'
+  | 'shot_capacitor'
+  | 'shot_executor'
+  | 'shot_overpen'
+  | 'kill_light'
+  | 'kill_shell'
+  | 'kill_spirit'
+  | 'felled'
+  | 'boss_fall'
+  | 'goldback'
+  | 'treasure'
   | 'ramp_capped'
   | 'coin'
   | 'combo'
@@ -176,6 +192,49 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { freq: 660, dur: 0.105, type: 'pluck', gain: 0.028, at: 0 },
     { freq: 1400, dur: 0.1, type: 'sine', gain: 0.014, sweep: 1.35, at: 0.015, pure: true },
   ],
+  // Specialized towers change their voice along with their shape.
+  // Longbow: a deeper string and a longer flight.
+  shot_longbow: [
+    { freq: 262, dur: 0.2, type: 'pluck', gain: 0.05, at: 0 },
+    { freq: 1900, dur: 0.18, type: 'noise', gain: 0.022, q: 2, sweep: 0.35, at: 0.012 },
+  ],
+  // Mortar: a hollow thump out of the pot, and the shell landing after it.
+  shot_mortar: [
+    { freq: 210, dur: 0.12, type: 'sine', gain: 0.045, sweep: 0.5, at: 0, pure: true, attack: 0.002 },
+    { freq: 90, dur: 0.32, type: 'sine', gain: 0.042, sweep: 0.4, at: 0.16, pure: true, attack: 0.002 },
+    { freq: 260, dur: 0.36, type: 'noise', gain: 0.055, q: 0.5, sweep: 0.4, at: 0.16 },
+  ],
+  // Breaker: steel driven into steel.
+  shot_breaker: [
+    { freq: 130, dur: 0.2, type: 'sine', gain: 0.065, sweep: 0.4, at: 0, pure: true, attack: 0.002 },
+    { freq: 330, dur: 0.2, type: 'fm', gain: 0.034, ratio: 1.93, index: 5, indexEnd: 0.3, at: 0.01 },
+  ],
+  // Blizzard: a gust with ice in it.
+  shot_blizzard: [
+    { freq: 1500, dur: 0.3, type: 'noise', gain: 0.028, q: 1.4, sweep: 2.2, attack: 0.05, at: 0 },
+    { freq: 1568, dur: 0.14, type: 'fm', gain: 0.013, ratio: 2.71, index: 1, at: 0.1 },
+  ],
+  // Permafrost: a lake cracking.
+  shot_permafrost: [
+    { freq: 2800, dur: 0.05, type: 'noise', gain: 0.03, q: 3, sweep: 0.4, at: 0 },
+    { freq: 587, dur: 0.26, type: 'fm', gain: 0.026, ratio: 2.71, index: 2, sweep: 0.8, at: 0.01 },
+  ],
+  // Capacitor: everything it saved, at once.
+  shot_capacitor: [
+    { freq: 1700, dur: 0.12, type: 'noise', gain: 0.04, q: 2, sweep: 0.3, at: 0 },
+    { freq: 220, dur: 0.24, type: 'fm', gain: 0.045, ratio: 1.417, index: 7, indexEnd: 0.3, sweep: 0.6, at: 0 },
+  ],
+  // Executor: a heavier rifle with a long, cold report.
+  shot_executor: [
+    { freq: 2400, dur: 0.07, type: 'noise', gain: 0.06, q: 0.7, sweep: 0.3, at: 0 },
+    { freq: 120, dur: 0.18, type: 'sine', gain: 0.05, sweep: 0.5, at: 0, pure: true, attack: 0.002 },
+    { freq: 900, dur: 0.4, type: 'noise', gain: 0.014, q: 1, sweep: 0.4, at: 0.06 },
+  ],
+  // Overpenetration: rails, not powder. A whine that is already gone.
+  shot_overpen: [
+    { freq: 330, dur: 0.22, type: 'sine', gain: 0.03, sweep: 5, at: 0, pure: true },
+    { freq: 5200, dur: 0.16, type: 'noise', gain: 0.03, q: 2.5, sweep: 0.25, at: 0.03 },
+  ],
   // Ramp capped: the climb tops out — three quick plucks up the ladder,
   // the shot_lance voice arriving where it was always promising to go.
   ramp_capped: [
@@ -208,6 +267,41 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   kill: [
     { freq: 820, dur: 0.1, type: 'fm', gain: 0.045, ratio: 2.756, index: 3, at: 0 },
     { freq: 170, dur: 0.12, type: 'sine', gain: 0.04, sweep: 0.5, at: 0, pure: true },
+  ],
+  // Small bodies pop, plated ones clang, and the ones that were never quite
+  // solid let out a breath.
+  kill_light: [
+    { freq: 1100, dur: 0.06, type: 'fm', gain: 0.042, ratio: 2.756, index: 2, at: 0 },
+    { freq: 1500, dur: 0.05, type: 'noise', gain: 0.022, q: 1.4, sweep: 0.5, at: 0 },
+  ],
+  kill_shell: [
+    { freq: 392, dur: 0.24, type: 'fm', gain: 0.045, ratio: 1.93, index: 4.5, indexEnd: 0.3, at: 0 },
+    { freq: 130, dur: 0.16, type: 'sine', gain: 0.05, sweep: 0.5, at: 0, pure: true },
+    { freq: 2600, dur: 0.12, type: 'noise', gain: 0.018, q: 3, sweep: 0.7, at: 0.05 },
+  ],
+  kill_spirit: [
+    { freq: 784, dur: 0.34, type: 'sine', gain: 0.028, sweep: 0.5, attack: 0.02, at: 0 },
+    { freq: 1300, dur: 0.3, type: 'noise', gain: 0.02, q: 2, sweep: 1.9, attack: 0.05, at: 0 },
+  ],
+  // Many at one blow: a drum under two bells.
+  felled: [
+    { freq: 100, dur: 0.3, type: 'sine', gain: 0.075, sweep: 0.45, at: 0, pure: true, attack: 0.002 },
+    { freq: 523, dur: 0.22, type: 'fm', gain: 0.04, ratio: 2, index: 1.4, at: 0.05 },
+    { freq: 784, dur: 0.4, type: 'fm', gain: 0.042, ratio: 2, index: 1.4, at: 0.13 },
+  ],
+  // A boss comes down: the ground takes the weight, the bell says it is over.
+  boss_fall: [
+    { freq: 80, dur: 0.7, type: 'sine', gain: 0.095, sweep: 0.35, at: 0, pure: true, attack: 0.002 },
+    { freq: 300, dur: 0.8, type: 'noise', gain: 0.055, q: 0.6, sweep: 0.3, at: 0.02 },
+    { freq: 98, dur: 0.6, type: 'sawtooth', gain: 0.05, sweep: 0.4, at: 0.04 },
+    { freq: 392, dur: 0.9, type: 'fm', gain: 0.042, ratio: 2.01, index: 1.6, at: 0.42 },
+    { freq: 587, dur: 1, type: 'fm', gain: 0.036, ratio: 2.01, index: 1.4, at: 0.56 },
+  ],
+  // The Spire failing: its own pulse, twice.
+  spire_low: [
+    { freq: 73, dur: 0.18, type: 'sine', gain: 0.1, sweep: 0.7, at: 0, pure: true },
+    { freq: 73, dur: 0.26, type: 'sine', gain: 0.085, sweep: 0.6, at: 0.2, pure: true },
+    { freq: 233, dur: 0.6, type: 'triangle', gain: 0.03, sweep: 0.94, attack: 0.05, at: 0.05 },
   ],
   // Spire hit: deep impact + dissonant metal clang + debris.
   spire_hit: [
@@ -270,6 +364,21 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { freq: 900, dur: 0.3, type: 'fm', gain: 0.05, ratio: 3.02, index: 2, sweep: 1.8, at: 0 },
     { freq: 3600, dur: 0.3, type: 'noise', gain: 0.02, q: 1.2, sweep: 1.6, at: 0.04 },
   ],
+  // Goldback: something shiny skitters in, twice, quick.
+  goldback: [
+    { freq: 1568, dur: 0.05, type: 'fm', gain: 0.04, ratio: 3, index: 1, at: 0 },
+    { freq: 2093, dur: 0.05, type: 'fm', gain: 0.04, ratio: 3, index: 1, at: 0.07 },
+    { freq: 1568, dur: 0.05, type: 'fm', gain: 0.04, ratio: 3, index: 1, at: 0.2 },
+    { freq: 2637, dur: 0.16, type: 'fm', gain: 0.045, ratio: 3, index: 1, at: 0.27 },
+  ],
+  // Treasure: the shell bursts and pays out.
+  treasure: [
+    { freq: 2600, dur: 0.14, type: 'noise', gain: 0.03, q: 2, sweep: 0.5, at: 0 },
+    { freq: 1047, dur: 0.12, type: 'fm', gain: 0.045, ratio: 3, index: 1.2, at: 0 },
+    { freq: 1319, dur: 0.12, type: 'fm', gain: 0.045, ratio: 3, index: 1.2, at: 0.08 },
+    { freq: 1568, dur: 0.12, type: 'fm', gain: 0.045, ratio: 3, index: 1.2, at: 0.16 },
+    { freq: 2093, dur: 0.4, type: 'fm', gain: 0.05, ratio: 3, index: 1.2, at: 0.24 },
+  ],
   // Gold rush: coin tinks — tiny bright FM bells, rising.
   gold_rush: [
     { freq: 1567, dur: 0.07, type: 'fm', gain: 0.045, ratio: 3.0, index: 1 },
@@ -311,6 +420,38 @@ const SHOT_BY_TOWER: Partial<Record<TowerType, SoundKind>> = {
   // mint/beacon never fire projectiles
 }
 
+const SHOT_BY_SPEC: Partial<Record<TowerSpecId, SoundKind>> = {
+  longbow: 'shot_longbow',
+  mortar: 'shot_mortar',
+  breaker: 'shot_breaker',
+  blizzard: 'shot_blizzard',
+  permafrost: 'shot_permafrost',
+  capacitor: 'shot_capacitor',
+  executor: 'shot_executor',
+  overpen: 'shot_overpen',
+}
+
+const KILL_BY_ENEMY: Partial<Record<EnemyType, SoundKind>> = {
+  runner: 'kill_light',
+  swarmling: 'kill_light',
+  splitling: 'kill_light',
+  flier: 'kill_light',
+  shieldbearer: 'kill_shell',
+  sapper: 'kill_shell',
+  wraith: 'kill_spirit',
+  healer: 'kill_spirit',
+  goldback: 'treasure',
+}
+
+/** What a tower sounds like: its specialization's voice, else its type's. */
+export function shotSound(tower: TowerType, spec?: TowerSpecId | null): SoundKind | undefined {
+  return (spec && SHOT_BY_SPEC[spec]) || SHOT_BY_TOWER[tower]
+}
+
+export function killSound(enemy: EnemyType): SoundKind {
+  return enemy.startsWith('boss') ? 'boss_fall' : KILL_BY_ENEMY[enemy] ?? 'kill'
+}
+
 // Per-kind minimum gap (ms). Heavy sounds repeat slower so they stay special.
 const MIN_GAP: Partial<Record<SoundKind, number>> = {
   execute_ready: 1500, core_open: 1000, beam_warning: 1800,
@@ -320,7 +461,12 @@ const MIN_GAP: Partial<Record<SoundKind, number>> = {
   shot_lance: 80,
   shot_cannon: 120,
   shot_sniper: 120,
+  shot_mortar: 200,
+  shot_blizzard: 260,
   kill: 90,
+  kill_light: 80,
+  felled: 700,
+  spire_low: 4000,
   boss: 800,
   denied: 220,
   carapace: 400,
@@ -344,6 +490,11 @@ const REVERB_SEND: Partial<Record<SoundKind, number>> = {
   shot_tesla: 0.05,
   shot_sniper: 0.12,
   kill: 0.06,
+  boss_fall: 0.3,
+  felled: 0.18,
+  kill_spirit: 0.2,
+  shot_executor: 0.2,
+  shot_mortar: 0.14,
   spire_hit: 0.12,
   wave_cleared: 0.22,
   victory: 0.25,
@@ -358,6 +509,8 @@ const REVERB_SEND: Partial<Record<SoundKind, number>> = {
   meteor: 0.2,
   frost_nova: 0.22,
   gold_rush: 0.16,
+  goldback: 0.2,
+  treasure: 0.2,
   bulwark: 0.3,
   battle_standard: 0.24,
   ramp_capped: 0.18,
@@ -377,6 +530,8 @@ const CHORD_SNAPPED: ReadonlySet<SoundKind> = new Set([
   'coin',
   'combo',
   'kill',
+  'felled',
+  'boss_fall',
   'ramp_capped',
   'wave_cleared',
   'victory',
@@ -386,6 +541,8 @@ const CHORD_SNAPPED: ReadonlySet<SoundKind> = new Set([
   'contract',
   'sell',
   'gold_rush',
+  'goldback',
+  'treasure',
   'bulwark',
 ])
 
@@ -529,17 +686,19 @@ export class Sfx {
     this.play('contract')
   }
 
-  handleEvents(events: GameEvent[]): void {
+  handleEvents(events: GameEvent[], specOf?: (towerId: number) => TowerSpecId | null | undefined): void {
+    // The same five the board counts as one blow (session.ts).
+    if (events.filter((e) => e.type === 'enemy_killed').length >= 5) this.play('felled')
     for (const e of events) {
       switch (e.type) {
         case 'tower_fired': {
           if (e.blocked) this.play('shield', panFromX(e.to.x))
-          const kind = SHOT_BY_TOWER[e.tower]
+          const kind = shotSound(e.tower, specOf?.(e.id))
           if (kind) this.play(kind, panFromX(e.from.x))
           break
         }
         case 'enemy_killed':
-          this.play('kill', panFromX(e.at.x))
+          this.play(killSound(e.enemy), panFromX(e.at.x))
           break
         case 'enemy_reached_spire':
           // The Spire sits on the right edge of every battlefield.
@@ -582,6 +741,7 @@ export class Sfx {
           break
         case 'enemy_spawned':
           if (e.enemy.startsWith('boss')) this.play('boss')
+          else if (e.enemy === 'goldback') this.play('goldback')
           break
         case 'ability_cast':
           this.play(e.ability)

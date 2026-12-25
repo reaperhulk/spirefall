@@ -1,11 +1,11 @@
 {
   "glassforge-active": {
-    "ticks": 12757,
+    "ticks": 12586,
     "wavesCleared": 18,
-    "kills": 1242,
+    "kills": 1243,
     "outcome": "defeat",
     "sparks": 715,
-    "stateHash": "fbb114ea"
+    "stateHash": "bbcd1134"
   },
   "afk-fresh": {
     "ticks": 211,
@@ -13,46 +13,46 @@
     "kills": 0,
     "outcome": "defeat",
     "sparks": 0,
-    "stateHash": "a384dbcf"
+    "stateHash": "90540274"
   },
   "greedy-fresh": {
-    "ticks": 4309,
-    "wavesCleared": 8,
-    "kills": 291,
+    "ticks": 3410,
+    "wavesCleared": 6,
+    "kills": 175,
     "outcome": "defeat",
-    "sparks": 236,
-    "stateHash": "ad29e98c"
+    "sparks": 164,
+    "stateHash": "7f603fc3"
   },
   "balanced-fresh": {
-    "ticks": 5875,
+    "ticks": 5893,
     "wavesCleared": 12,
-    "kills": 464,
+    "kills": 467,
     "outcome": "defeat",
     "sparks": 392,
-    "stateHash": "62e74f42"
+    "stateHash": "7896f494"
   },
   "balanced-rich": {
-    "ticks": 6660,
+    "ticks": 7046,
     "wavesCleared": 13,
-    "kills": 618,
+    "kills": 615,
     "outcome": "defeat",
     "sparks": 444,
-    "stateHash": "5fabcec2"
+    "stateHash": "11e87517"
   },
   "active-fresh": {
-    "ticks": 7211,
+    "ticks": 7296,
     "wavesCleared": 14,
-    "kills": 648,
+    "kills": 706,
     "outcome": "defeat",
-    "sparks": 488,
-    "stateHash": "05692d06"
+    "sparks": 492,
+    "stateHash": "c0d7c42e"
   },
   "active-rich": {
-    "ticks": 9632,
+    "ticks": 9081,
     "wavesCleared": 15,
-    "kills": 891,
+    "kills": 860,
     "outcome": "defeat",
-    "sparks": 550,
-    "stateHash": "d592c49d"
+    "sparks": 547,
+    "stateHash": "b467b483"
   }
 }

@@ -70,6 +70,10 @@ and the release profile for current measurements.
 >   Hornbearers hurry ground allies that are not slowed, and rout them when
 >   they fall. `recastBrutes` in `waves.ts` swaps them in for Brutes, so the
 >   wave draw and its weight are the same as under rules 7.
+> - **Goldback** (rules 9): a harmless treasure beetle in about one wave in
+>   four from wave 4, never beside a guardian. `goldbackDue` settles it from
+>   the seed and `fieldWave` adds it after the draw, so it costs no wave
+>   budget. Escaping breaks no streak; felling it pays 2 gold per wave reached.
 > - **Contracts** (`src/data/contracts.ts`, `src/engine/contracts.ts`): three
 >   standing per-run goals held in `MetaState`, drawn from the account's own
 >   record so a reload cannot reroll them, with target and pay fixed at the
