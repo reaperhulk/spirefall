@@ -524,6 +524,8 @@ export function RunOverOverlay({
             ))}
           </div>
         )}
+        {/* Why it ended comes before the numbers. */}
+        <RunLessons summary={summary} />
         {summary.hpByWave.length >= 2 && <HpSparkline hp={summary.hpByWave} />}
         <div className="run-analytics" data-testid="run-analytics">
           <ShareBars
@@ -539,14 +541,15 @@ export function RunOverOverlay({
             color={() => '#f7768e'}
           />
         </div>
-        <p className="run-flavor">
-          {victory
-            ? 'Against every prior collapse, this cycle holds.'
-            : 'Its embers remember. Spend them, and reach further next time.'}
-        </p>
-        <div ref={cardHost} className="run-card-host" />
-        <RunLessons summary={summary} />
+        {(victory || summary.sparks > 0) && (
+          <p className="run-flavor">
+            {victory
+              ? 'Against every prior collapse, this cycle holds.'
+              : 'Its embers remember. Spend them, and reach further next time.'}
+          </p>
+        )}
         <DefenseCoverage towers={towers} />
+        <div ref={cardHost} className="run-card-host" />
         <div className="replay-row">
           <button
             className="ghost-btn"
@@ -689,12 +692,21 @@ export function RunOverOverlay({
             </span>
           )}
           {sealedRelics(meta).length > 0 && (
-            <span className="trial-badge" data-testid="relic-seals" title="Sealed relics never appear in offers until their seal breaks.">
-              🔒 {sealedRelics(meta).length} relics sealed —{' '}
-              {RELIC_SEALS.filter((seal) => !brokenSeals(meta).includes(seal.id))
-                .map((seal) => `${seal.hint}: ${seal.relics.map((r) => RELICS[r].name).join(', ')}`)
-                .join(' · ')}
-            </span>
+            <details className="seal-list" data-testid="relic-seals">
+              <summary>🔒 {sealedRelics(meta).length} relics still sealed — break a seal to add them to your offers</summary>
+              <ul>
+                {RELIC_SEALS.filter((seal) => !brokenSeals(meta).includes(seal.id)).map((seal) => (
+                  <li key={seal.id}>
+                    <b>{seal.hint}</b>
+                    {seal.relics.map((r) => (
+                      <span key={r}>
+                        <em className={`rarity-${RELICS[r].rarity}`}>{RELICS[r].name}</em> — {RELICS[r].description}
+                      </span>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
         </div>
         )}

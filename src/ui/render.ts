@@ -51,7 +51,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
     ctx.strokeStyle = state.shrine.status === 'lost' ? '#a96868' : '#c3aceb'
     ctx.setLineDash([4, 4]); ctx.lineWidth = 2
     circle(ctx, px(at.x), px(at.y), px(1200)); ctx.stroke(); ctx.setLineDash([])
-    ctx.font = '10px ui-monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#e0cef5'
+    ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#e0cef5'
     ctx.fillText('SHRINE', px(at.x), px(at.y) - 44); ctx.textAlign = 'left'
   }
   const towerStart = performance.now()

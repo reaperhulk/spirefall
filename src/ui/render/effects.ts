@@ -249,8 +249,118 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
         ctx.font = 'bold 12px ui-monospace, monospace'
         ctx.textAlign = 'center'
         ctx.fillStyle = fx.color ?? '#ffffff'
-        ctx.globalAlpha = fade
+        // Hold, then fade; outlined so pale text survives pale ground.
+        ctx.globalAlpha = Math.min(1, fade * 1.8)
+        ctx.strokeStyle = 'rgba(9, 12, 18, 0.85)'
+        ctx.lineWidth = 3
+        ctx.strokeText(fx.text, px(fx.at.x), px(fx.at.y) - 14 - age * 16)
+        ctx.lineWidth = 1
         ctx.fillText(fx.text, px(fx.at.x), px(fx.at.y) - 14 - age * 16)
+        ctx.textAlign = 'left'
+        break
+      }
+      case 'ring': {
+        // Settles inward onto the plate, so building reads as landing.
+        if (!fx.at) break
+        const r = CELL_PX * (0.95 - 0.4 * (1 - fade * fade))
+        ctx.strokeStyle = fx.color ?? '#ffffff'
+        ctx.globalAlpha = fade
+        ctx.lineWidth = 2.5
+        circle(ctx, px(fx.at.x), px(fx.at.y), r)
+        ctx.stroke()
+        ctx.lineWidth = 1
+        glow(ctx, px(fx.at.x), px(fx.at.y), CELL_PX * 0.8, fx.color ?? '#ffffff', fade * 0.6)
+        break
+      }
+      case 'rise': {
+        if (!fx.at) break
+        ctx.fillStyle = fx.color ?? '#ffffff'
+        for (let i = 0; i < 8; i++) {
+          const local = Math.min(1, age * 1.5 - i * 0.06)
+          if (local <= 0) continue
+          const x = px(fx.at.x) + (((i * 37) % 23) / 23 - 0.5) * CELL_PX * 0.8
+          const y = px(fx.at.y) + CELL_PX * 0.35 - local * CELL_PX * 1.1
+          ctx.globalAlpha = 1 - local
+          ctx.fillRect(x - 1, y - 2.5, 2, 5)
+        }
+        break
+      }
+      case 'dust': {
+        if (!fx.at) break
+        ctx.fillStyle = '#b9ae9a'
+        for (let i = 0; i < 7; i++) {
+          const a = (i * Math.PI * 2) / 7 + 0.4
+          const d = 5 + age * 15
+          ctx.globalAlpha = fade * 0.45
+          circle(ctx, px(fx.at.x) + Math.cos(a) * d, px(fx.at.y) + Math.sin(a) * d * 0.7, 3 + age * 5)
+          ctx.fill()
+        }
+        break
+      }
+      case 'collapse': {
+        // The end of a run is the loudest beat in the game: a white flash off
+        // the core, masonry thrown clear, and dust rolling across the field.
+        if (!fx.at) break
+        const x = px(fx.at.x), y = px(fx.at.y)
+        glow(ctx, x, y, 40 + age * 170, '#ff8365', fade * 0.9)
+        glow(ctx, x, y, 26 + age * 60, '#fff2cc', Math.max(0, 1 - age * 2.5))
+        for (const [delay, color] of [[0, '#ffd9a0'], [0.14, '#ff8365']] as const) {
+          const wave = age - delay
+          if (wave <= 0) continue
+          ctx.strokeStyle = color
+          ctx.globalAlpha = fade * 0.7
+          ctx.lineWidth = 3 * fade + 0.5
+          circle(ctx, x, y, 16 + wave * 230)
+          ctx.stroke()
+        }
+        ctx.lineWidth = 1
+        if (!settings.reducedMotion) {
+          for (let i = 0; i < 16; i++) {
+            const throwX = -(20 + ((i * 53) % 90)) * age * 1.3 + (i % 3) * 7
+            const lift = (60 + ((i * 29) % 50)) * age - 150 * age * age
+            const size = 3 + (i % 4)
+            ctx.globalAlpha = Math.min(1, fade * 2)
+            ctx.save()
+            ctx.translate(x + throwX, y - lift)
+            ctx.rotate(age * (4 + (i % 5)))
+            ctx.fillStyle = i % 2 ? '#7f929c' : '#566978'
+            ctx.fillRect(-size / 2, -size / 2, size, size)
+            ctx.restore()
+          }
+        }
+        ctx.fillStyle = '#8d8478'
+        for (let i = 0; i < 6; i++) {
+          ctx.globalAlpha = fade * 0.3
+          circle(ctx, x - i * 14 * age * 2, y + 16 + (i % 2) * 6, 8 + age * 20)
+          ctx.fill()
+        }
+        break
+      }
+      case 'banner': {
+        if (!fx.text) break
+        const map = getRunMap(session.state)
+        const mid = (map.width * CELL_PX) / 2
+        const y = map.height * CELL_PX * 0.24
+        const show = Math.min(1, age * 7, (1 - age) * 4)
+        const slide = settings.reducedMotion ? 0 : (1 - Math.min(1, age * 7)) * 10
+        const half = 230
+        const band = ctx.createLinearGradient(mid - half, 0, mid + half, 0)
+        band.addColorStop(0, 'rgba(9, 12, 18, 0)')
+        band.addColorStop(0.25, 'rgba(9, 12, 18, 0.72)')
+        band.addColorStop(0.75, 'rgba(9, 12, 18, 0.72)')
+        band.addColorStop(1, 'rgba(9, 12, 18, 0)')
+        ctx.globalAlpha = show
+        ctx.fillStyle = band
+        ctx.fillRect(mid - half, y - 21, half * 2, fx.sub ? 50 : 32)
+        ctx.textAlign = 'center'
+        ctx.fillStyle = fx.color ?? '#ffffff'
+        ctx.font = '700 21px "Segoe UI", system-ui, sans-serif'
+        ctx.fillText(fx.text.toUpperCase(), mid, y + 3 + slide)
+        if (fx.sub) {
+          ctx.font = '12px "Segoe UI", system-ui, sans-serif'
+          ctx.fillStyle = '#d8dee9'
+          ctx.fillText(fx.sub, mid, y + 20 + slide, half * 2 - 60)
+        }
         ctx.textAlign = 'left'
         break
       }

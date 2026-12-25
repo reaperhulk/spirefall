@@ -113,6 +113,13 @@ export default function App() {
   const [meta, setMeta] = useState(boot.meta)
   const [session, setSession] = useState(() => new GameSession(boot.run, boot.recording))
   const [summary, setSummary] = useState<RunSummary | null>(null)
+  // The Spire's collapse plays out before the results cover the board.
+  const [collapsing, setCollapsing] = useState(false)
+  useEffect(() => {
+    if (!collapsing) return
+    const timer = window.setTimeout(() => setCollapsing(false), 1500)
+    return () => window.clearTimeout(timer)
+  }, [collapsing])
   const [victoryPrompt, setVictoryPrompt] = useState(false)
   const [showTree, setShowTree] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -290,6 +297,9 @@ export default function App() {
           metaRef.current = settled.meta
           setMeta(settled.meta)
           setSummary(settled.summary)
+          // Only a real defeat, watched live, gets the moment: giving up is
+          // a decision already made.
+          if (e.outcome === 'defeat' && !session.instant && events.some((x) => x.type === 'enemy_reached_spire')) setCollapsing(true)
           saveNeeded = true
         } else if (e.type === 'victory_achieved') {
           setVictoryPrompt(true)
@@ -388,6 +398,7 @@ export default function App() {
     liveSessionRef.current = null
     setWatching(false)
     setSummary(null)
+    setCollapsing(false)
     setVictoryPrompt(false)
     setShopSelection(null)
     setAbilitySelection(null)
@@ -568,7 +579,7 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showPlan, showMenu, showReview, confirm])
 
-  useGameKeyboard({summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted})
+  useGameKeyboard({summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted})
 
   const renderUi: RenderUiState = {
     reviewCell: reviewFocus,
@@ -634,51 +645,47 @@ export default function App() {
           </button>
         </div>
       )}
-      {/* The strip stays mounted through the wave (as a live status line) —
-          unmounting it moves the playfield up and back every single wave. */}
-      {!summary && (state.phase === 'build' || state.phase === 'wave') && (
-        <WavePreview
-          state={state}
-          preview={preview}
-          blackout={blackout}
-          onFocusEnemy={(type) => {
-            setCodexFocus(type)
-            setShowCodex(true)
-          }}
-        />
-      )}
+      {/* The strip stays mounted through the wave (as a live status line) and
+          past the run's end — unmounting it moves the playfield. */}
+      <WavePreview
+        state={state}
+        preview={preview}
+        blackout={blackout}
+        onFocusEnemy={(type) => {
+          setCodexFocus(type)
+          setShowCodex(true)
+        }}
+      />
 
       {/* Wave boons: a decision every thirty seconds, never a gate — and
           like the scouting strip above, this one STAYS MOUNTED through
           build and wave at a fixed height, because appearing/vanishing
           per phase would shift the playfield every single wave. */}
-      {!summary && (state.phase === 'build' || state.phase === 'wave') && (
-        <div className={`boon-strip${state.activeBoon !== null ? ' active' : ''}`}>
-          {state.phase === 'build' && state.boonOffer !== null ? (
-            <span className="boon-row" data-testid="boon-offer">
-              <span className="boon-label">Next wave boon —</span>
-              {state.boonOffer.map((b) => (
-                <button
-                  key={b}
-                  className="ghost-btn boon-btn"
-                  data-testid={`boon-${b}`}
-                  title={BOONS[b].description}
-                  onClick={() => session.dispatch({ type: 'choose_boon', boon: b })}
-                >
-                  {BOONS[b].name} <span className="boon-effect">{BOONS[b].effect}</span>
-                </button>
-              ))}
-              <span className="boon-skip">or start the wave without one</span>
-            </span>
-          ) : state.activeBoon !== null ? (
-            <span data-testid="boon-active" title={BOONS[state.activeBoon].description}>
-              ✦ {BOONS[state.activeBoon].name} — {BOONS[state.activeBoon].description}
-            </span>
-          ) : (
-            <span className="boon-skip">{state.phase === 'wave' ? 'no blessing this wave' : ' '}</span>
-          )}
-        </div>
-      )}
+      <div className={`boon-strip${state.activeBoon !== null ? ' active' : ''}`}>
+        {state.phase === 'build' && state.boonOffer !== null ? (
+          <span className="boon-row" data-testid="boon-offer">
+            <span className="boon-label">Next wave boon —</span>
+            {state.boonOffer.map((b) => (
+              <button
+                key={b}
+                className="ghost-btn boon-btn"
+                data-testid={`boon-${b}`}
+                title={BOONS[b].description}
+                onClick={() => session.dispatch({ type: 'choose_boon', boon: b })}
+              >
+                {BOONS[b].name} <span className="boon-effect">{BOONS[b].effect}</span>
+              </button>
+            ))}
+            <span className="boon-skip">or start the wave without one</span>
+          </span>
+        ) : state.activeBoon !== null ? (
+          <span data-testid="boon-active" title={BOONS[state.activeBoon].description}>
+            ✦ {BOONS[state.activeBoon].name} — {BOONS[state.activeBoon].description}
+          </span>
+        ) : (
+          <span className="boon-skip">{state.phase === 'wave' ? 'no blessing this wave' : ' '}</span>
+        )}
+      </div>
 
   </>
 
@@ -1076,7 +1083,7 @@ export default function App() {
           })}
 
         </div>
-      <p className="command-pool" role="status">⚡ <strong>{state.commandCharges ?? 3}/{commandChargeCap(state.mods)}</strong> charges{state.combo >= 5 && <span data-testid="combo"> · {state.combo} streak{state.combo >= COMBO_HASTE_THRESHOLD ? ' · 2× spell recovery' : ''}</span>} · {state.doctrine === 'war_economy' ? `${warSupply(state)} supply crates` : state.doctrine ? DOCTRINES[state.doctrine].name : 'Select a tower to overcharge'}</p>
+      <p className="command-pool" role="status">⚡ <strong>{state.commandCharges ?? 3}/{commandChargeCap(state.mods)}</strong> charges{state.combo >= 5 && <span data-testid="combo"> · {state.combo} streak{state.combo >= COMBO_HASTE_THRESHOLD ? ' · 2× spell recovery' : ''}</span>}{state.doctrine === 'war_economy' ? ` · ${warSupply(state)} supply crates` : state.combo >= 5 ? '' : state.doctrine ? ` · ${DOCTRINES[state.doctrine].name}` : ' · Select a tower to overcharge'}</p>
       </div>
       </section>
       </div>
@@ -1127,7 +1134,7 @@ export default function App() {
           onChoose={(cataclysm) => session.dispatch({ type: 'choose_cataclysm', cataclysm })}
         />
       )}
-      {summary && !watching && (
+      {summary && !collapsing && !watching && (
         <RunOverOverlay
           towers={state.towers}
           summary={summary}

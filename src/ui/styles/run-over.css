@@ -105,6 +105,48 @@
   box-shadow: inset 3px 0 0 #f7768e;
 }
 
+.seal-list {
+  flex: 1 1 100%;
+  font-size: 13px;
+  color: #b7a37c;
+}
+
+.seal-list summary {
+  cursor: pointer;
+}
+
+.seal-list ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.seal-list b,
+.seal-list span {
+  display: block;
+}
+
+.seal-list b {
+  color: #d8dee9;
+}
+
+.seal-list span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #9ba9bb;
+}
+
+.seal-list em {
+  font-style: normal;
+  color: #7dcfff;
+}
+
+.seal-list em.rarity-legendary {
+  color: #e5c07b;
+}
+
 /* The way back in stays on screen on every tab, at every scroll offset. */
 .run-over-actions {
   position: sticky;
@@ -116,7 +158,7 @@
   flex-wrap: wrap;
   margin: 0 -24px -20px;
   padding: 12px 24px;
-  background: #10151ff5;
+  background: #10151f;
   border-top: 1px solid #2c3448;
 }
 

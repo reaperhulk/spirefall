@@ -2,11 +2,12 @@ import { graphicsState } from './graphics'
 import { measure } from './performance'
 import { settings } from './settings'
 import { RULES_VERSION, type Recording } from './validation'
-import { ENEMIES, type TowerSpecId } from '../data/content'
+import { AFFIXES, CATACLYSMS, ENEMIES, specForTower, type TowerSpecId } from '../data/content'
 import { cellCenter } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
 import { enemyColor, stampDecal } from './render'
-import { towerBeamColor } from './render/theme'
+import { COLORS, towerBeamColor } from './render/theme'
+import { BOSS_TELLS } from './bossCopy'
 import { step, TICKS_PER_SECOND } from '../engine/step'
 import type { Command, GameEvent, RunState, Vec } from '../engine/types'
 
@@ -34,6 +35,11 @@ export interface VisualEffect {
     | 'arc' // tesla: jagged lightning
     | 'flash' // muzzle flash at the firing tower
     | 'burst' // death particles
+    | 'banner' // centred title card: waves, bosses, cataclysms
+    | 'ring' // construction: a ring settles around the tower
+    | 'rise' // investment: sparks climb off the tower
+    | 'dust' // a sale leaves a puff behind
+    | 'collapse' // the Spire comes down
     | 'coin' // gold: arcs from a mint payout / glints where an elite fell
   spec?: TowerSpecId
   from?: Vec
@@ -41,7 +47,9 @@ export interface VisualEffect {
   at?: Vec
   color?: string
   text?: string
+  sub?: string // banner: the line under the title
   crit?: boolean
+  leak?: number // Spire damage summed into this float so far
   t0: number // performance.now() timestamp
   dur: number // ms
 }
@@ -72,6 +80,7 @@ export class GameSession {
   private seekToken = 0
   checkpoints: { tick: number; wave: number; state: RunState }[] = []
   suspended = false
+  instant = false // inside fastForward: no one is watching, skip ceremony
   speed = 1
   effects: VisualEffect[] = []
   commandLog: LoggedCommand[] = []
@@ -214,7 +223,9 @@ export class GameSession {
   // Advance simulation time instantly (dev harness / automated tests).
   fastForward(seconds: number): void {
     const ticks = Math.min(Math.floor(seconds * TICKS_PER_SECOND), 3600 * TICKS_PER_SECOND)
+    this.instant = true
     for (let i = 0; i < ticks && !this.terminal; i++) this.stepOnce()
+    this.instant = false
     this.effects = []
     this.notify()
   }
@@ -258,6 +269,12 @@ export class GameSession {
       if (this.onEvents) this.onEvents(result.events, this.state)
       else this.pendingEvents.push({ events: result.events, state: this.state })
     }
+  }
+
+  // One title card at a time: the newest beat owns the middle of the board.
+  private banner(text: string, sub: string | undefined, color: string, dur: number): void {
+    this.effects = this.effects.filter((fx) => fx.kind !== 'banner')
+    this.effects.push({ kind: 'banner', text, ...(sub === undefined ? {} : { sub }), color, t0: performance.now(), dur })
   }
 
   private collectEffects(events: GameEvent[]): void {
@@ -339,39 +356,48 @@ export class GameSession {
           if (e.enemy.startsWith('boss')) {
             const spawn = cellCenter(getRunMap(this.state).spawn)
             this.effects.push({ kind: 'nova', at: spawn, t0: now, dur: 700 })
-            this.effects.push({
-              kind: 'float',
-              at: { x: 12_000, y: 4_000 },
-              text: `${ENEMIES[e.enemy].name.toUpperCase()} RISES`,
-              color: enemyColor(e.enemy),
-              t0: now,
-              dur: 1500,
-            })
+            this.banner(ENEMIES[e.enemy].name, BOSS_TELLS[e.enemy], enemyColor(e.enemy), 2600)
           }
           break
         case 'wave_started':
-          if (this.speed <= 3) {
-            this.effects.push({
-              kind: 'float',
-              at: { x: 12_000, y: 2_000 },
-              text: `WAVE ${e.wave}`,
-              color: '#565f89',
-              t0: now,
-              dur: 900,
-            })
-          }
+          if (this.speed <= 3) this.banner(`Wave ${e.wave}`, e.affix ? `${AFFIXES[e.affix].name} — ${AFFIXES[e.affix].description}` : undefined, '#d8dee9', e.affix ? 1900 : 1100)
           break
+        case 'wave_cleared':
+          if (this.speed <= 3) this.banner(`Wave ${e.wave} held`, `+⛀${e.goldAwarded}`, '#9ece6a', 1300)
+          break
+        case 'tower_placed':
+          this.effects.push({ kind: 'ring', at: cellCenter(e.cell), color: COLORS.towers[e.tower], t0: now, dur: 320 })
+          break
+        case 'tower_upgraded':
+        case 'tower_enhanced': {
+          const tower = this.state.towers.find((t) => t.id === e.id)
+          if (!tower) break
+          const at = cellCenter(tower.cell)
+          const color = COLORS.towers[tower.type]
+          this.effects.push({ kind: 'ring', at, color, t0: now, dur: 420 }, { kind: 'rise', at, color, t0: now, dur: 750 })
+          this.effects.push({ kind: 'float', at, text: e.type === 'tower_upgraded' ? `TIER ${e.tier}` : `+${e.level} ENHANCED`, color, t0: now, dur: 900 })
+          break
+        }
+        case 'tower_sold': {
+          const sold = this.prev.towers.find((t) => t.id === e.id)
+          if (!sold) break
+          const at = cellCenter(sold.cell)
+          this.effects.push({ kind: 'dust', at, t0: now, dur: 420 })
+          this.effects.push({ kind: 'float', at, text: `+⛀${e.refund}`, color: '#e5c07b', t0: now, dur: 900 })
+          break
+        }
         case 'tower_specialized': {
           const tower = this.state.towers.find((t) => t.id === e.id)
           if (tower) {
             this.effects.push({
               kind: 'float',
               at: cellCenter(tower.cell),
-              text: `★ ${e.spec.toUpperCase()}`,
+              text: `★ ${(specForTower(tower.type, e.spec)?.name ?? e.spec).toUpperCase()}`,
               color: '#e0af68',
               t0: now,
               dur: 1100,
             })
+            this.effects.push({ kind: 'rise', at: cellCenter(tower.cell), color: '#e0af68', t0: now, dur: 900 })
           }
           break
         }
@@ -450,14 +476,7 @@ export class GameSession {
           break
         }
         case 'cataclysm_struck':
-          this.effects.push({
-            kind: 'float',
-            at: { x: 12_000, y: 6_000 },
-            text: `CATACLYSM: ${e.cataclysm.toUpperCase()}`,
-            color: '#f7768e',
-            t0: now,
-            dur: 1600,
-          })
+          this.banner(CATACLYSMS[e.cataclysm].name, CATACLYSMS[e.cataclysm].description, '#f7768e', 2400)
           this.effects.push({ kind: 'spire_hit', t0: now, dur: 500 })
           break
         case 'relic_chosen':
@@ -487,7 +506,26 @@ export class GameSession {
           break
         }
         case 'enemy_reached_spire':
-          this.effects.push({ kind: 'spire_hit', t0: now, dur: 350 })
+          if (e.damage > 0) this.effects.push({ kind: 'spire_hit', t0: now, dur: 350 })
+          if (this.speed <= 3 || e.damage >= 5) {
+            // Leaks in quick succession add up in one number; it sits just
+            // inside the Spire, which hugs the right edge.
+            const spire = cellCenter(getRunMap(this.state).spire)
+            const open = this.effects.find((fx) => fx.leak !== undefined && now - fx.t0 < 600)
+            const total = e.damage + (open?.leak ?? 0)
+            if (open) this.effects.splice(this.effects.indexOf(open), 1)
+            this.effects.push({
+              kind: 'float', leak: total, at: { x: spire.x - 900, y: spire.y - 500 },
+              text: total > 0 ? `−${total} HP` : 'ABSORBED', color: total > 0 ? '#ff8fa3' : '#e5c07b', t0: now, dur: 950,
+            })
+          }
+          break
+        case 'run_ended':
+          if (e.outcome === 'defeat' && !this.instant) {
+            this.effects = this.effects.filter((fx) => fx.kind !== 'banner')
+            this.effects.push({ kind: 'spire_hit', t0: now, dur: 900 })
+            this.effects.push({ kind: 'collapse', at: cellCenter(getRunMap(this.state).spire), t0: now, dur: 1500 })
+          }
           break
         case 'enemy_healed': {
           const healer = this.state.enemies.find((en) => en.id === e.healer)
@@ -507,7 +545,7 @@ export class GameSession {
     }
     // Drop expired effects so the array never grows without bound.
     const alive = this.effects.filter(fx => now - fx.t0 < fx.dur + 100)
-    const important = (fx: VisualEffect) => ['spire_hit', 'meteor', 'nova', 'gold_rush', 'heal'].includes(fx.kind) || (fx.kind === 'float' && !/^[+-]?[0-9]/.test(fx.text ?? ''))
+    const important = (fx: VisualEffect) => ['spire_hit', 'banner', 'collapse', 'meteor', 'nova', 'gold_rush', 'heal'].includes(fx.kind) || (fx.kind === 'float' && !/^[+-]?[0-9]/.test(fx.text ?? ''))
     this.effects = [...(settings.quietEffects ? [] : alive.filter(fx => !important(fx)).slice(graphicsState.reduced ? -48 : -192)), ...alive.filter(important).slice(-64)]
   }
 
