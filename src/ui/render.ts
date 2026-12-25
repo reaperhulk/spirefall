@@ -59,7 +59,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   measure('renderTowers', performance.now()-towerStart)
   drawCoins(ctx, session, map)
   const enemyStart = performance.now()
-  drawEnemies(ctx, session)
+  drawEnemies(ctx, session, ui.focusedEnemyId ?? null)
   measure('renderEnemies', performance.now()-enemyStart)
   drawBeam(ctx, session, map)
   const effectStart = performance.now()

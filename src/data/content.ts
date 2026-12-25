@@ -226,7 +226,7 @@ export const TOWER_SPECS: Partial<Record<TowerType, [TowerSpecDef, TowerSpecDef]
     { id: 'longbow', name: 'Longbow', description: '+30% range, and shots pierce shields outright.', cost: 120 },
   ],
   cannon: [
-    { id: 'mortar', name: 'Mortar', description: '+60% splash radius and +25% damage — but 60% slower.', cost: 180 },
+    { id: 'mortar', name: 'Mortar', description: '+60% splash radius and +20% damage — but 60% slower.', cost: 180 },
     { id: 'breaker', name: 'Breaker', description: 'No splash: the whole charge hits one target for +80% damage.', cost: 180 },
   ],
   frost: [

@@ -46,7 +46,7 @@ const prevById = new Map<number, Enemy>()
 // Enemies are little creatures now: bodies orient along their movement
 // heading and animate with sim-time walk cycles (frozen on pause, faster on
 // fast-forward), each offset by id so packs don't march in lockstep.
-export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession): void {
+export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession, focusedId: number | null = null): void {
   const t0 = animTime(session)
   const state = session.state
   const alpha = session.alpha
@@ -432,6 +432,19 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession)
       ctx.fillRect(x - r, y - r - 6, bw, 3)
       ctx.fillStyle = frac > 0.5 ? COLORS.hpFill : frac > 0.25 ? '#e0af68' : '#db4b4b'
       ctx.fillRect(x - r, y - r - 6, bw * frac, 3)
+    }
+
+    // A reticle marks the creature the side brief is describing.
+    if (e.id === focusedId) {
+      ctx.strokeStyle = '#fff2b6'
+      ctx.lineWidth = 1.5
+      for (let q = 0; q < 4; q++) {
+        const a = (q * Math.PI) / 2 + Math.PI / 4
+        ctx.beginPath()
+        ctx.arc(x, y, r + 8, a - 0.35, a + 0.35)
+        ctx.stroke()
+      }
+      ctx.lineWidth = 1
     }
 
     // Execute window: while the blade is ready, a wounded enemy wears a

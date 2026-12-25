@@ -43,6 +43,7 @@ import {
   effectiveCritChancePct,
 } from '../engine/combat'
 import { getRunMap } from '../engine/mapgen'
+import { SideBrief } from './SideBrief'
 import { TowerTooltip } from './TowerTooltip'
 import { towerStats } from './towerStats'
 import { respecKeystone, ascend, ascensionSparksKept, buyEmberUpgrade, buyMetaUpgrade, canAscend, createMeta, createRun, emberGainAfterVictory, emberGainOnAscend, setCrucibleRank, settleRun } from '../engine/meta'
@@ -51,7 +52,7 @@ import { computeSparks, previewNextWave, wavesUntilCataclysm } from '../engine/s
 import { cellCenter, sameCell } from '../engine/grid'
 import { BIOME_IDS, BIOMES, type BiomeId } from '../data/biomes'
 import type { MetaUpgradeId } from '../data/metaTree'
-import type { AbilityId, CataclysmId, CellPos, EnemyType, MetaState, RunState, RunSummary, Targeting, TowerType, TrialId } from '../engine/types'
+import type { AbilityId, CataclysmId, CellPos, Enemy, EnemyType, MetaState, RunState, RunSummary, Targeting, TowerType, TrialId } from '../engine/types'
 import { Sfx } from './audio'
 import { Music } from './music'
 import { CodexModal } from './Codex'
@@ -72,6 +73,17 @@ import { dailySeed, loadDailyBest, loadDailyRaw, loadMapPref, loadTrialPref, MAP
 import { ABILITY_KEYS, SPEEDS, TARGETING_OPTIONS, TOWER_KEYS, towerRole, upgradeDelta } from './towerCopy'
 
 const MAX_REPLAY_LINK_CHARS = 32_000
+
+// The closest live enemy to a point, within about a cell.
+function enemyNear(state: RunState, at: { x: number; y: number }): Enemy | undefined {
+  let best: Enemy | undefined
+  let bestSq = 1100 ** 2
+  for (const e of state.enemies) {
+    const sq = (e.pos.x - at.x) ** 2 + (e.pos.y - at.y) ** 2
+    if (e.hp > 0 && sq < bestSq) { best = e; bestSq = sq }
+  }
+  return best
+}
 
 export default function App() {
   useDialogFocus()
@@ -136,6 +148,9 @@ export default function App() {
   const [shopSelection, setShopSelection] = useState<TowerType | null>(null)
   const [abilitySelection, setAbilitySelection] = useState<AbilityId | null>(null)
   const [selectedTowerId, setSelectedTowerId] = useState<number | null>(null)
+  // The creature under the pointer (or cycled to), and the shop card under it.
+  const [focusedEnemyId, setFocusedEnemyId] = useState<number | null>(null)
+  const [shopHover, setShopHover] = useState<TowerType | null>(null)
   const [hoveredTowerId, setHoveredTowerId] = useState<number | null>(null)
   const hoverRef = useRef<CellPos | null>(null)
   const keyboardEnemyRef = useRef<number | null>(null)
@@ -579,7 +594,7 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showPlan, showMenu, showReview, confirm])
 
-  useGameKeyboard({summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted})
+  useGameKeyboard({summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
 
   const renderUi: RenderUiState = {
     reviewCell: reviewFocus,
@@ -589,10 +604,12 @@ export default function App() {
     selectedTowerId,
     shopSelection,
     abilitySelection,
+    focusedEnemyId,
   }
 
   const selectedTower = selectedTowerId !== null ? state.towers.find((t) => t.id === selectedTowerId) : undefined
   const hoveredTower = hoveredTowerId !== null ? state.towers.find((t) => t.id === hoveredTowerId) : undefined
+  const focusedEnemy = state.enemies.find((e) => e.id === focusedEnemyId)
   const hpPct = Math.round((state.spireHp / state.spireMaxHp) * 100)
   const critChance = effectiveCritChancePct(state)
 
@@ -771,6 +788,8 @@ export default function App() {
               sessionRef.current.dispatch({ type: 'set_collect', at: c ? cellCenter(c) : null })
             }
             const tower = c ? sessionRef.current.state.towers.find((t) => sameCell(t.cell, c)) : undefined
+            const near = c && !tower ? enemyNear(sessionRef.current.state, cellCenter(c)) : undefined
+            setFocusedEnemyId(near?.id ?? null)
             setHoveredTowerId((cur) => (tower ? tower.id : null) === cur ? cur : (tower ? tower.id : null))
           }}
         />
@@ -988,6 +1007,8 @@ export default function App() {
                 data-testid={`shop-${type}`}
                 data-tower={type}
                 disabled={!unlocked}
+                onPointerEnter={() => setShopHover(type)}
+                onPointerLeave={() => setShopHover(null)}
                 title={unlocked ? `Hotkey ${i + 1}` : 'Unlock in the Spire Tree'}
                 onClick={() => {
                   setShopSelection((cur) => (cur === type ? null : type))
@@ -1013,6 +1034,7 @@ export default function App() {
           })}
         </div>
       </footer>
+      {!selectedTower && <SideBrief state={state} tower={shopSelection ?? shopHover} enemy={focusedEnemy} preview={preview} />}
       </div>
       <div className="combat-dock" aria-label="Combat action dock">
       <TacticalControls state={state} beamMode={beamMode} getTargetId={() => keyboardEnemyRef.current}
@@ -1020,6 +1042,7 @@ export default function App() {
           const target = sessionRef.current.state.enemies.find(e => e.id === id)
           if (!target) return
           keyboardEnemyRef.current = id
+          setFocusedEnemyId(id)
           hoverRef.current = {cx:Math.floor(target.pos.x / 1000),cy:Math.floor(target.pos.y / 1000)}
           setSrMessage(`${target.type}, ${target.hp} health`)
         }}

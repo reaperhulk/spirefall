@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { GameHarness } from '../src/ui/harness'
+import { boot } from './ui-helpers'
 
 test('placement reports coverage before committing a tower', async ({page}) => {
   await page.goto('/?seed=coverage-preview')
@@ -54,4 +55,17 @@ test('guardian spoils exchange a carried relic instead of adding one', async ({p
   await expect(page.getByTestId('relic-modal')).toHaveCount(0)
   const relics = await page.evaluate(() => (window.__harness as GameHarness).getState().relics)
   expect([...relics].sort()).toEqual(['field_medicine', 'keen_sights'])
+})
+
+test('the battle brief describes the armed tower, then the readiness for the next wave', async ({ page }) => {
+  const errors = await boot(page, 'e2e-brief')
+  const brief = page.getByTestId('side-brief')
+  await expect(brief).toContainText('Wave 1')
+  await page.keyboard.press('2')
+  await expect(brief).toContainText('Cannon')
+  await expect(brief).toContainText('cannot hit fliers')
+  await page.keyboard.press('Escape')
+  await page.getByTestId('shop-tesla').hover({ force: true }) // locked towers still explain themselves
+  await expect(brief).toContainText('Chains to')
+  expect(errors).toEqual([])
 })

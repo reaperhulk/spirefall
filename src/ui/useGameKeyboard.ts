@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { useEffect, useLayoutEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import { MAP_HEIGHT, MAP_WIDTH } from '../data/maps'
 import { ENEMIES, EXECUTE_THRESHOLD_PCT } from '../data/content'
 import { cellCenter } from '../engine/grid'
@@ -34,14 +34,16 @@ interface KeyboardOptions {
   setConfirm: Setter<{message:string;action:()=>void} | null>
   setSrMessage: Setter<string>
   setMuted: Setter<boolean>
+  setFocusedEnemyId: Setter<number | null>
 }
 
 export function useGameKeyboard(options: KeyboardOptions): void {
   const latest = useRef(options)
-  useEffect(() => { latest.current = options })
+  // Before paint, so a key pressed the instant a dialog appears sees it.
+  useLayoutEffect(() => { latest.current = options })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const {summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted} = latest.current
+      const {summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId} = latest.current
       // Escape always works, even from inside a form control.
       if (e.key === 'Escape') {
         setShopSelection(null)
@@ -125,6 +127,7 @@ export function useGameKeyboard(options: KeyboardOptions): void {
         const target = targets[index < 0 ? (key === ']' ? 0 : targets.length - 1) : (index + (key === ']' ? 1 : targets.length - 1)) % targets.length]
         if (target) {
           keyboardEnemyRef.current = target.id
+          setFocusedEnemyId(target.id)
           hoverRef.current = { cx: Math.floor(target.pos.x / 1000), cy: Math.floor(target.pos.y / 1000) }
           setSrMessage(`${ENEMIES[target.type].name}, ${target.hp} health`)
         }

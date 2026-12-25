@@ -8,4 +8,5 @@ export interface RenderUiState {
   selectedTowerId: number | null
   shopSelection: TowerType | null
   abilitySelection: AbilityId | null
+  focusedEnemyId?: number | null // the creature the brief describes
 }
