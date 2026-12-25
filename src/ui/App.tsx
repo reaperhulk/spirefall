@@ -67,6 +67,7 @@ import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } 
 import { useDialogFocus } from './useDialogFocus'
 import { RULES_VERSION, parseRecording } from './validation'
 import { GameSession } from './session'
+import { explainRejection } from './rejections'
 import { dailySeed, loadDailyBest, loadDailyRaw, loadMapPref, loadTrialPref, MAP_PREF_KEY, newSeed, TRIAL_PREF_KEY, type DailyBest } from './prefs'
 import { ABILITY_KEYS, SPEEDS, TARGETING_OPTIONS, TOWER_KEYS, towerRole, upgradeDelta } from './towerCopy'
 
@@ -138,6 +139,13 @@ export default function App() {
   const [beamMode, setBeamMode] = useState(false)
   // Screen-reader narration of major beats (aria-live, visually hidden).
   const [srMessage, setSrMessage] = useState('')
+  // Why the last command was refused, shown over the board for a moment.
+  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), 2200)
+    return () => window.clearTimeout(timer)
+  }, [notice])
   // In-app confirmation (replaces window.confirm — see ConfirmModal).
   const [confirm, setConfirm] = useState<{ message: string; action: () => void } | null>(null)
   const askConfirm = (message: string, action: () => void) => { setShowMenu(false); setConfirm({ message, action }) }
@@ -230,6 +238,9 @@ export default function App() {
           )
         } else if (e.type === 'cataclysm_struck') {
           setSrMessage(`The world hardens: ${CATACLYSMS[e.cataclysm].name}.`)
+        } else if (e.type === 'command_rejected' && !session.replaying) {
+          const text = explainRejection(s, e.command, e.reason)
+          if (text !== null) setNotice((last) => ({ id: (last?.id ?? 0) + 1, text }))
         } else if (e.type === 'run_ended') {
           setSrMessage(
             e.outcome === 'victory'
@@ -756,6 +767,7 @@ export default function App() {
             setHoveredTowerId((cur) => (tower ? tower.id : null) === cur ? cur : (tower ? tower.id : null))
           }}
         />
+        {notice && !summary && <p key={notice.id} className="board-notice" role="status" data-testid="board-notice">{notice.text}</p>}
         {state.phase === 'build' && state.waveStats && !shopSelection && !abilitySelection && <button className="wave-summary" data-testid="wave-debrief" onClick={() => setShowReview(true)}>
           Wave {state.wave}: {state.waveStats.damageTaken ? `${state.waveStats.damageTaken} HP lost` : 'Spire held'} · {state.waveStats.bankedGold} bounty banked · Review defense →
         </button>}

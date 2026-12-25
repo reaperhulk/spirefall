@@ -84,3 +84,36 @@
   border-radius: 4px;
   padding: 2px 4px;
 }
+
+/* A refused command says why, over the board and out of the way. */
+.board-notice {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 7px 14px;
+  max-width: calc(100% - 24px);
+  background: rgba(28, 16, 22, 0.94);
+  border: 1px solid #a4485c;
+  border-radius: 999px;
+  color: #ffd5dc;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+  animation: notice-in 0.18s ease-out;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-notice {
+    animation: none;
+  }
+}

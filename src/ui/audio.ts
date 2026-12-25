@@ -47,6 +47,10 @@ type SoundKind = TacticalCue
   | 'defeat'
   | 'relic'
   | 'place'
+  | 'upgrade'
+  | 'sell'
+  | 'repair'
+  | 'denied'
   | 'boss'
   | 'cataclysm'
   | 'meteor'
@@ -91,6 +95,28 @@ interface Note {
 const SOUNDS: Record<SoundKind, Note[]> = {
   execute_ready: [{freq:880,dur:0.07,type:'pluck',gain:0.025}, {freq:1320,dur:0.12,type:'fm',gain:0.022,ratio:2,index:0.5}],
   core_open: [{freq:330,dur:0.13,type:'fm',gain:0.05,ratio:2,index:1}, {freq:660,dur:0.23,type:'fm',gain:0.04,ratio:2,index:0.5}],
+  // Construction voices: a rising pair for investment, a falling one for a
+  // sale, two mallet knocks for the repair crew, and a soft dull thud when
+  // the engine refuses — informative, never a scolding buzzer.
+  upgrade: [
+    { freq: 440, dur: 0.12, type: 'pluck', gain: 0.045, at: 0 },
+    { freq: 660, dur: 0.16, type: 'pluck', gain: 0.045, at: 0.07 },
+    { freq: 1320, dur: 0.3, type: 'fm', gain: 0.02, ratio: 2, index: 0.6, at: 0.14 },
+  ],
+  sell: [
+    { freq: 587, dur: 0.11, type: 'pluck', gain: 0.04, at: 0 },
+    { freq: 392, dur: 0.16, type: 'pluck', gain: 0.04, at: 0.075 },
+    { freq: 3200, dur: 0.09, type: 'noise', gain: 0.016, q: 4, at: 0.08 },
+  ],
+  repair: [
+    { freq: 900, dur: 0.05, type: 'fm', gain: 0.035, ratio: 1.41, index: 2.5, at: 0 },
+    { freq: 900, dur: 0.05, type: 'fm', gain: 0.03, ratio: 1.41, index: 2.5, at: 0.13 },
+    { freq: 523, dur: 0.3, type: 'sine', gain: 0.03, at: 0.22, attack: 0.02 },
+  ],
+  denied: [
+    { freq: 175, dur: 0.09, type: 'triangle', gain: 0.05, sweep: 0.8, at: 0 },
+    { freq: 600, dur: 0.03, type: 'noise', gain: 0.02, q: 0.8, at: 0 },
+  ],
   beam_warning: [{freq:740,dur:0.08,type:'triangle',gain:0.025}, {freq:740,dur:0.08,type:'triangle',gain:0.025,at:0.16}],
   beam_hot: [{ freq: 600, dur: 0.35, type: 'noise', gain: 0.035, sweep: 0.3, q: 2 }, { freq: 440, dur: 0.2, type: 'sine', gain: 0.02, sweep: 0.5 }],
   shield: [{ freq: 1600, dur: 0.07, type: 'fm', gain: 0.025, ratio: 1.4, index: 5 }],
@@ -268,6 +294,7 @@ const MIN_GAP: Partial<Record<SoundKind, number>> = {
   shot_sniper: 120,
   kill: 90,
   boss: 800,
+  denied: 220,
   carapace: 400,
   gale: 400,
   cataclysm: 800,
@@ -325,6 +352,8 @@ const CHORD_SNAPPED: ReadonlySet<SoundKind> = new Set([
   'victory',
   'relic',
   'place',
+  'upgrade',
+  'sell',
   'gold_rush',
   'bulwark',
 ])
@@ -500,6 +529,20 @@ export class Sfx {
           break
         case 'tower_placed':
           this.play('place', panFromX((e.cell.cx + 0.5) * 1000))
+          break
+        case 'tower_upgraded':
+        case 'tower_enhanced':
+          this.play('upgrade')
+          break
+        case 'tower_sold':
+          this.play('sell')
+          break
+        case 'spire_repaired':
+          this.play('repair', 0.5)
+          break
+        case 'command_rejected':
+          // Double-sent waves and steering commands are not mistakes.
+          if (e.command.type !== 'start_wave') this.play('denied')
           break
         case 'enemy_spawned':
           if (e.enemy.startsWith('boss')) this.play('boss')
