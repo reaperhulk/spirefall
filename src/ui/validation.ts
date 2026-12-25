@@ -41,6 +41,8 @@ export function validRun(value: unknown): value is RunState {
     if (s.sealedRelics !== undefined && (!Array.isArray(s.sealedRelics) || !s.sealedRelics.every(r => known(RELICS, r)))) return false
     if (s.relicSpoils !== undefined && typeof s.relicSpoils !== 'boolean') return false
     if (s.commissionUsed !== undefined && typeof s.commissionUsed !== 'boolean') return false
+    if (s.assaultsOutlasted !== undefined && (!Array.isArray(s.assaultsOutlasted) || !s.assaultsOutlasted.every((a) => known(ASSAULTS, a)))) return false
+    if (s.formationsBroken !== undefined && !nat(s.formationsBroken)) return false
     if (s.formation !== undefined && !known(FORMATIONS, s.formation)) return false
     if (s.assaultOffer !== undefined && typeof s.assaultOffer !== 'boolean') return false
     if (s.assault && (!known(ASSAULTS, s.assault.id) || !nat(s.assault.fromWave) || !nat(s.assault.untilWave) || s.assault.untilWave !== s.assault.fromWave + 3 || (s.assault.breach !== undefined && !cell(s.assault.breach)))) return false

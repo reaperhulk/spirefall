@@ -803,6 +803,7 @@ function checkWaveEnd(s: RunState, events: GameEvent[]): void {
 
   s.phase = 'build'
   delete s.rampart
+  if (s.formation) s.formationsBroken = (s.formationsBroken ?? 0) + 1
   delete s.formation
   settleShrine(s, events)
   offerWaveRelics(s, events)
@@ -867,6 +868,7 @@ function payWaveClear(s: RunState, events: GameEvent[]): void {
     }
     events.push({ type: 'assault_reward', assault: id, gold })
     s.assault = null
+    s.assaultsOutlasted = [...(s.assaultsOutlasted ?? []), id]
   }
   if (modernRules(s) && [6, 12, 18].includes(s.wave)) s.assaultOffer = true
 

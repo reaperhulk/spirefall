@@ -72,11 +72,18 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     earned: (run) => run.relics.length >= 5,
   },
   {
-    id: 'beyond',
-    name: 'Past the Last Page',
-    description: 'Clear wave 30, deep in the endless.',
-    sparks: 300,
-    earned: (run) => run.wavesCleared >= 30,
+    id: 'break_ranks',
+    name: 'Break Ranks',
+    description: 'Clear eight waves that marched in formation in one run.',
+    sparks: 200,
+    earned: (run) => (run.formationsBroken ?? 0) >= 8,
+  },
+  {
+    id: 'both_ways',
+    name: 'Both Ways at Once',
+    description: 'Outlast the Second Front.',
+    sparks: 250,
+    earned: (run) => run.assaultsOutlasted?.includes('second_front') ?? false,
   },
   {
     id: 'stormrider',

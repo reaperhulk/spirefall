@@ -268,6 +268,8 @@ export interface RunState {
   availableTowers: TowerType[]
   mods: RunMods
   activeAffix: AffixId | null // wave modifier for the current/last wave
+  assaultsOutlasted?: AssaultId[] // in order; absent = none yet
+  formationsBroken?: number // waves cleared that marched in one
   formation?: FormationId // the order the current wave marches in; absent = none
   cataclysms: CataclysmId[] // permanent endless modifiers, in strike order
   trials: TrialId[] // opt-in handicaps chosen at run start; pay bonus sparks

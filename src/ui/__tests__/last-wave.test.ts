@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { VICTORY_WAVE } from '../../data/content'
 import { createMeta, createRun } from '../../engine/meta'
 import { lastWaveNext, onLastWave } from '../lastWave'
-import { drumGain } from '../score'
+import { FORMATIONS, type FormationId } from '../../engine/formations'
+import { drumGain, waveCall } from '../score'
 import { GameSession } from '../session'
 import { settings } from '../settings'
 
@@ -26,6 +27,11 @@ it('the last wave is the one that decides the run, and endless has none', () => 
 it('the drums come in as the run goes on, and never before a wave', () => {
   const bar = (wave: number): number => [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => drumGain(wave, i) > 0).length
   expect([0, 1, 9, 17, 24].map(bar)).toEqual([0, 0, 2, 4, 4])
+})
+
+it('every formation has a call of its own', () => {
+  const calls = [undefined, ...(Object.keys(FORMATIONS) as FormationId[])].map((f) => waveCall(f).join())
+  expect(new Set(calls).size).toBe(calls.length)
 })
 
 function bossFalls(): number {

@@ -63,6 +63,7 @@ describe('formations', () => {
       Object.assign(s, { wave: 9, phase: 'wave', pendingSpawns: [], enemies: [], ...(formation ? { formation } : {}) })
       const { state, events } = step(s, [])
       expect(state.formation).toBeUndefined()
+      expect(state.formationsBroken).toBe(formation ? 1 : undefined)
       const cleared = events.find((e) => e.type === 'wave_cleared')
       return cleared?.type === 'wave_cleared' ? cleared.goldAwarded : 0
     }

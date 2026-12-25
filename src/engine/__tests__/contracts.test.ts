@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { ACHIEVEMENTS } from '../../data/achievements'
 import { CONTRACTS } from '../../data/contracts'
 import { CONTRACT_SLOTS, contractDef, contractProgress, standingContracts, swapContract } from '../contracts'
 import { createMeta, createRun, settleRun } from '../meta'
+import { step } from '../step'
 import type { MetaState, RunState } from '../types'
 
 const account = (over: Partial<MetaState> = {}): MetaState => ({ ...createMeta(), runs: 5, bestWave: 12, totalSparks: 900, ...over })
@@ -75,5 +77,21 @@ describe('contracts', () => {
     expect([next[0], next[2]]).toEqual([board[0], board[2]])
     expect(board.map((c) => c.id)).not.toContain(next[1]!.id)
     expect(swapContract(swapped.meta, next[0]!.id).ok).toBe(false)
+  })
+})
+
+describe('goals the run itself has to remember', () => {
+  // An assault leaves the run the moment it is outlasted, so the record of it
+  // is what a contract or an achievement can read afterwards.
+  it('an assault outlasted meets its contract, and still does waves later', () => {
+    const meta = account()
+    let s = createRun(meta, 'remember')
+    Object.assign(s, { wave: 9, wavesCleared: 8, phase: 'wave', pendingSpawns: [], enemies: [], assault: { id: 'second_front', fromWave: 6, untilWave: 9 } })
+    const contract = { id: 'assault', target: 1, sparks: 1 }
+    expect(contractProgress(contract, s).met).toBe(false)
+    s = step(s, []).state
+    expect(s.assault).toBeNull()
+    expect(contractProgress(contract, s).met).toBe(true)
+    expect(ACHIEVEMENTS.find((a) => a.id === 'both_ways')!.earned(s, meta)).toBe(true)
   })
 })

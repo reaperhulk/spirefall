@@ -1,6 +1,6 @@
 import { Ambience } from './ambience'
 import { measure } from './performance'
-import { PHRASES, SCORE_BEAT, drumGain, phraseDelay, phraseDuration, phraseFrequency, phraseGain, scoreVoice, type ScorePhase } from './score'
+import { PHRASES, SCORE_BEAT, drumGain, waveCall, phraseDelay, phraseDuration, phraseFrequency, phraseGain, scoreVoice, type ScorePhase } from './score'
 import { BIOME_IDS, type BiomeId } from '../data/biomes'
 import type { GameEvent, RunState } from '../engine/types'
 import type { Sfx } from './audio'
@@ -130,6 +130,7 @@ export class Music {
   private killHeat = 0 // decaying recent-kill momentum (0..16)
   private flourishFrom = -1 // totalStep where a cadence run starts (wave clear, boss down)
   private announceFrom = -1 // totalStep where the wave-start call plays
+  private call: readonly number[] = waveCall()
   private forceChordStep = -1 // boss entrance: chord slams on THIS step, not the next bar
   private dropUntilStep = -1 // boss entrance dropout: groove silenced until this step
   private victoryRunFrom = -1 // totalStep where the victory ascent plays
@@ -224,7 +225,8 @@ export class Music {
         this.crucibleFrom = this.totalStep + STEPS_PER_BAR / 2
         this.cruciblePulses = 2
       } else if (e.type === 'wave_started') {
-        this.announceFrom = this.totalStep // rising call as the horde arrives
+        this.announceFrom = this.totalStep // the call as the horde arrives
+        this.call = waveCall(e.formation)
       } else if (e.type === 'wave_cleared') {
         this.flourishFrom = this.totalStep // cadence run starts next step
       } else if (e.type === 'enemy_reached_spire') {
@@ -541,12 +543,12 @@ export class Music {
       }
     }
 
-    // Wave start: a two-note rising call as the horde arrives — the score
+    // Wave start: a short call as the horde arrives, its shape the formation's — the score
     // reacts to enemies APPEARING, not only to them dying.
     if (this.announceFrom >= 0 && this.totalStep >= this.announceFrom) {
       const off = this.totalStep - this.announceFrom
-      if (off < 2) {
-        this.blip(ctx, at, midiHz(tone(chordDegree, off) + 12), 0.3, 'triangle', 0.45, true)
+      if (off < this.call.length) {
+        if (this.call[off]! >= 0) this.blip(ctx, at, midiHz(tone(chordDegree, this.call[off]!) + 12), 0.3, 'triangle', 0.45, true)
       } else {
         this.announceFrom = -1
       }

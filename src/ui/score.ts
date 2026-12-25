@@ -1,4 +1,5 @@
 import type { BiomeId } from '../data/biomes'
+import type { FormationId } from '../engine/formations'
 
 export type ScorePhase = 'preparation' | 'pressure' | 'boss' | 'sovereign' | 'victory' | 'ascension'
 export const SCORE_BEAT = 60 / 88 / 2
@@ -55,6 +56,18 @@ const DRUMS: readonly (readonly number[])[] = [
 export function drumGain(wave: number, step: number): number {
   return DRUMS[wave < 9 ? 0 : wave < 17 ? 1 : 2]![step % 8]!
 }
+
+// The call as a wave marches: chord tones from the root up, one an eighth, -1 a
+// rest. Each formation has its own, so its shape is heard before it is seen.
+const PLAIN_CALL: readonly number[] = [0, 1]
+export const FORMATION_CALLS: Record<FormationId, readonly number[]> = {
+  shield_wall: [0, 0, 0, -1, 1], // feet planted
+  rearguard: [2, 1, -1, 0, 0], // the weight falls last
+  escort: [1, 2, 2, 1], // closed in on both sides
+  skyfall: [1, 2, 3, 4], // up and over
+  two_tides: [0, 1, -1, -1, -1, 0, 1], // and again
+}
+export const waveCall = (formation?: FormationId): readonly number[] => (formation ? FORMATION_CALLS[formation] : PLAIN_CALL)
 
 // Leave space before the next attack and let isolated notes sing into rests.
 export function phraseDuration(phase: ScorePhase, step: number): number {

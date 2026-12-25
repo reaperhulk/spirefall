@@ -1,5 +1,6 @@
 import { BIOME_IDS, BIOMES, biomeUnlocked } from './biomes'
 import { ENEMIES, TRIALS } from './content'
+import { FORMATION_FIRST_WAVE } from '../engine/formations'
 import { NATIVES } from '../engine/natives'
 import type { EnemyType, MetaState, RunState } from '../engine/types'
 
@@ -155,8 +156,17 @@ export const CONTRACTS: ContractDef[] = [
     goal: () => 'Choose an assault and outlast it',
     available: (meta) => meta.bestWave >= 10,
     target: () => 1,
-    progress: (run) => Number(!!run.assault && run.wavesCleared >= run.assault.untilWave),
+    progress: (run) => run.assaultsOutlasted?.length ?? 0,
     payPct: 110,
+  },
+  {
+    id: 'formations',
+    name: 'Out of Step',
+    goal: (n) => `Clear ${n} waves that march in formation`,
+    available: (meta) => meta.bestWave >= FORMATION_FIRST_WAVE + 3,
+    target: (meta) => Math.max(1, Math.floor((reach(meta) - FORMATION_FIRST_WAVE + 1) / 2)),
+    progress: (run) => run.formationsBroken ?? 0,
+    payPct: 90,
   },
   {
     id: 'trial',
