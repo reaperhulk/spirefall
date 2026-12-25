@@ -32,6 +32,7 @@ interface KeyboardOptions {
   setShowDaily: Setter<boolean>
   setShowChronicle: Setter<boolean>
   setRockCell: Setter<CellPos | null>
+  sell: (id: number) => void
   armed: boolean // a tower or ability is in hand
   setShowPlan: Setter<boolean | 'shrine' | 'peddler'>
   setShowMenu: Setter<boolean>
@@ -163,8 +164,7 @@ export function useGameKeyboard(options: KeyboardOptions): void {
         if (id !== null) {
           if (key === 'u') sessionRef.current.dispatch({ type: 'upgrade_tower', id })
           else {
-            sessionRef.current.dispatch({ type: 'sell_tower', id })
-            setSelectedTowerId(null)
+            latest.current.sell(id)
           }
         }
         return

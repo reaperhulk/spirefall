@@ -162,3 +162,24 @@ test('a tower can be carried to another cell between waves', async ({ page }) =>
   await expect.poll(() => page.evaluate(() => window.__harness.getState().towers.map((t) => [t.cell.cx, t.cell.cy]))).toEqual([to])
   expect(errors).toEqual([])
 })
+
+test('a tower with a name is only sold when asked twice', async ({ page }) => {
+  const errors = await boot(page, 'e2e-sell-twice')
+  const [at] = await findBuildCells(page, 1)
+  await chooseTower(page, 'shop-arrow')
+  await clickCell(page, at![0], at![1])
+  await page.evaluate(() => {
+    window.__harness.fastForward(0.2)
+    window.__harness.getState().towers[0]!.kills = 5_000
+  })
+  const standing = () => page.evaluate(() => window.__harness.getState().towers.length)
+  await page.keyboard.press('Escape')
+  await clickCell(page, at![0], at![1])
+  await page.getByTestId('sell-tower').click()
+  await expect(page.getByTestId('sell-tower')).toContainText('Sell it?')
+  await page.evaluate(() => window.__harness.fastForward(0.2))
+  expect(await standing()).toBe(1)
+  await page.keyboard.press('x')
+  await expect.poll(standing).toBe(0)
+  expect(errors).toEqual([])
+})

@@ -713,6 +713,27 @@ export default function App() {
     }
   }
 
+  // A tower that has earned a name does not go on a slip of the thumb: the
+  // first press asks, a second within a few seconds sells.
+  const [sellAsked, setSellAsked] = useState<number | null>(null)
+  useEffect(() => {
+    if (sellAsked === null) return
+    const timer = window.setTimeout(() => setSellAsked(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [sellAsked])
+  const sell = (id: number) => {
+    const tower = state.towers.find((t) => t.id === id)
+    const name = tower && towerName(state.seed, tower)
+    if (name && sellAsked !== id && !session.replaying) {
+      setSellAsked(id)
+      setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: `${name} has ${tower.kills.toLocaleString()} kills. Sell again to part with it.` }))
+      return
+    }
+    setSellAsked(null)
+    session.dispatch({ type: 'sell_tower', id })
+    setSelectedTowerId(null)
+  }
+
   // The last layout on this same battlefield, offered between waves.
   const [planless, setPlanless] = useState<GameSession | null>(null) // the session whose plan was waved away
   const blueprint = useMemo(() => blueprintFor(session.state), [session])
@@ -822,7 +843,7 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showDaily, showStands, showChronicle, showPlan, showMenu, showReview, confirm])
 
-  useGameKeyboard({setRockCell, armed: inHand || abilitySelection !== null || rockCell !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, cursorRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
+  useGameKeyboard({setRockCell, sell, armed: inHand || abilitySelection !== null || rockCell !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, cursorRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
 
   useGamepad({
     sessionRef, hoverRef, shopSelection, setRockCell, setShopSelection, setAbilitySelection, setSelectedTowerId,
@@ -1206,11 +1227,10 @@ export default function App() {
                   : `Towers that have acted refund ${SELL_REFUND_PCT}% of build and tier costs. Specialization and enhancement gold is not returned`
               }
               onClick={() => {
-                session.dispatch({ type: 'sell_tower', id: selectedTower.id })
-                setSelectedTowerId(null)
+                sell(selectedTower.id)
               }}
             >
-              Sell (⛀{' '}
+              {sellAsked === selectedTower.id ? 'Sell it?' : 'Sell'} (⛀{' '}
               {Math.floor(
                 (towerInvested(selectedTower.type, selectedTower.tier) * sellRefundPct(state, selectedTower)) /
                   100,
