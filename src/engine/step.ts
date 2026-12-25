@@ -70,7 +70,7 @@ import {
 import { cloneRun } from './clone'
 import { VENT_DAMAGE_BASE, VENT_PERIOD_TICKS, VENT_RADIUS } from '../data/biomes'
 import { guardShrine, settleShrine } from './shrine'
-import { cellIndex, canPlaceTower, cellCenter, distSq, inBounds } from './grid'
+import { cellIndex, canPlaceTower, cellCenter, distSq, inBounds, sameCell } from './grid'
 import { breachCell, breachPath, gateFor } from './breach'
 import { getRunMap } from './mapgen'
 import { rampartRefusal, tickRampart } from './rampart'
@@ -448,6 +448,23 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       s.gold += refund
       for (const e of s.enemies) e.targetCell = null // maze opened up; re-path
       events.push({ type: 'tower_sold', id: tower.id, refund })
+      return
+    }
+
+    case 'move_tower': {
+      const tower = s.towers.find((t) => t.id === command.id)
+      if (!tower) return reject(command, 'no such tower', events)
+      if (s.phase !== 'build') return reject(command, 'towers move between waves', events)
+      if (sameCell(tower.cell, command.cell)) return reject(command, 'it already stands there', events)
+      const others = { ...s, towers: s.towers.filter((t) => t !== tower) }
+      const placement = canPlaceTower(others, getRunMap(s), command.cell, tower.type)
+      if (!placement.ok) return reject(command, placement.reason, events)
+      const cost = moveCost(s, tower)
+      if (s.gold < cost) return reject(command, 'not enough gold', events)
+      s.gold -= cost
+      const from = tower.cell
+      tower.cell = { ...command.cell }
+      events.push({ type: 'tower_moved', id: tower.id, from, cell: { ...command.cell }, cost })
       return
     }
 
@@ -1051,6 +1068,12 @@ function offerRelics(s: RunState, events: GameEvent[], size: number, spoils: boo
 /** What selling this tower returns of its build and tier price. */
 export function sellRefundPct(s: RunState, tower: Tower): number {
   return tower.shots === 0 || s.relics.includes('caravan') ? 100 : SELL_REFUND_PCT
+}
+
+// Carting a tower off costs what selling and rebuilding would have lost, but
+// it arrives whole: path, enhancements, stars and name.
+export function moveCost(s: RunState, tower: Tower): number {
+  return Math.ceil((towerInvested(tower.type, tower.tier) * (100 - sellRefundPct(s, tower))) / 100)
 }
 
 export function relicOfferSize(s: RunState): number {

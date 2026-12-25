@@ -1,5 +1,6 @@
 import { AdaptiveResolution, backingScale, graphicsState } from './graphics'
-import { placementPreview, placementSummary } from './placementPreview'
+import { moveCost } from '../engine/step'
+import { moveSummary, placementPreview, placementSummary } from './placementPreview'
 import { measure } from './performance'
 import { useEffect, useRef } from 'react'
 import { MAP_HEIGHT, MAP_WIDTH } from '../data/maps'
@@ -87,7 +88,7 @@ export function GameCanvas({ session, ui, armed, beamAim, dragCollect, onCellCli
       dpr = canvas.width / (MAP_WIDTH * CELL_PX)
       graphicsState.reduced = settings.graphicsQuality === 'low' || (settings.graphicsQuality === 'auto' && adaptive.scale < 1)
       const liveUi = uiRef.current
-      const signature = [liveUi.planned?.length,liveUi.markCell?.cx,liveUi.markCell?.cy,liveUi.cursor,liveUi.shopSelection,liveUi.abilitySelection,liveUi.selectedTowerId,liveUi.hoverCell?.cx,liveUi.hoverCell?.cy,liveUi.reviewCell?.cx,liveUi.reviewCell?.cy,settings.colorAssist,settings.reducedMotion,settings.quietEffects,settings.graphicsQuality,settings.banner].join(':')
+      const signature = [liveUi.planned?.length,liveUi.markCell?.cx,liveUi.markCell?.cy,liveUi.cursor,liveUi.shopSelection,liveUi.moving,liveUi.abilitySelection,liveUi.selectedTowerId,liveUi.hoverCell?.cx,liveUi.hoverCell?.cy,liveUi.reviewCell?.cx,liveUi.reviewCell?.cy,settings.colorAssist,settings.reducedMotion,settings.quietEffects,settings.graphicsQuality,settings.banner].join(':')
       const frozen = session.suspended || session.speed <= 0 || session.terminal || session.seeking
       const animating = session.effects.some(fx => now < fx.t0 + fx.dur)
       last = now
@@ -112,8 +113,9 @@ export function GameCanvas({ session, ui, armed, beamAim, dragCollect, onCellCli
       }
       draw(ctx, session, uiRef.current, dpr)
       const {shopSelection,hoverCell} = uiRef.current
+      const carried = session.state.towers.find(t => t.id === uiRef.current.moving)
       if (previewRef.current) {
-        const text = shopSelection && hoverCell ? placementSummary(placementPreview(session.state,shopSelection,hoverCell),shopSelection) : shopSelection ? 'Aim to compare the new route and coverage. Green squares gain coverage; crossed cells lose it.' : ''
+        const text = carried ? hoverCell ? moveSummary(placementPreview(session.state,carried.type,hoverCell,carried),carried.type,moveCost(session.state,carried)) : 'Pick the cell it should stand on.' : shopSelection && hoverCell ? placementSummary(placementPreview(session.state,shopSelection,hoverCell),shopSelection) : shopSelection ? 'Aim to compare the new route and coverage. Green squares gain coverage; crossed cells lose it.' : ''
         // A live region: publish only once the text has held still, so a
         // sweeping pointer doesn't make screen readers chatter every cell.
         if (text !== pendingReport.text) { pendingReport.text = text; pendingReport.since = now }

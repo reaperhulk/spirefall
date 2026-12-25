@@ -1,6 +1,7 @@
 import { enhanceCost, relicSkipGold, repairCostPerHp, TOWERS, towerTier } from '../data/content'
 import { specializationCost } from '../engine/campaign'
 import { clearCost } from '../engine/clearing'
+import { moveCost } from '../engine/step'
 import type { Command, RunState } from '../engine/types'
 
 // What an action would have cost, so a refusal can say how much is missing.
@@ -16,6 +17,10 @@ function priceOf(s: RunState, c: Command): number | null {
     case 'specialize_tower': {
       const tower = s.towers.find((t) => t.id === c.id)
       return tower ? specializationCost(s, tower, c.spec) : null
+    }
+    case 'move_tower': {
+      const tower = s.towers.find((t) => t.id === c.id)
+      return tower ? moveCost(s, tower) : null
     }
     case 'clear_rock':
       return clearCost(s)
@@ -45,6 +50,7 @@ const PLAIN: Record<string, string> = {
   'would block the second gate': 'That would wall in the second gate',
   'no ground for a second gate': 'There is no open ground left for a second gate',
   'the vow allows no more towers': 'The Chosen Few — no more combat towers may stand',
+  'towers move between waves': 'A tower can only be moved between waves',
   'ability on cooldown': 'Still recharging',
   'can only cast during a wave': 'Spells need a live wave',
   'command charges recharging': 'No command charges — one recovers every few seconds',

@@ -829,6 +829,10 @@ export class Sfx {
           this.play('rubble', panFromX((e.cell.cx + 0.5) * 1000))
           if (e.cache) this.play('treasure', panFromX((e.cell.cx + 0.5) * 1000))
           break
+        case 'tower_moved':
+          this.play('repair', panFromX((e.from.cx + 0.5) * 1000))
+          this.play('place', panFromX((e.cell.cx + 0.5) * 1000))
+          break
         case 'tower_sold':
           this.play('sell')
           break

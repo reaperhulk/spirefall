@@ -3,6 +3,7 @@ import { formationPct, towerRangeOnBoard } from '../engine/combat'
 import { blockedGrid, canPlaceTower, cellCenter, cellOf, sameCell, cellIndex, distanceField, distSq, pathFrom } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
 import { navigation } from '../engine/navigation'
+import { moveCost } from '../engine/step'
 import type { CellPos, RunState, Tower, TowerType } from '../engine/types'
 
 export interface PlacementPreview {
@@ -19,13 +20,16 @@ let cachedMap: ReturnType<typeof getRunMap> | null = null
 let cached: Omit<PlacementPreview,'ok'|'reason'|'affordable'> | null = null
 let cachedValidity={ok:false,reason:''}
 let cachedField: Int32Array = new Int32Array()
-export function placementPreview(state: RunState, type: TowerType, cell: CellPos): PlacementPreview {
+/** What a tower here would change. `moving` carries one that already stands. */
+export function placementPreview(state: RunState, type: TowerType, cell: CellPos, moving?: Tower): PlacementPreview {
+  const others = moving ? state.towers.filter(t => t.id !== moving.id) : state.towers
+  const price = moving ? moveCost(state, moving) : towerTier(type,1).cost
   const map = getRunMap(state)
-  const ghost: Tower = {id:-1,type,tier:1,spec:null,enhance:0,cell,cooldown:0,targeting:'first',kills:0,damageDealt:0,shots:0}
-  const range = type === 'beacon' ? towerTier(type,1).range : towerRangeOnBoard(state,map,ghost)
-  const key = `${state.assault?.breach ? `b${state.assault.fromWave}` : ''}${type}:${cell.cx},${cell.cy}|${state.vow}|${state.relics.join(',')}|${state.towers.map(t => `${t.id}:${t.cell.cx},${t.cell.cy}:${t.type}:${t.tier}:${t.spec}`).join(';')}`
+  const ghost: Tower = moving ? {...moving,cell} : {id:-1,type,tier:1,spec:null,enhance:0,cell,cooldown:0,targeting:'first',kills:0,damageDealt:0,shots:0}
+  const range = type === 'beacon' ? towerTier(type,ghost.tier).range : towerRangeOnBoard(state,map,ghost)
+  const key = `${moving ? `m${moving.id}` : ''}${state.assault?.breach ? `b${state.assault.fromWave}` : ''}${type}:${cell.cx},${cell.cy}|${state.vow}|${state.relics.join(',')}|${state.towers.map(t => `${t.id}:${t.cell.cx},${t.cell.cy}:${t.type}:${t.tier}:${t.spec}`).join(';')}`
   if (!cached || map !== cachedMap || key !== cachedKey) {
-    cachedValidity=canPlaceTower({...state,enemies:[]},map,cell,type)
+    cachedValidity=moving && sameCell(moving.cell,cell) ? {ok:false,reason:'it already stands there'} : canPlaceTower({...state,towers:others,enemies:[]},map,cell,type)
     // Second Front: the other gate's road counts as road too.
     const breach = state.assault?.breach
     const withBreach = (main: CellPos[], along: Int32Array): CellPos[] => {
@@ -35,26 +39,27 @@ export function placementPreview(state: RunState, type: TowerType, cell: CellPos
     }
     const now = navigation(map,state.towers)
     const before = withBreach(now.path,now.field)
-    const field = distanceField(map,blockedGrid(map,state.towers,TOWERS[type].laid ? undefined : cell))
+    const field = distanceField(map,blockedGrid(map,others,TOWERS[type].laid ? undefined : cell))
     cachedField=field
     const after = field[cellIndex(map,map.spawn)]! < 0 ? [] : withBreach([map.spawn,...pathFrom(map,field,map.spawn)],field)
-    const combat = state.towers.filter(t => !TOWERS[t.type].support).map(t => ({at:cellCenter(t.cell),range:towerRangeOnBoard(state,map,t)}))
-    const covered = (path: CellPos[]) => path.filter(c => combat.some(t => distSq(cellCenter(c),t.at) <= t.range*t.range))
-    const oldCovered = covered(before), newCovered = covered(after)
+    const reach = (towers: Tower[]) => towers.filter(t => !TOWERS[t.type].support).map(t => ({at:cellCenter(t.cell),range:towerRangeOnBoard(state,map,t)}))
+    const standing = reach(state.towers), staying = moving ? reach([...others,ghost]) : standing
+    const covered = (path: CellPos[], combat = standing) => path.filter(c => combat.some(t => distSq(cellCenter(c),t.at) <= t.range*t.range))
+    const oldCovered = covered(before), newCovered = covered(after,staying)
     const oldSet = new Set(oldCovered.map(c => cellIndex(map,c))), newSet = new Set(newCovered.map(c => cellIndex(map,c)))
     const at = cellCenter(cell)
     const unique = after.filter(c => !newSet.has(cellIndex(map, c)) && distSq(cellCenter(c), at) <= range * range)
     const final = new Set(after.slice(Math.floor(after.length * 0.7)).map(c => cellIndex(map, c)))
     const rearGain = unique.filter(c => final.has(cellIndex(map, c))).length
     const coverageAdvice = rearGain > 0 ? `Protects ${rearGain} exposed cells on the final approach.` : unique.length > 0 ? `Adds ${unique.length} previously uncovered route cells.` : 'Overlaps existing coverage; useful for concentrated damage.'
-    cached = {coverageAdvice,formation:formationAdvice(state,ghost),range,before,after,gained:newCovered.filter(c => !oldSet.has(cellIndex(map,c))),lost:oldCovered.filter(c => !newSet.has(cellIndex(map,c))),newCoverage:TOWERS[type].support ? 0 : after.filter(c => distSq(cellCenter(c),at) <= range*range).length,supportTargets:type === 'beacon' ? state.towers.filter(t => !TOWERS[t.type].support && distSq(cellCenter(t.cell),at) <= range*range).length : 0,routeDelta:after.length-before.length}
+    cached = {coverageAdvice,formation:formationAdvice(moving ? {...state,towers:others} : state,ghost),range,before,after,gained:newCovered.filter(c => !oldSet.has(cellIndex(map,c))),lost:oldCovered.filter(c => !newSet.has(cellIndex(map,c))),newCoverage:TOWERS[type].support ? 0 : after.filter(c => distSq(cellCenter(c),at) <= range*range).length,supportTargets:type === 'beacon' ? others.filter(t => !TOWERS[t.type].support && distSq(cellCenter(t.cell),at) <= range*range).length : 0,routeDelta:after.length-before.length}
     cachedKey=key; cachedMap=map
   }
   let validation=cachedValidity
-  if (TOWERS[type].laid) return {...cached,...validation,affordable:state.gold>=towerTier(type,1).cost}
+  if (TOWERS[type].laid) return {...cached,...validation,affordable:state.gold>=price}
   if(validation.ok && state.enemies.some(e=>sameCell(cellOf(e.pos),cell))) validation={ok:false,reason:'cell occupied by enemy'}
   else if(validation.ok && state.enemies.some(e=>cachedField[cellIndex(map,cellOf(e.pos))]===-1)) validation={ok:false,reason:'would trap an enemy'}
-  return {...cached,...validation,affordable:state.gold>=towerTier(type,1).cost}
+  return {...cached,...validation,affordable:state.gold>=price}
 }
 // Lone Sentinel and Phalanx make the ground around a tower part of its price.
 function formationAdvice(state: RunState, ghost: Tower): string {
@@ -64,6 +69,11 @@ function formationAdvice(state: RunState, ghost: Tower): string {
   for (const t of state.towers) if (!TOWERS[t.type].support) others += formationPct(board,t) - formationPct(state,t)
   const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}%`
   return `${own > 0 ? ` Formation: ${signed(own)} damage here.` : ''}${others !== 0 ? ` Neighbours: ${signed(others)} damage in all.` : ''}`
+}
+export function moveSummary(p: PlacementPreview, type: TowerType, cost: number): string {
+  if (!p.ok) return `Cannot move here: ${p.reason}.`
+  const reach = type === 'beacon' ? `Aura reaches ${p.supportTargets} combat towers.` : TOWERS[type].support ? '' : p.newCoverage === 0 ? 'Too far away: from here it cannot reach the road.' : `It covers ${p.newCoverage} route cells here.`
+  return `${p.affordable ? '' : 'Not enough gold. '}Move for ⛀${cost}. ${reach}${p.formation} Route ${p.routeDelta >= 0 ? '+' : ''}${p.routeDelta} cells. The whole defense: ${p.gained.length} covered cells gained, ${p.lost.length} lost.`
 }
 export function placementSummary(p: PlacementPreview, type: TowerType): string {
   if (!p.ok) return `Cannot build: ${p.reason}.`

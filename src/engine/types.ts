@@ -327,6 +327,7 @@ export type Command =
   | { type: 'choose_doctrine'; doctrine: DoctrineId }
   | { type: 'start_wave' }
   | { type: 'clear_rock'; cell: CellPos } // clearing.ts
+  | { type: 'move_tower'; id: number; cell: CellPos } // between waves, whole: tier, path, stars and name
   | { type: 'call_wave' } // the next one, before this one is done (early.ts)
   | { type: 'abandon_run' }
   | { type: 'repair_spire' }
@@ -373,6 +374,7 @@ export type GameEvent =
   | { type: 'cataclysm_offered'; options: CataclysmId[]; wave: number }
   | { type: 'rock_cleared'; cell: CellPos; cost: number; cache?: number }
   | { type: 'tower_sold'; id: number; refund: number }
+  | { type: 'tower_moved'; id: number; from: CellPos; cell: CellPos; cost: number }
   | { type: 'tower_fired'; id: number; tower: TowerType; from: Vec; to: Vec; targets: number[]; crit: boolean; blocked?: boolean }
   | { type: 'tower_specialized'; id: number; spec: TowerSpecId; cost: number }
   | { type: 'ability_cast'; ability: AbilityId; cell: CellPos }

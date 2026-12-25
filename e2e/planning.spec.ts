@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { GameHarness } from '../src/ui/harness'
-import { boot } from './ui-helpers'
+import { boot, chooseTower, clickCell, findBuildCells } from './ui-helpers'
 
 test('placement reports coverage before committing a tower', async ({page}) => {
   await page.goto('/?seed=coverage-preview')
@@ -143,4 +143,22 @@ test('a rematch offers the last layout, in the order it was built', async ({page
   await expect(page.getByTestId('build-plan')).toBeDisabled()
   await page.getByTestId('drop-plan').click()
   await expect(page.getByTestId('build-plan')).toHaveCount(0)
+})
+
+test('a tower can be carried to another cell between waves', async ({ page }) => {
+  const errors = await boot(page, 'e2e-move')
+  const [from, to] = await findBuildCells(page, 2)
+  await chooseTower(page, 'shop-arrow')
+  await clickCell(page, from![0], from![1])
+  await page.evaluate(() => window.__harness.fastForward(0.2))
+  await page.keyboard.press('Escape')
+  await clickCell(page, from![0], from![1])
+  await expect(page.getByTestId('move-tower')).toContainText('free') // it has not fired yet
+  await page.getByTestId('move-tower').click()
+  // Clicking it again puts it back in place; carrying on takes it along.
+  await clickCell(page, from![0], from![1])
+  await page.getByTestId('move-tower').click()
+  await clickCell(page, to![0], to![1])
+  await expect.poll(() => page.evaluate(() => window.__harness.getState().towers.map((t) => [t.cell.cx, t.cell.cy]))).toEqual([to])
+  expect(errors).toEqual([])
 })

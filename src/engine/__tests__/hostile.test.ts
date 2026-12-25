@@ -41,7 +41,7 @@ function vandal(s: RunState, rng: RngState): { command: Command; rng: RngState }
     { type: 'clear_rock', cell }, { type: 'clear_rock', cell: onRock }, { type: 'clear_rock', cell: onRock }, { type: 'call_wave' }, { type: 'start_wave' }, { type: 'defend_shrine' },
     { type: 'repair_spire' }, { type: 'buy_ware', index: roll() % 3 }, { type: 'take_vow', vow: pick(keys(VOWS), roll()) },
     { type: 'choose_assault', assault: pick(keys(ASSAULTS), roll()) }, { type: 'choose_doctrine', doctrine: pick(keys(DOCTRINES), roll()) },
-    { type: 'requisition', id }, { type: 'upgrade_tower', id }, { type: 'sell_tower', id }, { type: 'overcharge_tower', id },
+    { type: 'requisition', id }, { type: 'upgrade_tower', id }, { type: 'sell_tower', id }, { type: 'move_tower', id, cell }, { type: 'move_tower', id, cell }, { type: 'overcharge_tower', id },
     { type: 'place_tower', tower: pick(keys(TOWERS), roll()), cell }, { type: 'place_tower', tower: pick(keys(TOWERS), roll()), cell },
     { type: 'specialize_tower', id, spec: pick(TOWER_SPECS[tower?.type ?? 'arrow'] ?? TOWER_SPECS.arrow!, roll()).id },
     { type: 'choose_boon', boon: pick(keys(BOONS), roll()) }, { type: 'execute_enemy', id: foe?.id ?? 1 },

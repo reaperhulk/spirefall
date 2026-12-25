@@ -516,6 +516,14 @@ export class GameSession {
           if (e.cache) this.effects.push({ kind: 'ring', at, color: '#ffd67a', t0: now, dur: 700 }, { kind: 'rise', at, color: '#ffd67a', t0: now, dur: 1100 })
           break
         }
+        case 'tower_moved': {
+          const at = cellCenter(e.cell)
+          const tower = this.state.towers.find((t) => t.id === e.id)
+          this.effects.push({ kind: 'dust', at: cellCenter(e.from), t0: now, dur: 420 })
+          if (tower) this.effects.push({ kind: 'ring', at, color: COLORS.towers[tower.type], t0: now, dur: 420 })
+          if (e.cost > 0) this.effects.push({ kind: 'float', at, text: `−⛀${e.cost}`, color: '#e5c07b', t0: now, dur: 900 })
+          break
+        }
         case 'tower_sold': {
           const sold = this.prev.towers.find((t) => t.id === e.id)
           if (!sold) break

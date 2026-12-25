@@ -353,7 +353,8 @@ export function drawPlacementGhost(
   void map
   // Nothing in hand: corner marks show where Enter or A would point, and
   // which rock is being offered.
-  const marked = ui.markCell ?? (ui.cursor && !ui.shopSelection && !ui.abilitySelection ? ui.hoverCell : null)
+  const carried = session.state.towers.find((t) => t.id === ui.moving)
+  const marked = carried?.cell ?? ui.markCell ?? (ui.cursor && !ui.shopSelection && !ui.abilitySelection ? ui.hoverCell : null)
   if (marked) {
     const x = marked.cx * CELL_PX
     const y = marked.cy * CELL_PX
@@ -371,8 +372,8 @@ export function drawPlacementGhost(
   if (!ui.hoverCell) return
   const c = ui.hoverCell
 
-  if (ui.shopSelection) {
-    const preview = placementPreview(session.state,ui.shopSelection,c)
+  if (ui.shopSelection || carried) {
+    const preview = carried ? placementPreview(session.state,carried.type,c,carried) : placementPreview(session.state,ui.shopSelection!,c)
     const ok = preview.ok && preview.affordable
     ctx.fillStyle = ok ? COLORS.ghostOk : COLORS.ghostBad
     ctx.fillRect(c.cx*CELL_PX,c.cy*CELL_PX,CELL_PX,CELL_PX)

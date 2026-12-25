@@ -79,7 +79,8 @@ npm run dev     # then open http://localhost:5173
   or share any run as a link with `?seed=<anything>`.
 - **Along the way**: a contract board pays Sparks for small goals; a Peddler
   sells from a cart; whatever felled you last time waits on your next run as a
-  nemesis; rock can be cleared for gold, and some of it hides more; a rematch
+  nemesis; rock can be cleared for gold, and some of it hides more; a tower
+  can be moved whole between waves; a rematch
   shows your last layout in outline. Twelve **Last stands** are short hand-made
   battles, three stars each, and your run waits while you fight one.
 - **However you play**: mouse, touch, keyboard only, or a gamepad.

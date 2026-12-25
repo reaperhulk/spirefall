@@ -109,6 +109,7 @@ export function validCommand(value: unknown): value is Command {
     case 'buy_ware': return nat(c.index) && c.index < 3
     case 'take_vow': return known(VOWS, c.vow)
     case 'clear_rock': return cell(value.cell)
+    case 'move_tower': return nat(c.id) && cell(c.cell)
     case 'defend_shrine': case 'start_wave': case 'call_wave': case 'abandon_run': case 'repair_spire': return true
     case 'reroll_relic': return c.focus === undefined || (typeof c.focus === 'string' && known(DOCTRINES, c.focus))
     case 'place_tower': return typeof c.tower === 'string' && known(TOWERS, c.tower) && cell(c.cell)

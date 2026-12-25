@@ -21,7 +21,7 @@ import { SHRINE_GIFTS } from '../engine/shrine'
 import { vowOpen } from '../engine/vows'
 import { contractDef, fulfilledContracts, swapContract } from '../engine/contracts'
 import { commandChargeCap, DOCTRINES } from '../data/doctrines'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from 'react'
 import {
   ABILITIES,
   AFFIXES,
@@ -55,7 +55,7 @@ import { towerName } from '../data/towerNames'
 import { TowerTooltip } from './TowerTooltip'
 import { respecKeystone, ascend, ascensionSparksKept, buyEmberUpgrade, buyMetaUpgrade, canAscend, createMeta, createRun, emberGainAfterVictory, emberGainOnAscend, setCrucibleRank, settleRun } from '../engine/meta'
 import type { EmberUpgradeId } from '../data/emberTree'
-import { step, computeSparks, previewNextWave, wavesUntilCataclysm, sellRefundPct } from '../engine/step'
+import { step, computeSparks, previewNextWave, wavesUntilCataclysm, moveCost, sellRefundPct } from '../engine/step'
 import { cellCenter, sameCell } from '../engine/grid'
 import { BIOME_IDS, BIOMES, type BiomeId } from '../data/biomes'
 import type { MetaUpgradeId } from '../data/metaTree'
@@ -82,6 +82,7 @@ import { Peddler } from './Peddler'
 import { BoardStrip } from './BoardStrip'
 import { lastWaveNext } from './lastWave'
 import { firstSpots } from './firstSpots'
+import { placementPreview } from './placementPreview'
 import { boardPortrait, type RenderUiState } from './render'
 import { trophyNames } from './render/trophies'
 import { clearSave, forgetParked, loadSave, parkedRun, parkRun, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
@@ -199,7 +200,10 @@ export default function App() {
   const [showChronicle, setShowChronicle] = useState(false)
   const [codexFocus, setCodexFocus] = useState<EnemyType | null>(null)
   const [uiSettings, setUiSettings] = useState(() => ({ ...settings }))
-  const [shopSelection, setShopSelection] = useState<TowerType | null>(null)
+  const [shopSelection, setShop] = useState<TowerType | null>(null)
+  const [moving, setMoving] = useState<number | null>(null) // the tower being carried to a new cell
+  // One thing in hand at a time: picking up, or putting down, ends a move.
+  const setShopSelection = useCallback((next: SetStateAction<TowerType | null>) => { setShop(next); setMoving(null) }, [])
   const [abilitySelection, setAbilitySelection] = useState<AbilityId | null>(null)
   const [rockCell, setRockCell] = useState<CellPos | null>(null) // a rock that might be cleared
   const [selectedTowerId, setSelectedTowerId] = useState<number | null>(null)
@@ -428,6 +432,7 @@ export default function App() {
           e.type === 'relic_chosen' ||
           e.type === 'tower_placed' ||
           e.type === 'tower_sold' ||
+          e.type === 'tower_moved' ||
           e.type === 'rock_cleared' ||
           e.type === 'tower_upgraded'
         ) {
@@ -452,7 +457,7 @@ export default function App() {
       session.setOnEvents(null)
       window.clearTimeout(routineSaveTimer)
     }
-  }, [session, sfx, music])
+  }, [session, sfx, music, setShopSelection])
 
   // Watch the last run: determinism makes the recorded command log a full
   // replay. The live (ended) session is parked and restored on exit.
@@ -714,6 +719,8 @@ export default function App() {
   const buildPlan = () => {
     for (const p of affordablePlan(planned, state.gold)) session.dispatch({ type: 'place_tower', tower: p.type, cell: p.cell })
   }
+  const carried = state.phase === 'build' && !watching && !summary ? state.towers.find((t) => t.id === moving) : undefined
+  const inHand = shopSelection !== null || carried !== undefined
   const handleCellClick = (cell: CellPos) => {
     // Touch taps arrive with a synthetic hover that no mouseleave ever
     // clears — reset it on every tap so tooltips can't stick on mobile.
@@ -725,6 +732,17 @@ export default function App() {
     }
     const live = sessionRef.current.state
     const tower = live.towers.find((t) => sameCell(t.cell, cell))
+    if (carried) {
+      if (tower) {
+        setMoving(null)
+        setSelectedTowerId(tower.id)
+        return
+      }
+      session.dispatch({ type: 'move_tower', id: carried.id, cell })
+      const hold = placementPreview(live, carried.type, cell, carried)
+      if (hold.ok && hold.affordable) setMoving(null)
+      return
+    }
     if (shopSelection) {
       // Clicking an existing tower while armed inspects it instead of
       // uselessly attempting a placement on an occupied cell.
@@ -803,14 +821,14 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showDaily, showStands, showChronicle, showPlan, showMenu, showReview, confirm])
 
-  useGameKeyboard({setRockCell, armed: shopSelection !== null || abilitySelection !== null || rockCell !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, cursorRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
+  useGameKeyboard({setRockCell, armed: inHand || abilitySelection !== null || rockCell !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, cursorRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
 
   useGamepad({
     sessionRef, hoverRef, shopSelection, setRockCell, setShopSelection, setAbilitySelection, setSelectedTowerId,
     onConnect: () => setNotice({ id: Date.now(), text: 'Controller ready: stick to move, RB to pick a tower, A to build, X to send the wave. All buttons are in Settings.', good: true }),
   })
 
-  const offerRock = rockCell !== null && !shopSelection && !abilitySelection && !watching && !summary && canOfferClearing(state, rockCell)
+  const offerRock = rockCell !== null && !inHand && !abilitySelection && !watching && !summary && canOfferClearing(state, rockCell)
   const renderUi: RenderUiState = {
     reviewCell: reviewFocus,
     markCell: offerRock ? rockCell : null,
@@ -823,6 +841,7 @@ export default function App() {
     },
     selectedTowerId,
     shopSelection,
+    moving: carried?.id ?? null,
     abilitySelection,
     focusedEnemyId,
     guideCells: !hintsDismissed && !state.stand && meta.runs === 0 && !summary && !abilitySelection && state.wave === 0 && state.towers.length < 2 ? firstSpots(state) : undefined,
@@ -1008,12 +1027,12 @@ export default function App() {
       {!selectedTower && <SideBrief place="board" state={state} tower={shopSelection ?? shopHover} enemy={focusedEnemy} preview={preview} />}
       {!wideColumn && !selectedTower && !session.apart && <ContractBoard meta={meta} run={state} />}
         <div className="battlefield-space">
-      <main className={`board${shopSelection || abilitySelection ? ' placing' : ''}`}>
+      <main className={`board${inHand || abilitySelection ? ' placing' : ''}`}>
         <GameCanvas
           onObserve={(state, identity) => sfx.observe(state, identity)}
           session={session}
           ui={renderUi}
-          armed={shopSelection !== null || abilitySelection !== null}
+          armed={inHand || abilitySelection !== null}
           beamAim={beamMode}
           dragCollect={state.phase === 'wave' || state.coins.length > 0}
           onCellClick={handleCellClick}
@@ -1042,9 +1061,9 @@ export default function App() {
         {newFoes[0] && !summary && !watching && <NewFoe key={newFoes[0]} type={newFoes[0]} low={!roadRunsLow(state)} onDone={nextFoe} />}
         {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}${roadRunsLow(state) ? ' high' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
         {session.speed === 0 && !notice && !watching && !summary && <p className="paused-chip" data-testid="paused-chip">Paused. You can still build and give orders.</p>}
-        {!shopSelection && !abilitySelection && <BoardStrip state={state} planned={planned.length} canBuildPlan={affordablePlan(planned, state.gold).length > 0} onBuildPlan={buildPlan} onDropPlan={() => { forgetBlueprint(state); setPlanless(session) }} vow={vowOpen(state) && meta.runs > 0 && !watching} watching={watching}
+        {!inHand && !abilitySelection && <BoardStrip state={state} planned={planned.length} canBuildPlan={affordablePlan(planned, state.gold).length > 0} onBuildPlan={buildPlan} onDropPlan={() => { forgetBlueprint(state); setPlanless(session) }} vow={vowOpen(state) && meta.runs > 0 && !watching} watching={watching}
           onPlan={() => setShowPlan(true)} onPeddler={() => setShowPlan('peddler')} onReview={() => setShowReview(true)} />}
-        {hoveredTower && !shopSelection && hoveredTower.id !== selectedTowerId && (
+        {hoveredTower && !inHand && hoveredTower.id !== selectedTowerId && (
           <TowerTooltip state={state} tower={hoveredTower} />
         )}
         {offerRock && rockCell && <ClearRock state={state} cell={rockCell} onClear={clearRock} onClose={() => setRockCell(null)} />}
@@ -1162,6 +1181,20 @@ export default function App() {
                 <kbd className="key-hint">{(settings.keyBindings.o ?? 'o').toUpperCase()}</kbd>
               </button>
             )}
+            <button
+              className="ghost-btn"
+              data-testid="move-tower"
+              title="Between waves: cart it to another cell as it is, with its path, enhancements, stars and name"
+              disabled={state.phase !== 'build' || watching || state.gold < moveCost(state, selectedTower)}
+              onClick={() => {
+                setShopSelection(null)
+                setAbilitySelection(null)
+                setMoving(selectedTower.id)
+                setSelectedTowerId(null)
+              }}
+            >
+              {state.phase === 'build' ? `Move (${moveCost(state, selectedTower) > 0 ? `⛀ ${moveCost(state, selectedTower)}` : 'free'})` : 'Move between waves'}
+            </button>
             <button
               className="ghost-btn"
               data-testid="sell-tower"

@@ -498,7 +498,7 @@ export const RELICS: Record<RelicId, RelicDef> = {
   phalanx: { name: 'Phalanx', description: `Towers deal +${PHALANX_PCT}% damage for each side that touches a tower of the same kind.`, rarity: 'rare' },
   burning_glass: { name: 'Burning Glass', description: `Enemies your Spire beam is crossing take +${BURNING_GLASS_PCT}% damage from towers.`, rarity: 'rare' },
   headsmans_due: { name: "Headsman's Due", description: `Executions pay ${HEADSMAN_BOUNTY_MULT}× their bonus and take ${HEADSMAN_COOLDOWN_TICKS / 30}s off every ability.`, rarity: 'common' },
-  caravan: { name: 'Caravan', description: 'Selling any tower refunds its full build and tier price.', rarity: 'common' },
+  caravan: { name: 'Caravan', description: 'Selling any tower refunds its full build and tier price, and moving one is free.', rarity: 'common' },
 }
 
 export const RELIC_IDS = Object.keys(RELICS) as RelicId[]
