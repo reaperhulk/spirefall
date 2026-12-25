@@ -479,6 +479,12 @@ export class GameSession {
           this.effects.push({ kind: 'float', at, text: e.type === 'tower_upgraded' ? `TIER ${e.tier}` : `+${e.level} ENHANCED`, color, t0: now, dur: 900 })
           break
         }
+        case 'rock_cleared': {
+          const at = cellCenter(e.cell)
+          this.effects.push({ kind: 'dust', at, t0: now, dur: 700 }, { kind: 'burst', at, color: '#9aa0a8', weight: 2, t0: now, dur: 560 })
+          this.effects.push({ kind: 'float', at, text: `−⛀${e.cost}`, color: '#e5c07b', t0: now, dur: 900 })
+          break
+        }
         case 'tower_sold': {
           const sold = this.prev.towers.find((t) => t.id === e.id)
           if (!sold) break

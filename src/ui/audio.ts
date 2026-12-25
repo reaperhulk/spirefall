@@ -73,6 +73,7 @@ type SoundKind = TacticalCue
   | 'rise'
   | 'rout'
   | 'sell'
+  | 'rubble'
   | 'repair'
   | 'denied'
   | 'boss'
@@ -165,6 +166,14 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   rout: [
     { freq: 392, dur: 0.22, type: 'sawtooth', gain: 0.03, attack: 0.02, at: 0 },
     { freq: 294, dur: 0.5, type: 'sawtooth', gain: 0.034, attack: 0.02, sweep: 0.55, at: 0.18 },
+  ],
+  // Rubble: a crack, the weight coming down, then stones settling.
+  rubble: [
+    { freq: 1500, dur: 0.05, type: 'noise', gain: 0.05, q: 1.2, at: 0 },
+    { freq: 85, dur: 0.24, type: 'sine', gain: 0.06, sweep: 0.55, at: 0.05, pure: true },
+    { freq: 420, dur: 0.2, type: 'noise', gain: 0.045, q: 0.9, sweep: 0.5, at: 0.05 },
+    { freq: 900, dur: 0.06, type: 'noise', gain: 0.02, q: 2, at: 0.24 },
+    { freq: 700, dur: 0.07, type: 'noise', gain: 0.014, q: 2, at: 0.33 },
   ],
   sell: [
     { freq: 587, dur: 0.11, type: 'pluck', gain: 0.04, at: 0 },
@@ -602,6 +611,7 @@ const CHORD_SNAPPED: ReadonlySet<SoundKind> = new Set([
   'upgrade',
   'contract',
   'sell',
+  'rubble',
   'gold_rush',
   'goldback',
   'treasure',
@@ -793,6 +803,9 @@ export class Sfx {
         case 'tower_upgraded':
         case 'tower_enhanced':
           this.play('upgrade')
+          break
+        case 'rock_cleared':
+          this.play('rubble', panFromX((e.cell.cx + 0.5) * 1000))
           break
         case 'tower_sold':
           this.play('sell')

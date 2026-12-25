@@ -6,12 +6,16 @@ test('placement reports coverage before committing a tower', async ({page}) => {
   await page.goto('/?seed=coverage-preview')
   await page.getByTestId('playfield').waitFor()
   await page.getByTestId('shop-arrow').click()
-  const cell = await page.evaluate(() => {
+  const [far, near] = await page.evaluate(() => {
     const h = window.__harness as GameHarness, map = h.getMapInfo()
-    return map.buildable.findIndex((yes, i) => yes && !map.path.some(c => c.cy * map.width + c.cx === i))
+    const away = (i: number) => Math.min(...map.path.map(c => Math.hypot(c.cx - i % map.width, c.cy - Math.floor(i / map.width))))
+    return [map.buildable.findIndex((yes, i) => yes && away(i) > 5), map.buildable.findIndex((yes, i) => yes && away(i) === 1)]
   })
   const canvas = page.getByTestId('playfield'), box = (await canvas.boundingBox())!
-  await page.mouse.move(box.x + (cell % 24 + 0.5) * box.width / 24, box.y + (Math.floor(cell / 24) + 0.5) * box.height / 14)
+  const point = (cell: number) => page.mouse.move(box.x + (cell % 24 + 0.5) * box.width / 24, box.y + (Math.floor(cell / 24) + 0.5) * box.height / 14)
+  await point(far!)
+  await expect(page.getByTestId('placement-report')).toContainText('cannot reach the road')
+  await point(near!)
   await expect(page.getByTestId('placement-report')).toContainText('route cells')
   expect(await page.evaluate(() => (window.__harness as GameHarness).getState().towers.length)).toBe(0)
   await page.mouse.down(); await page.mouse.up()
@@ -93,4 +97,23 @@ test('the send button calls the next wave once the gate is empty', async ({ page
   await button.click()
   await expect(page.getByTestId('wave-label')).toContainText('Wave 4/24')
   await expect(page.getByTestId('board-notice')).toContainText('called early')
+})
+
+test('a rock is cleared for gold, and a tower stands where it was', async ({page}) => {
+  await page.goto('/?seed=clearing')
+  await page.getByTestId('playfield').waitFor()
+  const cell = await page.evaluate(() => {
+    const h = window.__harness as GameHarness, map = h.getMapInfo()
+    return map.buildable.findIndex((yes, i) => !yes && i % map.width > 6 && i % map.width < 16 && !map.path.some(c => c.cy * map.width + c.cx === i))
+  })
+  const box = (await page.getByTestId('playfield').boundingBox())!
+  const at = [box.x + (cell % 24 + 0.5) * box.width / 24, box.y + (Math.floor(cell / 24) + 0.5) * box.height / 14] as const
+  await page.mouse.click(...at)
+  await expect(page.getByTestId('clear-rock')).toContainText('road')
+  await page.getByTestId('clear-rock-confirm').click()
+  await expect(page.getByTestId('clear-rock')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => (window.__harness as GameHarness).getState().cleared)).toEqual([cell])
+  await page.getByTestId('shop-arrow').click()
+  await page.mouse.click(...at)
+  await expect.poll(() => page.evaluate(() => (window.__harness as GameHarness).getState().towers.length)).toBe(1)
 })

@@ -351,13 +351,12 @@ export function drawPlacementGhost(
   map: MapDef,
 ): void {
   void map
-  if (!ui.hoverCell) return
-  const c = ui.hoverCell
-
-  if (ui.cursor && !ui.shopSelection && !ui.abilitySelection) {
-    // Nothing in hand: corner marks show where Enter or A would point.
-    const x = c.cx * CELL_PX
-    const y = c.cy * CELL_PX
+  // Nothing in hand: corner marks show where Enter or A would point, and
+  // which rock is being offered.
+  const marked = ui.markCell ?? (ui.cursor && !ui.shopSelection && !ui.abilitySelection ? ui.hoverCell : null)
+  if (marked) {
+    const x = marked.cx * CELL_PX
+    const y = marked.cy * CELL_PX
     ctx.strokeStyle = '#fff2b6'
     ctx.lineWidth = 2
     ctx.beginPath()
@@ -369,6 +368,8 @@ export function drawPlacementGhost(
     ctx.stroke()
     ctx.lineWidth = 1
   }
+  if (!ui.hoverCell) return
+  const c = ui.hoverCell
 
   if (ui.shopSelection) {
     const preview = placementPreview(session.state,ui.shopSelection,c)

@@ -123,3 +123,25 @@
 
 /* The clock is stopped, the player is not. */
 .paused-chip { position: absolute; top: 10px; left: 50%; z-index: 3; transform: translateX(-50%); width: max-content; max-width: 90%; margin: 0; padding: 5px 14px; border: 1px solid #56658a; border-radius: 99px; background: #0e1422e8; color: #cfd8ee; font-size: 13px; pointer-events: none; }
+
+.clear-rock {
+  position: absolute;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  width: 210px;
+  padding: 8px;
+  background: rgba(13, 17, 26, 0.95);
+  border: 1px solid #e0af68;
+  border-radius: 8px;
+}
+.clear-rock button { min-height: 40px; }
+.clear-rock .primary-btn { padding: 4px 10px; font-size: 13px; }
+.clear-rock .primary-btn span { color: #ffd67a; white-space: nowrap; }
+.clear-rock p { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.35; color: #c3ccd9; }
+/* A phone's board is too small to pin it to the cell: it takes the far edge. */
+@media (max-width: 700px) {
+  .clear-rock { left: 50% !important; top: 4px !important; transform: translateX(-50%) !important; width: 270px; }
+  .clear-rock.below { top: auto !important; bottom: 4px; }
+}

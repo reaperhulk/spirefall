@@ -52,6 +52,7 @@ export function validRun(value: unknown): value is RunState {
     if (s.nemesis !== undefined && !validNemesis(s.nemesis)) return false
     if (s.stand !== undefined && !known(STANDS, s.stand)) return false
     if (s.decree !== undefined && !known(DECREES, s.decree)) return false
+    if (s.cleared !== undefined && !(Array.isArray(s.cleared) && s.cleared.length <= 24 * 14 && s.cleared.every(i => nat(i) && i < 24 * 14))) return false
     if (s.wavesCalled !== undefined && !nat(s.wavesCalled)) return false
     if (s.waresBought !== undefined && !nat(s.waresBought)) return false
     if (s.peddler !== undefined && !(object(s.peddler) && cell(s.peddler.cell) && Array.isArray(s.peddler.wares) && s.peddler.wares.length <= 3 && s.peddler.wares.every(w => object(w) && known(WARES, w.ware) && nat(w.price) && (w.sold === undefined || typeof w.sold === 'boolean') && (w.ware === 'relic' ? known(RELICS, w.relic!) : w.relic === undefined)))) return false
@@ -106,6 +107,7 @@ function validCommand(value: unknown): value is Command {
     case 'choose_doctrine': return typeof c.doctrine === 'string' && known(DOCTRINES, c.doctrine)
     case 'buy_ware': return nat(c.index) && c.index < 3
     case 'take_vow': return known(VOWS, c.vow)
+    case 'clear_rock': return cell(value.cell)
     case 'defend_shrine': case 'start_wave': case 'call_wave': case 'abandon_run': case 'repair_spire': return true
     case 'reroll_relic': return c.focus === undefined || (typeof c.focus === 'string' && known(DOCTRINES, c.focus))
     case 'place_tower': return typeof c.tower === 'string' && known(TOWERS, c.tower) && cell(c.cell)

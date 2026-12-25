@@ -1,5 +1,6 @@
 import { enhanceCost, relicSkipGold, repairCostPerHp, TOWERS, towerTier } from '../data/content'
 import { specializationCost } from '../engine/campaign'
+import { clearCost } from '../engine/clearing'
 import type { Command, RunState } from '../engine/types'
 
 // What an action would have cost, so a refusal can say how much is missing.
@@ -16,6 +17,8 @@ function priceOf(s: RunState, c: Command): number | null {
       const tower = s.towers.find((t) => t.id === c.id)
       return tower ? specializationCost(s, tower, c.spec) : null
     }
+    case 'clear_rock':
+      return clearCost(s)
     case 'repair_spire':
       return repairCostPerHp(s.wave)
     case 'buy_ware':
@@ -29,7 +32,7 @@ function priceOf(s: RunState, c: Command): number | null {
 
 // The engine's reasons are terse and meant for logs; these are for players.
 const PLAIN: Record<string, string> = {
-  'blocked by rock': 'Rock — nothing can be built here',
+  'blocked by rock': 'Rock — put the tower down, then pick the rock to clear it',
   'the bridge will not bear a tower': 'Bridge — it will not bear a tower',
   'too soft to build on': 'Marsh — too soft to build on',
   'cannot build on gate or Spire': 'The gate and the Spire must stay clear',

@@ -10,6 +10,7 @@ import type { MetaState, VowId } from '../engine/types'
 import { ASSAULTS, type AssaultId } from '../engine/campaign'
 import { DOCTRINES, type DoctrineId } from '../data/doctrines'
 import { ChoiceSigil } from './ChoiceSigil'
+import { CLEAR_COST, CLEAR_COST_STEP } from '../engine/clearing'
 import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
 import { FieldPortrait } from './FieldPortrait'
@@ -270,6 +271,10 @@ const MECHANICS: MechanicEntry[] = [
   {
     title: 'Contracts',
     body: 'Three goals stand from your second run on, each naming a target and its pay. Meet one during a run and it pays when that run ends, win or lose, then a new one takes its place. Unmet contracts wait for you. Between runs you may swap one on the Next run tab. Daily runs pay none.',
+  },
+  {
+    title: 'Clearing ground',
+    body: `Between waves, pick a rock, a tree or a wall to clear it away: you can build on the cell, and the horde can walk over it. The first costs ${CLEAR_COST} gold and each one after that ${CLEAR_COST_STEP} more. The offer says what it would do to the road. Gorges, cairns and the sea stay where they are.`,
   },
   {
     title: 'Old enemies',

@@ -10,6 +10,7 @@ interface PadOptions {
   sessionRef: RefObject<GameSession>
   hoverRef: RefObject<CellPos | null>
   shopSelection: TowerType | null
+  setRockCell: (cell: CellPos | null) => void
   setShopSelection: (type: TowerType | null) => void
   setAbilitySelection: (id: AbilityId | null) => void
   setSelectedTowerId: (id: number | null) => void
@@ -67,6 +68,7 @@ export function useGamepad(options: PadOptions): void {
       if (dialog) { inDialog(dialog, action); return }
       const session = sessionRef.current
       if (action === 'back') {
+        latest.current.setRockCell(null)
         setShopSelection(null)
         setAbilitySelection(null)
         setSelectedTowerId(null)

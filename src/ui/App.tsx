@@ -11,6 +11,7 @@ import { TowerCard } from './TowerCard'
 import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
 import { ContractBoard } from './ContractBoard'
+import { canOfferClearing, ClearRock } from './ClearRock'
 import { DECREES } from '../engine/decrees'
 import { canCallEarly, earlyGold } from '../engine/early'
 import { settleStand, STANDS, standSeed } from '../engine/stands'
@@ -190,6 +191,7 @@ export default function App() {
   const [uiSettings, setUiSettings] = useState(() => ({ ...settings }))
   const [shopSelection, setShopSelection] = useState<TowerType | null>(null)
   const [abilitySelection, setAbilitySelection] = useState<AbilityId | null>(null)
+  const [rockCell, setRockCell] = useState<CellPos | null>(null) // a rock that might be cleared
   const [selectedTowerId, setSelectedTowerId] = useState<number | null>(null)
   // The creature under the pointer (or cycled to), and the shop card under it.
   const [focusedEnemyId, setFocusedEnemyId] = useState<number | null>(null)
@@ -409,6 +411,7 @@ export default function App() {
           e.type === 'relic_chosen' ||
           e.type === 'tower_placed' ||
           e.type === 'tower_sold' ||
+          e.type === 'rock_cleared' ||
           e.type === 'tower_upgraded'
         ) {
           routineSave = true
@@ -720,6 +723,14 @@ export default function App() {
     if (!tower && live.phase === 'build' && live.shrine?.status === 'offered' && sameCell(live.shrine.cell, cell)) setShowPlan('shrine')
     if (!tower && live.peddler && sameCell(live.peddler.cell, cell)) setShowPlan('peddler')
     setSelectedTowerId(tower ? tower.id : null)
+    const loose = !tower && canOfferClearing(live, cell)
+    // By key or controller, a second press on the same rock pays for it.
+    if (loose && cursorRef.current && rockCell && sameCell(rockCell, cell)) clearRock()
+    else setRockCell(loose ? cell : null)
+  }
+  const clearRock = () => {
+    if (rockCell) session.dispatch({ type: 'clear_rock', cell: rockCell })
+    setRockCell(null)
   }
 
   // Keyboard aiming reads live state through refs — the keydown listener's
@@ -748,15 +759,17 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showDaily, showStands, showChronicle, showPlan, showMenu, showReview, confirm])
 
-  useGameKeyboard({armed: shopSelection !== null || abilitySelection !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, cursorRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
+  useGameKeyboard({setRockCell, armed: shopSelection !== null || abilitySelection !== null || rockCell !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, cursorRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
 
   useGamepad({
-    sessionRef, hoverRef, shopSelection, setShopSelection, setAbilitySelection, setSelectedTowerId,
+    sessionRef, hoverRef, shopSelection, setRockCell, setShopSelection, setAbilitySelection, setSelectedTowerId,
     onConnect: () => setNotice({ id: Date.now(), text: 'Controller ready: stick to move, RB to pick a tower, A to build, X to send the wave. All buttons are in Settings.', good: true }),
   })
 
+  const offerRock = rockCell !== null && !shopSelection && !abilitySelection && !watching && !summary && canOfferClearing(state, rockCell)
   const renderUi: RenderUiState = {
     reviewCell: reviewFocus,
+    markCell: offerRock ? rockCell : null,
     get cursor() {
       return cursorRef.current
     },
@@ -974,6 +987,7 @@ export default function App() {
         {hoveredTower && !shopSelection && hoveredTower.id !== selectedTowerId && (
           <TowerTooltip state={state} tower={hoveredTower} />
         )}
+        {offerRock && rockCell && <ClearRock state={state} cell={rockCell} onClear={clearRock} onClose={() => setRockCell(null)} />}
       </main>
       </div>
 

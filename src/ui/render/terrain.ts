@@ -572,13 +572,15 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   // disguises a legal route. Two separated anchors give each biome a material
   // identity. All geometry is baked once with the terrain, not every frame.
   const landmarks: number[] = []
+  const born = map.uncleared ?? map // clearing a rock must not move a landmark
   for (let i=0;i<map.rocks.length;i++) {
-    if (!map.rocks[i] || !map.rocks[i+1] || map.chasm?.[i] || map.chasm?.[i+1] || map.tidal?.[i] || map.tidal?.[i+1] || map.cairns?.includes(i) || map.cairns?.includes(i+1) || i % map.width >= map.width-2) continue
+    if (!born.rocks[i] || !born.rocks[i+1] || map.chasm?.[i] || map.chasm?.[i+1] || map.tidal?.[i] || map.tidal?.[i+1] || map.cairns?.includes(i) || map.cairns?.includes(i+1) || i % map.width >= map.width-2) continue
     if (landmarks.some(at => Math.abs(at%map.width-i%map.width)+Math.abs(Math.floor(at/map.width)-Math.floor(i/map.width)) < 9)) continue
     landmarks.push(i)
     if (landmarks.length === 2) break
   }
   for (const at of landmarks) {
+    if (!map.rocks[at] || !map.rocks[at+1]) continue
     const x = at%map.width*CELL_PX, y = Math.floor(at/map.width)*CELL_PX
     g.save(); g.translate(x,y)
     if (map.biome === 'frostfen' || map.biome === 'highlands' || map.biome === 'shore' || map.biome === 'barrows') {
@@ -666,9 +668,9 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   g.fillStyle = vig
   g.fillRect(0, 0, w, h)
 
-  // The tide turning is the one time the ground changes under a run: keep the
-  // old water to dissolve into the new.
-  const turned = TERRAIN_CACHE.map !== null && TERRAIN_CACHE.map === map.otherTide
+  // The tide turns, or a rock is cleared: keep the old ground to dissolve
+  // into the new. The same field in another state still shares its gate.
+  const turned = TERRAIN_CACHE.map !== null && TERRAIN_CACHE.map.spawn === map.spawn && TERRAIN_CACHE.dpr === dpr
   TERRAIN_CACHE.was = turned ? TERRAIN_CACHE.canvas : null
   TERRAIN_CACHE.turnedAt = turned ? performance.now() : -1e9
   TERRAIN_CACHE.map = map

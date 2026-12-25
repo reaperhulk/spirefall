@@ -5,6 +5,7 @@ import type { AbilityId, CellPos, TowerType } from '../../engine/types'
 export interface RenderUiState {
   reviewCell?: CellPos | null
   hoverCell: CellPos | null
+  markCell?: CellPos | null // the rock being offered for clearing
   cursor?: boolean // the hover cell was steered there by keys or a controller
   selectedTowerId: number | null
   shopSelection: TowerType | null

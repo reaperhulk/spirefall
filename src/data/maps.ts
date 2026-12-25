@@ -28,6 +28,7 @@ export interface MapDef {
   bridge?: boolean[] // walkable, unbuildable, and exposed to fire
   cairns?: number[] // the Barrows: cells of the standing stones (also rocks)
   tidal?: boolean[] // the Drowned Shore: wet sand (as marsh) at low water, sea (as rock) at high
+  uncleared?: MapDef // as generated, before any rock was paid away
   otherTide?: MapDef // the same shore at the other state of the tide
 }
 

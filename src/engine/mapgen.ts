@@ -1,3 +1,4 @@
+import { withCleared } from './clearing'
 import { BIOMES, highTide, type BiomeId } from '../data/biomes'
 import { MAP_HEIGHT, MAP_WIDTH, type MapDef } from '../data/maps'
 import { blockedGrid, cellIndex, distanceField, getMap, pathFrom } from './grid'
@@ -309,7 +310,7 @@ export function tacticalMap(biome: BiomeId, seed: string): MapDef {
 // still resolve through the fixed-map registry.
 const genCache = new Map<string, MapDef>()
 
-export function getRunMap(s: { mapId: number; biome: BiomeId; mapSeed: string; layoutVersion?: number; wave?: number; phase?: string }): MapDef {
+export function getRunMap(s: { mapId: number; biome: BiomeId; mapSeed: string; layoutVersion?: number; wave?: number; phase?: string; cleared?: number[] }): MapDef {
   if (s.mapSeed === '') return getMap(s.mapId)
   const key = `${s.layoutVersion ?? 1}:${s.biome}:${s.mapSeed}`
   let map = genCache.get(key)
@@ -320,6 +321,6 @@ export function getRunMap(s: { mapId: number; biome: BiomeId; mapSeed: string; l
   }
   // The tide turns between waves: building already shows the water the next
   // wave will find.
-  if (map.otherTide && highTide((s.wave ?? 0) + (s.phase === 'build' ? 1 : 0))) return map.otherTide
-  return map
+  if (map.otherTide && highTide((s.wave ?? 0) + (s.phase === 'build' ? 1 : 0))) map = map.otherTide
+  return s.cleared ? withCleared(map, s.cleared) : map
 }

@@ -79,6 +79,7 @@ import { applyWare, peddlerArrives } from './peddler'
 import { countWave, pathOpen } from './mastery'
 import { decreed, decreeOf, giantHealth, thinOut } from './decrees'
 import { canCallEarly, earlyGold } from './early'
+import { clearCost, clearRefusal } from './clearing'
 import { standOf, standWave } from './stands'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
@@ -447,6 +448,17 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       s.gold += refund
       for (const e of s.enemies) e.targetCell = null // maze opened up; re-path
       events.push({ type: 'tower_sold', id: tower.id, refund })
+      return
+    }
+
+    case 'clear_rock': {
+      const map = getRunMap(s)
+      const refusal = clearRefusal(s, map, command.cell)
+      if (refusal) return reject(command, refusal, events)
+      const cost = clearCost(s)
+      s.gold -= cost
+      s.cleared = [...(s.cleared ?? []), cellIndex(map, command.cell)]
+      events.push({ type: 'rock_cleared', cell: { ...command.cell }, cost })
       return
     }
 

@@ -31,6 +31,7 @@ interface KeyboardOptions {
   setShowCodex: Setter<boolean>
   setShowDaily: Setter<boolean>
   setShowChronicle: Setter<boolean>
+  setRockCell: Setter<CellPos | null>
   armed: boolean // a tower or ability is in hand
   setShowPlan: Setter<boolean | 'shrine' | 'peddler'>
   setShowMenu: Setter<boolean>
@@ -51,6 +52,7 @@ export function useGameKeyboard(options: KeyboardOptions): void {
       const {summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, cursorRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId} = latest.current
       // Escape always works, even from inside a form control.
       if (e.key === 'Escape') {
+        latest.current.setRockCell(null)
         // With nothing to put down or close, Escape is the pause menu.
         const idle = !latest.current.armed && selectedTowerIdRef.current === null && !document.querySelector('[aria-modal="true"]')
         if (idle && !summary) {
