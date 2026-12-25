@@ -1,0 +1,26 @@
+/* Battlefields: pictures to choose the next run from, and in the Codex. */
+.field-portrait { display: block; width: 100%; aspect-ratio: 12 / 7; border-radius: 5px; background: #0d121a; opacity: 0; transition: opacity 0.25s; }
+.field-portrait.drawn { opacity: 1; }
+.field-picks { width: 100%; margin: 0; padding: 12px 14px; border: 1px solid #2c3448; border-radius: 8px; background: #131a26; }
+.field-picks legend { padding: 0 6px; color: #e5c07b; font-size: 14px; }
+.field-picks > p { margin: 10px 0 0; min-height: 3em; font-size: 13px; line-height: 1.5; color: #a9b5c6; }
+.field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.field-pick { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; padding: 6px 6px 8px; text-align: left; font: inherit; color: #d8dee9; background: #10161f; border: 1px solid #2c3448; border-radius: 9px; cursor: pointer; }
+.field-pick b { font-size: 13px; margin-top: 4px; }
+.field-pick small { font-size: 11px; line-height: 1.35; color: #8a93ad; }
+.field-pick:hover:enabled { border-color: #5b6a86; }
+.field-pick.on { border-color: #e5c07b; box-shadow: 0 0 0 1px #e5c07b; background: #1b1a18; }
+.field-pick:disabled { cursor: default; color: #8a93ad; }
+.field-pick:disabled .field-portrait { filter: grayscale(0.9) brightness(0.45); }
+.field-die { display: grid; grid-template-columns: repeat(3, 9px); grid-template-rows: repeat(3, 9px); place-content: center; gap: 6px; aspect-ratio: 12 / 7; border-radius: 5px; background: radial-gradient(circle at 50% 45%, #2a2f45, #141926); }
+.field-die i { border-radius: 50%; background: #e5c07b; }
+.field-die i:nth-child(1) { grid-area: 1 / 1; }
+.field-die i:nth-child(2) { grid-area: 1 / 3; }
+.field-die i:nth-child(3) { grid-area: 2 / 2; }
+.field-die i:nth-child(4) { grid-area: 3 / 1; }
+.field-die i:nth-child(5) { grid-area: 3 / 3; }
+.codex-field { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: center; }
+@media (max-width: 520px) {
+  .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .codex-field { grid-template-columns: 1fr; }
+}

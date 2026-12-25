@@ -146,13 +146,14 @@ test('the rogue-lite loop closes in the browser: defeat → sparks → spire tre
 
   // Spend sparks on starting gold (Spire Tree tab), pick a biome and trial
   // (Next Run tab), then begin. (A fresh account has only Verdant unlocked —
-  // the picker's other biomes are disabled, which this select would fail on.)
+  // the picker's other battlefields are disabled.)
   await page.getByTestId('tab-tree').click()
   // The tree is a graph now: select the node, then buy from its panel.
   await page.getByTestId('gnode-starting_gold').click()
   await page.getByTestId('buy-starting_gold').click()
   await page.getByTestId('tab-next').click()
-  await page.getByTestId('map-select').selectOption('verdant')
+  await page.getByTestId('map-verdant').click()
+  await expect(page.getByTestId('map-frostfen')).toBeDisabled()
   await page.getByTestId('trial-glass_spire').click()
   await page.getByTestId('next-run').click()
   expect(await page.evaluate(() => window.__harness.getState().biome)).toBe('verdant')

@@ -7,6 +7,8 @@ import { settings } from './settings'
 import type { MapDef } from '../data/maps'
 import { assaultOn } from '../engine/campaign'
 import { cellCenter } from '../engine/grid'
+import { createMeta, createRun } from '../engine/meta'
+import { TIDE_WAVES, type BiomeId } from '../data/biomes'
 import { getRunMap } from '../engine/mapgen'
 import type { RunState } from '../engine/types'
 import type { GameSession } from './session'
@@ -54,6 +56,32 @@ export function boardPortrait(session: GameSession): HTMLCanvasElement {
   drawDecals(ctx, session.renderId)
   drawGates(ctx, map, state, 0)
   drawTowers(ctx, session, { hoverCell: null, selectedTowerId: null, shopSelection: null, abilitySelection: null })
+  return canvas
+}
+
+// The heart of one battlefield of a kind, with the road the horde would take. Seeds
+// were picked by eye for showing what makes each one itself.
+const PORTRAIT_SEEDS: Record<BiomeId, string> = {
+  verdant: 'p3', frostfen: 'p6', emberwaste: 'p6', highlands: 'p1', riftlands: 'p4', shore: 'p4',
+}
+export function fieldPortrait(biome: BiomeId): HTMLCanvasElement {
+  const state = createRun(createMeta(), PORTRAIT_SEEDS[biome], biome)
+  state.wave = TIDE_WAVES // the shore under water, as its name has it
+  const map = getRunMap(state)
+  const theme = mapTheme(map)
+  const w = map.width * CELL_PX
+  const h = map.height * CELL_PX
+  const canvas = document.createElement('canvas')
+  canvas.width = 384
+  canvas.height = 224
+  const ctx = canvas.getContext('2d')!
+  const zoom = 1.6
+  ctx.scale((canvas.width / w) * zoom, (canvas.height / h) * zoom)
+  ctx.translate((-w * (1 - 1 / zoom)) / 2, (-h * (1 - 1 / zoom)) / 2)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(terrainLayer(map, theme, 1), 0, 0, w, h)
+  drawPathHighlight(ctx, state, map, 0, theme)
+  drawGates(ctx, map, state, 0)
   return canvas
 }
 

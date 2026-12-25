@@ -1,6 +1,7 @@
 import { VOWS } from '../engine/vows'
 import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
+import { FieldPortrait } from './FieldPortrait'
 import { EnemyPortrait } from './EnemyPortrait'
 import { RelicSigil } from './RelicSigil'
 import { CHAMPION_FIRST_WAVE, CHAMPION_TRAITS } from '../engine/champions'
@@ -68,7 +69,7 @@ import {
 // Everything renders straight from the data files — the same objects the
 // engine reads — so the reference can never drift from the sim.
 
-type CodexTab = 'enemies' | 'towers' | 'relics' | 'mechanics'
+type CodexTab = 'enemies' | 'towers' | 'relics' | 'fields' | 'mechanics'
 
 const secs = (ticks: number): string => {
   const s = ticks / 30
@@ -171,10 +172,6 @@ const MECHANICS: MechanicEntry[] = [
   {
     title: 'Shrines',
     body: 'A shrine wakes on the road after wave 4, and again every seven waves. Select it to hear its terms. To hold it, keep two combat towers within three cells and let nothing into its ring for a wave. It pays gold, Spire health, or a lasting oath to the towers that stood guard. Losing it costs nothing.',
-  },
-  {
-    title: 'Vows',
-    body: `From your second run on, one of three vows may be taken before the first wave, or none. Each is a trade that lasts the whole run. ${Object.values(VOWS).map((v) => `${v.name}: ${v.gain} ${v.price}`).join(' ')}`,
   },
   {
     title: 'Champions',
@@ -293,6 +290,7 @@ export function CodexModal({
   const anyTowerModifiers =
     (Object.keys(TOWERS) as TowerType[]).some((t) => effectiveDamagePct(state, t) !== 100) ||
     state.relics.includes('quickdraw') ||
+    state.vow === 'long_watch' ||
     state.relics.includes('longsight')
 
   // Opened from a wave-preview chip: land on that enemy's entry.
@@ -319,7 +317,7 @@ export function CodexModal({
         <div className="codex-head">
           <h2>Codex</h2>
           <div className="codex-tabs" role="tablist">
-            {(['enemies', 'towers', 'relics', 'mechanics'] as CodexTab[]).map((t) => (
+            {(['enemies', 'towers', 'relics', 'fields', 'mechanics'] as CodexTab[]).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -328,7 +326,7 @@ export function CodexModal({
                 data-testid={`codex-tab-${t}`}
                 onClick={() => setTab(t)}
               >
-                {t === 'enemies' ? 'Enemies' : t === 'towers' ? 'Towers' : t === 'relics' ? 'Relics' : 'Mechanics'}
+                {t === 'enemies' ? 'Enemies' : t === 'towers' ? 'Towers' : t === 'relics' ? 'Relics' : t === 'fields' ? 'Battlefields' : 'Mechanics'}
               </button>
             ))}
           </div>
@@ -474,6 +472,22 @@ export function CodexModal({
             </>
           )}
 
+          {tab === 'fields' && (
+            <>
+              <p className="codex-note">The battlefield sets the rules of the ground; the run's seed draws the layout. They open as you progress.</p>
+              {(Object.keys(BIOMES) as BiomeId[]).map((b) => (
+                <div key={b} className="codex-entry codex-field" data-testid={`codex-field-${b}`}>
+                  <FieldPortrait biome={b} />
+                  <div>
+                    <strong>{BIOMES[b].name}</strong>
+                    <p className="codex-trait">{BIOMES[b].description}</p>
+                    {BIOMES[b].unlockHint && <p className="codex-trait">Opens: {BIOMES[b].unlockHint}</p>}
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+
           {tab === 'mechanics' && (
             <>
               {MECHANICS.map((m) => (
@@ -500,17 +514,14 @@ export function CodexModal({
                   ),
                 )}
               </div>
-              <div className="codex-entry">
+              <div className="codex-entry" data-testid="codex-mechanic-vows">
                 <div className="codex-entry-head">
-                  <strong>Biomes</strong>
+                  <strong>Vows</strong>
                 </div>
-                <p className="codex-trait">
-                  Every battlefield is generated fresh from the run's seed inside its biome's rules — the biome decides
-                  the strategic situation, the seed decides the terrain. Biomes unlock as you progress.
-                </p>
-                {(Object.keys(BIOMES) as BiomeId[]).map((b) => (
-                  <p key={b} className="codex-trait">
-                    <strong>{BIOMES[b].name}</strong> — {BIOMES[b].description}
+                <p className="codex-trait">From your second run on, one of three vows may be taken before the first wave. Each is a trade that lasts the whole run.</p>
+                {Object.values(VOWS).map((v) => (
+                  <p key={v.name} className="codex-trait">
+                    <strong>{v.name}</strong> — {v.gain} {v.price}
                   </p>
                 ))}
               </div>

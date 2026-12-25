@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { drawRunCard, challengeLink } from './runCard'
 import { RelicSigil } from './RelicSigil'
 import { CATACLYSMS, CRUCIBLE_HP_PCT_PER_RANK, CRUCIBLE_SPARK_PCT_PER_RANK, crucibleTiersAt, ENEMIES, RELIC_SEALS, RELICS, SPARKS_FRONTIER_BONUS, TOWERS, TRIAL_IDS, TRIALS } from '../data/content'
-import { BIOME_IDS, BIOMES, biomeUnlocked, type BiomeId } from '../data/biomes'
+import { BIOMES, type BiomeId } from '../data/biomes'
 import { ASCEND_KEEP_PCT, EMBER_LEGACY_KEEP_PCT_PER_LEVEL, EMBER_SPARKS_PER_ASH, EMBER_TREE, EMBERS_PER_VICTORY, type EmberUpgradeId } from '../data/emberTree'
 import {
   branchNodes,
@@ -33,6 +33,7 @@ import {
 import { computeSparks } from '../engine/step'
 import type { CataclysmId, EnemyType, MetaState, RelicId, RunState, RunSummary, Tower, TowerType } from '../engine/types'
 import type { MetaUpgradeId } from '../data/metaTree'
+import { BattlefieldPicker } from './BattlefieldPicker'
 import { ContractBoard } from './ContractBoard'
 import { STANDARD_CONTRACTS, contractDef } from '../engine/contracts'
 import { SpireTreeGraph } from './SpireTreeGraph'
@@ -642,25 +643,8 @@ export function RunOverOverlay({
         )}
         {tab === 'next' && (
         <div className="next-run-row">
+          <BattlefieldPicker meta={meta} value={mapPref} onPick={onMapPref} />
           <ContractBoard meta={meta} onSwap={onSwapContract} />
-          <label className="map-pick">
-            Biome
-            <select
-              data-testid="map-select"
-              value={mapPref}
-              onChange={(e) => onMapPref(e.target.value)}
-              title="The biome sets the battlefield's rules; every run generates a fresh layout inside them."
-            >
-              <option value="random">🎲 Random</option>
-              {BIOME_IDS.map((b) => (
-                <option key={b} value={b} disabled={!biomeUnlocked(meta, b)}>
-                  {biomeUnlocked(meta, b)
-                    ? `${BIOMES[b].name}${(meta.bestWaveByMap[b] ?? 0) > 0 ? ` — best ${meta.bestWaveByMap[b]}` : ''}`
-                    : `🔒 ${BIOMES[b].name} — ${BIOMES[b].unlockHint}`}
-                </option>
-              ))}
-            </select>
-          </label>
           <fieldset className="trial-picks" data-testid="trial-select">
             <legend>Trials — opt-in hardship for more Sparks; stack any (daily runs ignore them)</legend>
             {TRIAL_IDS.map((t) => {
@@ -751,7 +735,7 @@ export function RunOverOverlay({
           </button>
           <span className="run-over-setup" data-testid="next-run-setup">
             {[
-              mapPref === 'random' || !(mapPref in BIOMES) ? 'Random biome' : BIOMES[mapPref as BiomeId].name,
+              mapPref === 'random' || !(mapPref in BIOMES) ? 'Any battlefield' : BIOMES[mapPref as BiomeId].name,
               ...(chosenTrials.length > 0 ? [`${chosenTrials.length} trial${chosenTrials.length > 1 ? 's' : ''} (+${chosenTrials.reduce((sum, t) => sum + TRIALS[t].sparkBonusPct, 0)}% ✦)`] : []),
               ...(chosenCrucible(meta) > 0 ? [`Crucible ${chosenCrucible(meta)}`] : []),
             ].join(' · ')}
