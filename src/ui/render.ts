@@ -1,3 +1,4 @@
+import { drawRampart } from './render/rampart'
 import { drawShrine } from './render/shrine'
 import { measure } from './performance'
 import { graphicsState } from './graphics'
@@ -110,6 +111,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   const towerStart = performance.now()
   drawTowers(ctx, session, ui)
   drawStandard(ctx, session)
+  drawRampart(ctx, session)
   measure('renderTowers', performance.now()-towerStart)
   drawCoins(ctx, session, map)
   const enemyStart = performance.now()

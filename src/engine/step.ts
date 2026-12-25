@@ -70,6 +70,7 @@ import { VENT_DAMAGE_BASE, VENT_PERIOD_TICKS, VENT_RADIUS } from '../data/biomes
 import { guardShrine, settleShrine } from './shrine'
 import { canPlaceTower, cellCenter, distSq, inBounds } from './grid'
 import { getRunMap } from './mapgen'
+import { rampartRefusal, tickRampart } from './rampart'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
 import type { MapDef } from '../data/maps'
@@ -100,7 +101,8 @@ export function step(state: RunState, commands: Command[]): StepResult {
   if (s.phase === 'wave') {
     const field = navigation(map, s.towers).field
     spawnDue(s, events)
-    moveEnemies(s, map, field, events)
+    moveEnemies(s, map, s.rampart ? navigation(map, s.towers, s.rampart.cell).field : field, events)
+    tickRampart(s, events)
     guardShrine(s, events)
     ventsErupt(s, map, events)
     if (s.spireHp === 0) {
@@ -441,6 +443,10 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
         return reject(command, 'ability not equipped', events)
       if (s.abilities[command.ability]! > 0) return reject(command, 'ability on cooldown', events)
       if (!inBounds(map, command.cell)) return reject(command, 'out of bounds', events)
+      if (command.ability === 'rampart') {
+        const refusal = rampartRefusal(s, map, command.cell)
+        if (refusal) return reject(command, refusal, events)
+      }
       castAbility(s, command.ability, command.cell, events)
       return
     }
@@ -780,6 +786,7 @@ function checkWaveEnd(s: RunState, events: GameEvent[]): void {
   offerCataclysm(s, events)
 
   s.phase = 'build'
+  delete s.rampart
   settleShrine(s, events)
   offerWaveRelics(s, events)
 }

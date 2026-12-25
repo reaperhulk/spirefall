@@ -23,6 +23,7 @@ export function cloneRun(s: RunState): RunState {
     })),
     pendingSpawns: s.pendingSpawns.map((p) => ({ ...p })),
     abilities: { ...s.abilities },
+    ...(s.rampart ? { rampart: { ...s.rampart } } : {}),
     relics: [...s.relics],
     cataclysms: [...s.cataclysms],
     trials: [...s.trials],

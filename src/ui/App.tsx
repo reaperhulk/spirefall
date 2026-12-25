@@ -69,7 +69,7 @@ import { parseRecording } from './validation'
 import { GameSession, TRIUMPH_MS } from './session'
 import { explainRejection } from './rejections'
 import { dailySeed, loadDailyBest, loadDailyRaw, loadMapPref, loadTrialPref, MAP_PREF_KEY, newSeed, TRIAL_PREF_KEY, type DailyBest } from './prefs'
-import { ABILITY_HOTKEYS, ABILITY_KEYS, SPEEDS, TARGETING_OPTIONS, TOWER_KEYS, upgradeDelta } from './towerCopy'
+import { ABILITY_HOTKEYS, ABILITY_KEYS, ABILITY_NOTES, SPEEDS, TARGETING_OPTIONS, TOWER_KEYS, upgradeDelta } from './towerCopy'
 
 const MAX_REPLAY_LINK_CHARS = 32_000
 
@@ -1080,7 +1080,7 @@ export default function App() {
                 className={`ability-btn${abilitySelection === ability ? ' selected' : ''}`}
                 data-testid={`ability-${ability}`}
                 disabled={!ready}
-                title={`${ability === 'battle_standard' ? 'Towers within 2.5 cells reload 50% faster for 6s; frees jammed towers. ' : ''}${cdNote} · Hotkey ${ABILITY_HOTKEYS[ability]}`}
+                title={`${ABILITY_NOTES[ability] ?? ''}${cdNote} · Hotkey ${ABILITY_HOTKEYS[ability]}`}
                 onClick={() => {
                   if (ability === 'gold_rush' || ability === 'bulwark')
                     session.dispatch({ type: 'cast_ability', ability, cell: { cx: 0, cy: 0 } })

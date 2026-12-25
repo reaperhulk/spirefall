@@ -36,6 +36,7 @@ import type { MetaUpgradeId } from '../data/metaTree'
 import { EnemyPortrait } from './EnemyPortrait'
 import { TowerPortrait } from './TowerPortrait'
 import { enemyColor } from './render'
+import { RAMPART_CONTRACTS } from '../engine/rampart'
 import { VOWS } from '../engine/vows'
 import { BattlefieldPicker } from './BattlefieldPicker'
 import { ContractBoard } from './ContractBoard'
@@ -413,6 +414,8 @@ export function RunOverOverlay({
   }).length
   // The screen carries three jobs — reading the result, spending sparks,
   // configuring the next run — each gets a tab instead of one long scroll.
+  const kept = meta.contractsKept ?? 0
+  const justEarned = (at: number) => kept >= at && kept - (summary.contracts?.length ?? 0) < at
   const [tab, setTab] = useState<'result' | 'tree' | 'next'>('result')
   const [replayText, setReplayText] = useState<string | null>(null)
   // What the last copy attempt did — only a resolved clipboard write shows ✓.
@@ -548,8 +551,11 @@ export function RunOverOverlay({
         )}
         {(summary.contracts?.length ?? 0) > 0 && (
           <div className="unlocks" data-testid="contracts-paid">
-            {(meta.contractsKept ?? 0) >= STANDARD_CONTRACTS && (meta.contractsKept ?? 0) - summary.contracts!.length < STANDARD_CONTRACTS && (
+            {justEarned(STANDARD_CONTRACTS) && (
               <span className="unlock-chip standard" data-testid="standard-earned">⚑ Battle Standard earned: your next run can plant it with D</span>
+            )}
+            {justEarned(RAMPART_CONTRACTS) && (
+              <span className="unlock-chip standard" data-testid="rampart-earned">Rampart earned: your next run can raise it with A</span>
             )}
             {summary.contracts!.map((c) => (
               <span key={c.id} className="unlock-chip contract">

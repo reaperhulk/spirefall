@@ -1,3 +1,4 @@
+import { RAMPART_CONTRACTS } from '../engine/rampart'
 import { NATIVES } from '../engine/natives'
 import { NATIVE_TRICKS } from './nativeTricks'
 import { VOWS } from '../engine/vows'
@@ -513,6 +514,7 @@ export function CodexModal({
                       {a.damage ? `, ${a.damage} damage in ${cells(a.radius)} cells` : ''}
                       {a.slowFactor ? `, slows to ${a.slowFactor}% for ${secs(a.slowTicks ?? 0)} in ${cells(a.radius)} cells` : ''}
                       {a.hastePct ? `, towers within ${cells(a.radius)} cells reload ${a.hastePct}% faster and shake off jams (earned by keeping ${STANDARD_CONTRACTS} contracts)` : ''}
+                      {id === 'rampart' ? `, walls one cell of road or open ground: the horde goes round, or waits if there is no way. Fliers and guardians ignore it (earned by keeping ${RAMPART_CONTRACTS} contracts)` : ''}
                       {a.durationTicks ? `, lasts ${secs(a.durationTicks)}` : ''}
                     </p>
                   ),

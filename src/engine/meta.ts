@@ -57,6 +57,7 @@ import {
   emberNode,
   type EmberUpgradeId,
 } from '../data/emberTree'
+import { RAMPART_CONTRACTS } from './rampart'
 import { fulfilledContracts, STANDARD_CONTRACTS, refreshContracts, standingContracts } from './contracts'
 import { deriveStream, nextInt } from './rng'
 import { drawBoonOffer } from './waves'
@@ -318,6 +319,7 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
   if (metaLevel(meta, 'unlock_gold_rush') > 0) abilities['gold_rush' satisfies AbilityId] = 0
   if (metaLevel(meta, 'unlock_bulwark') > 0) abilities['bulwark' satisfies AbilityId] = 0
   if ((meta.contractsKept ?? 0) >= STANDARD_CONTRACTS) abilities['battle_standard' satisfies AbilityId] = 0
+  if ((meta.contractsKept ?? 0) >= RAMPART_CONTRACTS) abilities['rampart' satisfies AbilityId] = 0
 
   let spireHp =
     STARTING_SPIRE_HP +

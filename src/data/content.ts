@@ -364,7 +364,7 @@ export interface AbilityDef {
   damage?: number
   slowFactor?: number
   slowTicks?: number
-  durationTicks?: number // gold_rush, bulwark, battle_standard
+  durationTicks?: number // gold_rush, bulwark, battle_standard, rampart
   hastePct?: number // battle_standard: extra reload speed
 }
 
@@ -376,6 +376,8 @@ export const ABILITIES: Record<AbilityId, AbilityDef> = {
   // Earned from contracts, not the tree. Towers around it reload half again as
   // fast, and planting it frees any that are jammed.
   battle_standard: { name: 'Battle Standard', cooldown: 1050, radius: 2500, durationTicks: 180, hastePct: 50 },
+  // Earned later still: one cell of road becomes a wall (rampart.ts).
+  rampart: { name: 'Rampart', cooldown: 1200, radius: 500, durationTicks: 150 },
 }
 
 // ---------------------------------------------------------------------------

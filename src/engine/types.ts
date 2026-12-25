@@ -38,7 +38,7 @@ export type EnemyType =
   | 'boss5'
   | 'boss6'
   | 'boss_final'
-export type AbilityId = 'meteor' | 'frost_nova' | 'gold_rush' | 'bulwark' | 'battle_standard'
+export type AbilityId = 'meteor' | 'frost_nova' | 'gold_rush' | 'bulwark' | 'battle_standard' | 'rampart'
 export type RelicId =
   | 'piercing_arrows'
   | 'heavy_powder'
@@ -244,6 +244,7 @@ export interface RunState {
   abilities: Record<string, number> // AbilityId -> cooldown remaining; keys = equipped
   goldRushTicks: number
   standard?: { cell: CellPos; ticks: number } // a planted Battle Standard
+  rampart?: { cell: CellPos; ticks: number } // a cell walled for a few seconds
   bulwarkTicks: number // spire invulnerability window (ability)
   relics: RelicId[]
   relicOffer: RelicId[] | null
@@ -313,6 +314,7 @@ export type GameEvent =
   | { type: 'assault_reward'; assault: AssaultId; gold: number }
   | { type: 'doctrine_trigger'; doctrine: DoctrineId; id: number; at: Vec }
   | { type: 'vow_taken'; vow: VowId }
+  | { type: 'rampart_fell'; at: Vec; smashed: boolean }
   | { type: 'shrine_offered'; gift: ShrineGift }
   | { type: 'shrine_resolved'; won: boolean; gold: number }
   | { type: 'boss_warning'; id: number }

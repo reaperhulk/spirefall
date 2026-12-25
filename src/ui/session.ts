@@ -541,6 +541,9 @@ export class GameSession {
           }
           break
         }
+        case 'rampart_fell':
+          this.effects.push({ kind: 'dust', at: e.at, t0: now, dur: 700 })
+          break
         case 'vow_taken':
           this.banner(VOWS[e.vow].name, 'Sworn for this run', '#cbb4f0', 1800)
           break
@@ -619,6 +622,7 @@ export class GameSession {
           const at = { x: e.cell.cx * 1000 + 500, y: e.cell.cy * 1000 + 500 }
           if (e.ability === 'meteor') this.effects.push({ kind: 'meteor', at, t0: now, dur: 900 })
           else if (e.ability === 'frost_nova') this.effects.push({ kind: 'nova', at, t0: now, dur: 800 })
+          else if (e.ability === 'rampart') this.effects.push({ kind: 'dust', at, t0: now, dur: 500 })
           else if (e.ability === 'battle_standard') this.effects.push({ kind: 'ring', at, color: '#ffd67a', t0: now, dur: 600 })
           else this.effects.push({ kind: 'gold_rush', t0: now, dur: 500 })
           break

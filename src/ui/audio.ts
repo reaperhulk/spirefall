@@ -79,6 +79,8 @@ type SoundKind = TacticalCue
   | 'gold_rush'
   | 'bulwark'
   | 'battle_standard'
+  | 'rampart'
+  | 'rampart_fall'
   | 'beam_hot'
   | 'shield'
   | 'carapace'
@@ -415,6 +417,17 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { freq: 392, dur: 0.14, type: 'sawtooth', gain: 0.026, attack: 0.02, at: 0.09 },
     { freq: 523, dur: 0.14, type: 'sawtooth', gain: 0.028, attack: 0.02, at: 0.2 },
     { freq: 784, dur: 0.42, type: 'sawtooth', gain: 0.032, attack: 0.03, at: 0.31 },
+  ],
+  // Rampart: stone out of the ground, block by block, and home.
+  rampart: [
+    { freq: 210, dur: 0.12, type: 'noise', gain: 0.05, q: 0.9, sweep: 0.6, at: 0 },
+    { freq: 250, dur: 0.12, type: 'noise', gain: 0.055, q: 0.9, sweep: 0.6, at: 0.09 },
+    { freq: 300, dur: 0.14, type: 'noise', gain: 0.06, q: 0.9, sweep: 0.5, at: 0.18 },
+    { freq: 74, dur: 0.4, type: 'fm', gain: 0.075, ratio: 1.3, index: 3, indexEnd: 0.1, at: 0.2 },
+  ],
+  rampart_fall: [
+    { freq: 420, dur: 0.34, type: 'noise', gain: 0.045, q: 0.6, sweep: 0.35, at: 0 },
+    { freq: 60, dur: 0.24, type: 'fm', gain: 0.04, ratio: 1.3, index: 2, indexEnd: 0.1, at: 0.02 },
   ],
   // Bulwark: a real FM gong — inharmonic partials that bloom then settle.
   bulwark: [
@@ -811,6 +824,9 @@ export class Sfx {
           break
         case 'champion_felled':
           this.play('boss_fall', panFromX(e.at.x))
+          break
+        case 'rampart_fell':
+          this.play('rampart_fall', panFromX(e.at.x))
           break
         case 'vow_taken':
         case 'assault_chosen':

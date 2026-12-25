@@ -45,9 +45,13 @@ export function upgradeDelta(type: TowerType, tier: 1 | 2): string {
   return parts.join(' · ')
 }
 
-export const ABILITY_KEYS: AbilityId[] = ['meteor', 'frost_nova', 'gold_rush', 'bulwark', 'battle_standard']
+export const ABILITY_KEYS: AbilityId[] = ['meteor', 'frost_nova', 'gold_rush', 'bulwark', 'battle_standard', 'rampart']
 // By ability, never by position: owning Bulwark without Gold Rush must not
 // make its button promise a key that does something else.
-export const ABILITY_HOTKEYS: Record<AbilityId, string> = { meteor: 'Q', frost_nova: 'W', gold_rush: 'E', bulwark: 'F', battle_standard: 'D' }
+export const ABILITY_HOTKEYS: Record<AbilityId, string> = { meteor: 'Q', frost_nova: 'W', gold_rush: 'E', bulwark: 'F', battle_standard: 'D', rampart: 'A' }
+export const ABILITY_NOTES: Partial<Record<AbilityId, string>> = {
+  battle_standard: 'Towers within 2.5 cells reload 50% faster for 6s; frees jammed towers. ',
+  rampart: 'Walls one cell for 5s. The horde goes round, or waits if there is no way. Fliers and guardians ignore it. ',
+}
 
 export const TARGETING_OPTIONS: Targeting[] = ['first', 'last', 'strongest', 'weakest', 'nearest', 'elites']

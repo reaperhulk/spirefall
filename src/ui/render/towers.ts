@@ -14,6 +14,8 @@ import { getRunMap } from '../../engine/mapgen'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
 import { animTime, circle, drawStar, glow, px, roundRect } from './primitives'
+import { rampartRefusal } from '../../engine/rampart'
+import { drawRampartGhost } from './rampart'
 import { SHRINE_COLORS } from './shrine'
 import { CELL_PX, COLORS } from './theme'
 import { drawTowerBody, spikes } from './tower-bodies'
@@ -362,6 +364,10 @@ export function drawPlacementGhost(
 
   if (ui.abilitySelection && ui.abilitySelection !== 'gold_rush') {
     const def = ABILITIES[ui.abilitySelection]
+    if (ui.abilitySelection === 'rampart') {
+      drawRampartGhost(ctx, c, rampartRefusal(session.state, map, c) === null)
+      return
+    }
     const aid = ui.abilitySelection === 'battle_standard'
     const center = cellCenter(c)
     ctx.fillStyle = aid ? 'rgba(255, 214, 122, 0.12)' : 'rgba(255, 95, 60, 0.15)'

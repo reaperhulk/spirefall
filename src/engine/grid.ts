@@ -103,6 +103,22 @@ export function nextCell(map: MapDef, field: Int32Array, c: CellPos): CellPos | 
   return best
 }
 
+/** The best neighbour of a cell that has itself just been walled (or null). */
+export function wayOut(map: MapDef, field: Int32Array, c: CellPos): CellPos | null {
+  let best: CellPos | null = null
+  let bestDist = Infinity
+  for (const [dx, dy] of DIRS) {
+    const n = { cx: c.cx + dx, cy: c.cy + dy }
+    if (!inBounds(map, n)) continue
+    const d = field[cellIndex(map, n)]!
+    if (d !== -1 && d < bestDist) {
+      best = n
+      bestDist = d
+    }
+  }
+  return best
+}
+
 // The natural path spawn → Spire under the current field (for bots and UI).
 export function pathFrom(map: MapDef, field: Int32Array, start: CellPos): CellPos[] {
   const path: CellPos[] = []
@@ -124,6 +140,7 @@ export function canPlaceTower(state: RunState, map: MapDef, cell: CellPos, type?
   if (sameCell(cell, map.spawn) || sameCell(cell, map.spire)) return { ok: false, reason: 'cannot build on gate or Spire' }
   if (state.towers.some((t) => sameCell(t.cell, cell))) return { ok: false, reason: 'cell occupied by tower' }
   if (type !== undefined && vowForbids(state, type)) return { ok: false, reason: 'the vow allows no more towers' }
+  if (state.rampart && sameCell(state.rampart.cell, cell)) return { ok: false, reason: 'cell occupied by tower' }
   if (laid) return { ok: true, reason: '' } // walked over, so it can wall nothing in
   if (state.enemies.some((e) => sameCell(cellOf(e.pos), cell))) return { ok: false, reason: 'cell occupied by enemy' }
 

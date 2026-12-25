@@ -94,6 +94,7 @@ export function assertInvariants(state: RunState): void {
     'pendingSpawns outside of a wave',
   )
 
+  if (state.rampart) check(Number.isInteger(state.rampart.ticks) && state.rampart.ticks > 0, 'bad rampart')
   if (state.standard) check(Number.isInteger(state.standard.ticks) && state.standard.ticks > 0, 'bad standard')
   check(Number.isInteger(state.bulwarkTicks) && state.bulwarkTicks >= 0, 'bad bulwarkTicks')
   for (const [ability, cd] of Object.entries(state.abilities)) {

@@ -81,10 +81,11 @@ import {
   veterancyStars,
 } from '../data/content'
 import { BRIDGE_DAMAGE_PCT, MARSH_SPEED_PCT, MESA_RANGE_PCT } from '../data/biomes'
-import { blockedGrid, cellCenter, cellIndex, cellOf, distSq, nextCell, sameCell } from './grid'
+import { blockedGrid, cellCenter, cellIndex, cellOf, distSq, nextCell, wayOut, sameCell } from './grid'
 import { nextInt } from './rng'
 import { SWORN_DAMAGE_PCT } from './shrine'
 import { vowOf } from './vows'
+import { raiseRampart } from './rampart'
 import { nativePacePct, SHADE_DAMAGE_PCT } from './natives'
 import type { TowerSpecId } from '../data/content'
 import type { AbilityId, CellPos, Coin, Enemy, GameEvent, RelicId, RunState, Tower, TowerType, Vec } from './types'
@@ -257,7 +258,7 @@ function applySlow(enemy: Enemy, slowFactor: number, slowTicks: number, state: R
 // Enemies walk cell-center to cell-center along the flow field. Movement is
 // axis-by-axis (x then y) so re-pathing mid-transit stays well-defined.
 export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, events: GameEvent[]): void {
-  const blocked = blockedGrid(map, state.towers)
+  const blocked = blockedGrid(map, state.towers, state.rampart?.cell)
   let arrived: number[] = []
   const horns = state.enemies.filter((e) => e.hp > 0 && ENEMIES[e.type].rally)
 
@@ -316,7 +317,11 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
 
     // Re-path if we have no waypoint or ours was built over.
     if (enemy.targetCell !== null && blocked[cellIndex(map, enemy.targetCell)] === 1) enemy.targetCell = null
-    if (enemy.targetCell === null) enemy.targetCell = nextCell(map, field, cellOf(enemy.pos))
+    if (enemy.targetCell === null) {
+      const here = cellOf(enemy.pos)
+      const caught = state.rampart !== undefined && sameCell(state.rampart.cell, here)
+      enemy.targetCell = caught ? wayOut(map, field, here) : nextCell(map, field, here)
+    }
     if (enemy.targetCell === null) continue // momentarily walled in; stand fast
 
     while (budget > 0 && enemy.targetCell !== null) {
@@ -893,6 +898,10 @@ export function castAbility(
         tower.jamTicks = 0
         events.push({ type: 'jam_cleared', id: tower.id, at: cellCenter(tower.cell) })
       }
+      break
+    }
+    case 'rampart': {
+      raiseRampart(state, cell)
       break
     }
     case 'bulwark': {
