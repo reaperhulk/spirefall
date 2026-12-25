@@ -1135,8 +1135,8 @@ export default function App() {
             <h2>THE CYCLE BREAKS</h2>
             <p className="run-summary">Wave {VICTORY_WAVE} cleared — the Spire stands where every cycle before it fell.</p>
             <p className="run-flavor">
-              End the run now and bank the victory, or push into the endless dark. Sparks keep accruing either way;
-              the victory bonus is yours whenever this run ends.
+              End the run now, or push on into the endless: a cataclysm of your choosing every five waves, the first
+              one now, and Sparks for every wave you hold. The victory is yours either way.
             </p>
             <div className="ascend-callout" data-testid="victory-ascend-callout">
               <p>
@@ -1154,7 +1154,7 @@ export default function App() {
               Claim victory & end run
             </button>
             <button className="ghost-btn" data-testid="continue-endless" onClick={() => setVictoryPrompt(false)}>
-              Continue — endless
+              Push into the endless
             </button>
           </div>
         </div>

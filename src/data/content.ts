@@ -810,7 +810,13 @@ export const HP_GROWTH_BREAK_WAVE = 8
 export const HP_GROWTH_TAIL_PCT = 117
 export const HP_GROWTH_TAIL_WAVE = 19
 
-export function hpGrowthPct(wave: number): number {
+// Past the victory wave both ramps ease, so a strong defence has an endless to
+// fight in: the Cataclysms, not the raw curve, are what should end it.
+export const ENDLESS_BUDGET_GROWTH_PCT = 104
+export const ENDLESS_HP_GROWTH_PCT = 107
+
+export function hpGrowthPct(wave: number, easedEndless = false): number {
+  if (easedEndless && wave > VICTORY_WAVE) return ENDLESS_HP_GROWTH_PCT
   if (wave <= HP_GROWTH_BREAK_WAVE) return HP_GROWTH_EARLY_PCT
   return wave >= HP_GROWTH_TAIL_WAVE ? HP_GROWTH_TAIL_PCT : HP_GROWTH_LATE_PCT
 }

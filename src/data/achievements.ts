@@ -72,6 +72,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     earned: (run) => run.relics.length >= 5,
   },
   {
+    id: 'beyond',
+    name: 'Past the Last Page',
+    description: 'Clear wave 30, deep in the endless.',
+    sparks: 300,
+    earned: (run) => run.wavesCleared >= 30,
+  },
+  {
     id: 'stormrider',
     name: 'Stormrider',
     description: 'Survive two Cataclysm strikes in one endless run.',

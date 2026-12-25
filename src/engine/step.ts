@@ -1,5 +1,5 @@
 import { CHAMPION_BOUNTY, CHAMPION_HP_PCT, championDue, championsMend, crownChampion } from './champions'
-import { ASSAULTS, assaultOn, canSpecialize, familyRelicsAvailable, goldbackDue, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
+import { rules14, ASSAULTS, assaultOn, canSpecialize, familyRelicsAvailable, goldbackDue, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
 import { BUILD_FAMILIES } from '../data/buildFamilies'
 import { navigation } from './navigation'
 import { COMMAND_CHARGES, COMMAND_RECHARGE_TICKS, commandChargeCap, DOCTRINES } from '../data/doctrines'
@@ -18,6 +18,7 @@ import {
   HEADSMAN_COOLDOWN_TICKS,
   EXECUTE_COOLDOWN_TICKS,
   EXECUTE_THRESHOLD_PCT,
+  ENDLESS_BUDGET_GROWTH_PCT,
   hpGrowthPct,
   RELICS,
   DEEP_POCKETS_GOLD_PCT,
@@ -227,7 +228,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       const { wave, waveBudget, fielded } = nextWaveBudget(s)
       s.wave = wave
       s.waveBudget = waveBudget
-      s.hpScalePct = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave)) / 100)
+      s.hpScalePct = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave, rules14(s))) / 100)
       const generated = fieldWave(s, wave, fielded)
       s.rng.waves = generated.rng
       s.activeAffix = generated.affix
@@ -546,7 +547,7 @@ function cataclysmCount(s: RunState, id: CataclysmId): number {
 
 function nextWaveBudget(s: RunState): { wave: number; waveBudget: number; fielded: number } {
   const wave = s.wave + 1
-  const waveBudget = wave === 1 ? BASE_WAVE_BUDGET : Math.floor((s.waveBudget * WAVE_BUDGET_GROWTH_PCT) / 100)
+  const waveBudget = wave === 1 ? BASE_WAVE_BUDGET : Math.floor((s.waveBudget * (rules14(s) && wave > VICTORY_WAVE ? ENDLESS_BUDGET_GROWTH_PCT : WAVE_BUDGET_GROWTH_PCT)) / 100)
   const budgetPct = wave === 1 ? 50 : wave === 2 ? 65 : wave === 3 ? 80 : wave === 4 ? 90 : 100
   const swarm = 100 + 25 * cataclysmCount(s, 'swarm') + (assaultOn(s, wave)?.budgetPct ?? 0)
   return { wave, waveBudget, fielded: Math.floor((waveBudget * budgetPct * swarm) / 10_000) }
@@ -591,7 +592,7 @@ export function previewNextWave(s: RunState): WavePreview | null {
   const generated = fieldWave(s, wave, fielded)
   const counts: Partial<Record<EnemyType, number>> = {}
   // Mirror spawnDue's HP math exactly so the threat estimate can never lie.
-  const nextHpScale = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave)) / 100)
+  const nextHpScale = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave, rules14(s))) / 100)
   const juggernaut = 100 + 30 * cataclysmCount(s, 'juggernaut')
   const iron = Math.floor((s.trials.includes('iron_horde') ? TRIAL_IRON_HP_PCT : 100) * (assaultOn(s, s.phase === 'build' ? s.wave + 1 : s.wave)?.hpPct ?? 100) / 100)
   const crucible = 100 + CRUCIBLE_HP_PCT_PER_RANK * s.crucible
