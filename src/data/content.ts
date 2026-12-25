@@ -79,8 +79,8 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   boss6: { name: 'Zephyrhost', hp: 680, speed: 47, cost: 0, pack: 1, spacing: 0, bounty: 65, damage: 12, shield: 5, armor: 1, unlockWave: 60, elite: true, flying: true, brood: { type: 'flier', count: 2, everyTicks: 200 } },
 }
 
-// Boss waves rotate through the roster: 10 → Spirebreaker (carapace tank),
-// 20 → Gravemind (splits on death), 30 → Stormcaller (flying gale),
+// Guardians and endless bosses: 6 → Spirebreaker (carapace tank),
+// 12 → Gravemind (splits on death), 18 → Stormcaller (flying gale),
 // 40 → Veilwarden (phasing), 50 → Blightmother (horde-mender),
 // 60 → Zephyrhost (airborne carrier) — and around again.
 export const BOSS_ROSTER: EnemyType[] = ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6']
@@ -418,9 +418,9 @@ export const RELIC_IDS = Object.keys(RELICS) as RelicId[]
 // unsealed relics from the start.
 export type RelicSealId = 'boss' | 'boss2' | 'boss3' | 'victory' | 'crucible'
 export const RELIC_SEALS: { id: RelicSealId; relics: RelicId[]; hint: string }[] = [
-  { id: 'boss', relics: ['storm_coils', 'ricochet_strings'], hint: 'Defeat the Gatebreaker (wave 6)' },
-  { id: 'boss2', relics: ['cinder_shells', 'golden_ledger'], hint: 'Defeat the Broodbreaker (wave 12)' },
-  { id: 'boss3', relics: ['prism_lens', 'duelists_oath'], hint: 'Defeat the Stormwalker (wave 18)' },
+  { id: 'boss', relics: ['storm_coils', 'ricochet_strings'], hint: 'Defeat the Spirebreaker (wave 6)' },
+  { id: 'boss2', relics: ['cinder_shells', 'golden_ledger'], hint: 'Defeat the Gravemind (wave 12)' },
+  { id: 'boss3', relics: ['prism_lens', 'duelists_oath'], hint: 'Defeat the Stormcaller (wave 18)' },
   { id: 'victory', relics: ['shatterheart'], hint: 'Win a run' },
   { id: 'crucible', relics: ['deadeye_sigil'], hint: 'Win at Crucible rank 1' },
 ]

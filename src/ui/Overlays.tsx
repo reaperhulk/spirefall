@@ -2,7 +2,7 @@ import { DefenseCoverage } from './DefenseCoverage'
 import { RunLessons } from './RunLessons'
 import { useEffect, useRef, useState } from 'react'
 import { drawRunCard, challengeLink } from './runCard'
-import { CATACLYSMS, CRUCIBLE_HP_PCT_PER_RANK, CRUCIBLE_SPARK_PCT_PER_RANK, crucibleTiersAt, RELIC_SEALS, RELICS, SPARKS_FRONTIER_BONUS, TRIAL_IDS, TRIALS } from '../data/content'
+import { CATACLYSMS, CRUCIBLE_HP_PCT_PER_RANK, CRUCIBLE_SPARK_PCT_PER_RANK, crucibleTiersAt, ENEMIES, RELIC_SEALS, RELICS, SPARKS_FRONTIER_BONUS, TOWERS, TRIAL_IDS, TRIALS } from '../data/content'
 import { BIOME_IDS, BIOMES, biomeUnlocked } from '../data/biomes'
 import { ASCEND_KEEP_PCT, EMBER_LEGACY_KEEP_PCT_PER_LEVEL, EMBER_SPARKS_PER_ASH, EMBER_TREE, EMBERS_PER_VICTORY, type EmberUpgradeId } from '../data/emberTree'
 import {
@@ -29,7 +29,7 @@ import {
   metaUpgradeCost,
 } from '../engine/meta'
 import { computeSparks } from '../engine/step'
-import type { CataclysmId, MetaState, RelicId, RunState, RunSummary, Tower } from '../engine/types'
+import type { CataclysmId, EnemyType, MetaState, RelicId, RunState, RunSummary, Tower, TowerType } from '../engine/types'
 import type { MetaUpgradeId } from '../data/metaTree'
 import { SpireTreeGraph } from './SpireTreeGraph'
 import { brokenSeals, sealedRelics } from '../engine/campaign'
@@ -189,7 +189,7 @@ const TOWER_BAR_COLORS: Record<string, string> = {
 }
 
 // Compact share bars: who did the work this run, and what died.
-function ShareBars({ title, entries, color }: { title: string; entries: [string, number][]; color: (key: string) => string }) {
+function ShareBars({ title, entries, name, color }: { title: string; entries: [string, number][]; name: (key: string) => string; color: (key: string) => string }) {
   const total = entries.reduce((sum, [, v]) => sum + v, 0)
   if (total <= 0) return null
   const sorted = [...entries].sort((a, b) => b[1] - a[1]).slice(0, 6)
@@ -198,7 +198,7 @@ function ShareBars({ title, entries, color }: { title: string; entries: [string,
       <h4>{title}</h4>
       {sorted.map(([key, value]) => (
         <div key={key} className="share-row">
-          <span className="share-label">{key}</span>
+          <span className="share-label" title={name(key)}>{name(key)}</span>
           <div className="share-track">
             <div className="share-fill" style={{ width: `${Math.max(2, Math.round((value / total) * 100))}%`, background: color(key) }} />
           </div>
@@ -325,11 +325,13 @@ export function RunStatsModal({ state, onClose }: { state: RunState; onClose: ()
           <ShareBars
             title="Damage by tower"
             entries={Object.entries(state.damageByTower) as [string, number][]}
+            name={(k) => TOWERS[k as TowerType].name}
             color={(k) => TOWER_BAR_COLORS[k] ?? '#8a93ad'}
           />
           <ShareBars
             title="Kills by enemy"
             entries={Object.entries(state.killsByEnemy) as [string, number][]}
+            name={(k) => ENEMIES[k as EnemyType].name}
             color={() => '#f7768e'}
           />
         </div>
@@ -396,6 +398,7 @@ export function RunOverOverlay({
     void clipboard.writeText(text).then(() => setCopyNote(done), () => setCopyNote('Copy failed — select the text below and copy it.'))
   }
   const [shared, setShared] = useState<'' | 'card' | 'link'>('')
+  const copied = (what: 'card' | 'link') => { setShared(what); setCopyNote(null) }
   const cardHost = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     // The run card doubles as the run-over hero visual.
@@ -405,21 +408,21 @@ export function RunOverOverlay({
     canvas.setAttribute('data-testid', 'run-card')
     cardHost.current?.replaceChildren(canvas)
   }, [summary])
+  // Both buttons claim ✓ only once the clipboard has accepted the copy.
   const copyCard = () => {
-    setShared('card')
-    try {
-      drawRunCard(summary).toBlob((blob) => {
-        if (blob && navigator.clipboard && typeof ClipboardItem !== 'undefined') {
-          void navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).catch(() => {})
-        }
-      })
-    } catch {
-      // clipboard images are best-effort; the visible card can be screenshotted
-    }
+    const failed = () => setCopyNote('Could not copy the image — press and hold (or right-click) the card to save it.')
+    drawRunCard(summary).toBlob((blob) => {
+      const clipboard = navigator.clipboard as Clipboard | undefined
+      if (!blob || !clipboard || typeof ClipboardItem === 'undefined') { failed(); return }
+      void clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => copied('card'), failed)
+    })
   }
   const copyLink = () => {
-    setShared('link')
-    void navigator.clipboard?.writeText(challengeLink(summary)).catch(() => {})
+    const link = challengeLink(summary)
+    const failed = () => setCopyNote(`Could not copy — the challenge is: ${link}`)
+    const clipboard = navigator.clipboard as Clipboard | undefined
+    if (!clipboard) { failed(); return }
+    void clipboard.writeText(link).then(() => copied('link'), failed)
   }
   return (
     <div className="modal-backdrop" data-testid="run-over">
@@ -519,11 +522,13 @@ export function RunOverOverlay({
           <ShareBars
             title="Damage by tower"
             entries={Object.entries(summary.damageByTower) as [string, number][]}
+            name={(k) => TOWERS[k as TowerType].name}
             color={(k) => TOWER_BAR_COLORS[k] ?? '#8a93ad'}
           />
           <ShareBars
             title="Kills by enemy"
             entries={Object.entries(summary.killsByEnemy) as [string, number][]}
+            name={(k) => ENEMIES[k as EnemyType].name}
             color={() => '#f7768e'}
           />
         </div>

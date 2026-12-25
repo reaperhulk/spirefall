@@ -103,9 +103,11 @@
 }
 
 .share-label {
-  width: 76px;
+  flex: 0 0 104px;
   color: #a9b1d6;
-  text-transform: capitalize;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .share-track {

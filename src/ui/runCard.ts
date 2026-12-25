@@ -85,6 +85,8 @@ export function drawRunCard(summary: RunSummary): HTMLCanvasElement {
   g.fillStyle = '#565f89'
   g.font = 'bold 11px ui-monospace, monospace'
   g.fillText('DAMAGE BY TOWER', 28, 182)
+  // The percentages need their own gutter beside the relic column.
+  const barW = summary.relics.length > 0 ? 340 : 440
   entries.forEach(([type, value], i) => {
     const y = 196 + i * 30
     const frac = total > 0 ? value / total : 0
@@ -92,11 +94,11 @@ export function drawRunCard(summary: RunSummary): HTMLCanvasElement {
     g.font = '13px ui-monospace, monospace'
     g.fillText(TOWERS[type].name, 28, y + 13)
     g.fillStyle = '#1a2030'
-    g.fillRect(110, y, 380, 18)
+    g.fillRect(110, y, barW, 18)
     g.fillStyle = TOWER_COLORS[type] ?? '#8a93ad'
-    g.fillRect(110, y, Math.max(4, 380 * frac), 18)
+    g.fillRect(110, y, Math.max(4, barW * frac), 18)
     g.fillStyle = '#8a93ad'
-    g.fillText(`${Math.round(frac * 100)}%`, 500, y + 13)
+    g.fillText(frac > 0 && frac < 0.01 ? '<1%' : `${Math.round(frac * 100)}%`, 110 + barW + 10, y + 13)
   })
 
   // Relic loadout: the build's other half, in the free right column.
