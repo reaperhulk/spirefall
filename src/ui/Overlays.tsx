@@ -387,6 +387,7 @@ export function RunOverOverlay({
   onAscend,
   onNextRun,
   onDaily,
+  onChronicle,
   onRematch,
   onSwapContract,
   reducedMotion,
@@ -409,6 +410,7 @@ export function RunOverOverlay({
   onAscend: () => void
   onNextRun: () => void
   onDaily: () => void
+  onChronicle: () => void
   onRematch: () => void
   onSwapContract: (id: string) => void
   reducedMotion: boolean
@@ -760,6 +762,7 @@ export function RunOverOverlay({
             ⚔ Rematch
           </button>
           <button className="ghost-btn" onClick={onDaily} data-testid="run-over-daily">Daily siege</button>
+          <button className="ghost-btn" onClick={onChronicle} data-testid="run-over-chronicle">Chronicle</button>
           <span className="run-over-setup" data-testid="next-run-setup">
             {[
               mapPref === 'random' || !(mapPref in BIOMES) ? 'Any battlefield' : BIOMES[mapPref as BiomeId].name,

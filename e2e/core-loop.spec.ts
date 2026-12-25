@@ -236,13 +236,12 @@ test('give up ends the run, zero-progress abandons pay zero sparks, and high spe
   expect(snap.phase).toBe('build')
   expect(snap.runs).toBe(1)
 
-  // A second finished run makes the career sparkline appear in Settings.
+  // A second finished run makes the runs appear in the Chronicle.
   await page.evaluate(() => window.__harness.dispatch({ type: 'abandon_run' }))
   await expect(page.getByTestId('run-over')).toBeVisible()
-  await page.keyboard.press('?')
-  await page.getByTestId('settings-records').click()
+  await page.getByTestId('run-over-chronicle').click()
   await expect(page.getByTestId('history-spark')).toBeVisible()
-  expect(await page.locator('[data-testid="history-spark"] rect').count()).toBe(2)
+  expect(await page.locator('[data-testid="history-spark"] li').count()).toBe(2)
   expect(errors).toEqual([])
 })
 

@@ -1,0 +1,30 @@
+/* The Chronicle: what the account remembers across runs. */
+.modal.chronicle { width: min(860px, 100%); max-width: 860px; display: block; }
+.chronicle-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.chronicle-head h2 { margin: 0; }
+.chronicle h3 { margin: 20px 0 8px; }
+.chronicle-marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0 0 14px; }
+.chronicle-marks div { padding: 8px 10px; border: 1px solid #2c3448; border-radius: 8px; background: #10161f; }
+.chronicle-marks dt { font-size: 12px; color: #8a93ad; }
+.chronicle-marks dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: #e5c07b; }
+.chronicle-fields { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.chronicle-fields li { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid #2c3448; border-radius: 8px; background: #131a26; font-size: 14px; }
+.chronicle-fields li.held { border-color: #8a6a2a; background: #1f1b12; }
+.chronicle-fields .held b { color: #e5c07b; }
+.chronicle-fields .shut .field-portrait { filter: grayscale(0.9) brightness(0.45); }
+.chronicle-fields small { font-size: 12px; line-height: 1.4; color: #a9b5c6; }
+.chronicle-depth { height: 5px; border-radius: 3px; background: #0b0f18; overflow: hidden; }
+.chronicle-depth i { display: block; height: 100%; background: #7aa2f7; }
+.held .chronicle-depth i { background: #e5c07b; }
+.chronicle-runs { list-style: none; display: flex; gap: 5px; margin: 0; padding: 0; }
+.chronicle-runs li { flex: 1 1 0; max-width: 40px; min-width: 0; text-align: center; }
+.chronicle-runs span { display: flex; align-items: flex-end; height: 72px; border-radius: 4px; background: #161d2a; overflow: hidden; }
+.chronicle-runs i { flex: 1; border-radius: 4px 4px 0 0; background: #7aa2f7; }
+.chronicle-runs i.won { background: #e5c07b; }
+.chronicle-runs small { font-size: 11px; color: #8a93ad; }
+.chronicle .chronicle-key { margin: 6px 0 0; font-size: 12px; color: #8a93ad; }
+@media (max-width: 560px) {
+  .chronicle-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chronicle-runs { gap: 3px; }
+}
+.menu-actions .btn-abandon { grid-column: 1 / -1; }

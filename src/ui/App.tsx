@@ -68,6 +68,7 @@ import { roadRunsLow } from './roadRunsLow'
 import { isNew, loadMet, saveMet } from './firstSight'
 import { NewFoe } from './NewFoe'
 import { DoomSigil } from './DoomSigil'
+import { Chronicle } from './Chronicle'
 import { BoardStrip } from './BoardStrip'
 import { lastWaveNext } from './lastWave'
 import { firstSpots } from './firstSpots'
@@ -164,6 +165,7 @@ export default function App() {
   const [reviewFocus, setReviewFocus] = useState<CellPos | null>(null)
   const [showCodex, setShowCodex] = useState(false)
   const [showDaily, setShowDaily] = useState(false)
+  const [showChronicle, setShowChronicle] = useState(false)
   const [codexFocus, setCodexFocus] = useState<EnemyType | null>(null)
   const [uiSettings, setUiSettings] = useState(() => ({ ...settings }))
   const [shopSelection, setShopSelection] = useState<TowerType | null>(null)
@@ -241,9 +243,9 @@ export default function App() {
 
   useSyncExternalStore(session.subscribe, session.getVersion)
   useEffect(() => {
-    session.setSuspended(showTree || showSettings || showStats || showCodex || showDaily || showPlan !== false || showMenu || showReview || confirm !== null)
+    session.setSuspended(showTree || showSettings || showStats || showCodex || showDaily || showChronicle || showPlan !== false || showMenu || showReview || confirm !== null)
     return () => { session.setSuspended(false) }
-  }, [session, showTree, showSettings, showStats, showCodex, showDaily, showPlan, showMenu, showReview, confirm, victoryPrompt])
+  }, [session, showTree, showSettings, showStats, showCodex, showDaily, showChronicle, showPlan, showMenu, showReview, confirm, victoryPrompt])
   const state = session.state
   const saveStatus = useSyncExternalStore(subscribeSaveStatus, getSaveStatus)
 
@@ -667,7 +669,7 @@ export default function App() {
   // victory prompt, run over).
   const autoStart = uiSettings.autoStart
   useEffect(() => {
-    if (!autoStart || summary || victoryPrompt || showTree || showSettings || showStats || showCodex || showDaily || showPlan || showMenu || showReview || confirm) return
+    if (!autoStart || summary || victoryPrompt || showTree || showSettings || showStats || showCodex || showDaily || showChronicle || showPlan || showMenu || showReview || confirm) return
     // A pending relic or cataclysm choice pauses the conveyor — firing
     // start_wave into the gate would just spam rejections into the log.
     if (state.phase !== 'build' || state.relicOffer !== null || state.cataclysmOffer !== null) return
@@ -677,9 +679,9 @@ export default function App() {
         sessionRef.current.dispatch({ type: 'start_wave' })
     }, 1200)
     return () => clearTimeout(timer)
-  }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showDaily, showPlan, showMenu, showReview, confirm])
+  }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showDaily, showChronicle, showPlan, showMenu, showReview, confirm])
 
-  useGameKeyboard({armed: shopSelection !== null || abilitySelection !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
+  useGameKeyboard({armed: shopSelection !== null || abilitySelection !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
 
   const renderUi: RenderUiState = {
     reviewCell: reviewFocus,
@@ -1215,6 +1217,7 @@ export default function App() {
           onAscend={doAscend}
           onNextRun={() => beginNextRun()}
           onDaily={() => setShowDaily(true)}
+          onChronicle={() => setShowChronicle(true)}
           onRematch={() => beginRematch(summary)}
           reducedMotion={uiSettings.reducedMotion}
           mapPref={mapPref}
@@ -1247,7 +1250,6 @@ export default function App() {
           onQuietEffects={value => setUiSettings({ ...updateSettings({ quietEffects: value }) })}
           onQuietAudio={value => setUiSettings({ ...updateSettings({ quietAudio: value }) })}
           onHardReset={() => { clearSave(); window.location.reload() }}
-          meta={meta}
           volume={uiSettings.volume}
           musicVolume={uiSettings.musicVolume}
           reducedMotion={uiSettings.reducedMotion}
@@ -1372,6 +1374,14 @@ export default function App() {
           </button>
           <button
             className="ghost-btn"
+            onClick={() => { setShowMenu(false); setShowChronicle(true) }}
+            data-testid="open-chronicle"
+            title="Your record across all runs (H)"
+          >
+            <Icon name="chronicle" /> Chronicle
+          </button>
+          <button
+            className="ghost-btn"
             onClick={() => { setShowMenu(false); setShowTree(true) }}
             data-testid="open-tree"
             title={canAscend(meta) ? 'Spire Tree (T) — Ascension is ready 🔥' : 'Spire Tree (T)'}
@@ -1387,21 +1397,6 @@ export default function App() {
           >
             <Icon name="settings" /> Settings
           </button>
-          {!summary && (
-            <button
-              className="ghost-btn danger btn-abandon"
-              data-testid="abandon-run"
-              title="End this run now — you keep the Sparks earned so far"
-              onClick={() =>
-                askConfirm(
-                  state.victoryClaimed ? 'End the run and bank your victory?' : 'Abandon this run? You keep the Sparks earned so far.',
-                  () => session.dispatch({ type: 'abandon_run' }),
-                )
-              }
-            >
-              <Icon name="flag" /> {state.victoryClaimed ? 'End run' : 'Give up'}
-            </button>
-          )}
 <button
             className={`ghost-btn${!muted && !audioLive ? ' sound-pending' : ''}`}
             data-testid="mute"
@@ -1431,7 +1426,23 @@ export default function App() {
             onClick={() => setUiSettings({ ...updateSettings({ autoStart: !autoStart }) })}
           >
             <Icon name="advance" /> Auto waves{autoStart ? ' ✓' : ''}
-          </button>          </div>
+          </button>
+          {!summary && (
+            <button
+              className="ghost-btn danger btn-abandon"
+              data-testid="abandon-run"
+              title="End this run now — you keep the Sparks earned so far"
+              onClick={() =>
+                askConfirm(
+                  state.victoryClaimed ? 'End the run and bank your victory?' : 'Abandon this run? You keep the Sparks earned so far.',
+                  () => session.dispatch({ type: 'abandon_run' }),
+                )
+              }
+            >
+              <Icon name="flag" /> {state.victoryClaimed ? 'End run' : 'Give up'}
+            </button>
+          )}
+          </div>
           <p>Guardian milestones: {(meta.guardianMilestones ?? []).length}/3 · biome unlocks survive defeat and ascension.</p>
         </section>
       </div>
@@ -1446,6 +1457,7 @@ export default function App() {
         onShrine={() => { session.dispatch({type:'defend_shrine'}); setShowPlan(false) }}
         onClose={() => setShowPlan(false)} />}
       {showStats && !summary && <RunStatsModal state={state} onClose={() => setShowStats(false)} />}
+      {showChronicle && <Chronicle meta={meta} onClose={() => setShowChronicle(false)} />}
       {showDaily && (
         <DailyPanel
           ends={!summary && (state.wave > 0 || state.towers.length > 0)}

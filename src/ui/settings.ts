@@ -22,7 +22,7 @@ const KEY = 'spirefall-settings'
 const DEFAULTS: Settings = { graphicsQuality: 'auto', keyBindings: {}, holdBeam: false, quietEffects: false, quietAudio: false, volume: 100, musicVolume: 60, reducedMotion: false, autoStart: false, haptics: true, colorAssist: false }
 
 export const ACTION_KEYS = ['b','v','g','o','r','u','x'] as const
-export const validBinding = (key: string): boolean => /^[a-z]$/.test(key) && !'qwefc tsm'.replaceAll(' ', '').includes(key)
+export const validBinding = (key: string): boolean => /^[a-z]$/.test(key) && !'qwefdactsm'.includes(key)
 export function normalizeBindings(value: unknown): Record<string,string> {
   const bindings: Record<string,string> = {}
   if (!value || typeof value !== 'object') return bindings

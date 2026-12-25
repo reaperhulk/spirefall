@@ -3,6 +3,7 @@ const paths = {
   calendar: 'M4 5h16v16H4z M4 9h16 M8 3v4 M16 3v4 M8 13h2 M14 13h2 M8 17h2',
   stats: 'M4 20V4 M4 20h17 M8 17v-6 M13 17V7 M18 17v-9',
   book: 'M12 5v16 M12 5C8 2 4 3 3 4v15c4-1 7 0 9 2 M12 5c4-3 8-2 9-1v15c-4-1-7 0-9 2',
+  chronicle: 'M7 4h13v13a3 3 0 0 1-3 3H6 M7 4a3 3 0 0 0-3 3v1h3 M7 4v13a3 3 0 0 1-3 3h2 M11 9h5 M11 13h5',
   settings: 'M4 7h16 M4 17h16 M8 4v6 M16 14v6',
   sound: 'M3 9h4l5-5v16l-5-5H3z M16 8q6 4 0 8 M19 4q9 8 0 16',
   muted: 'M3 9h4l5-5v16l-5-5H3z M16 9l6 6 M22 9l-6 6',

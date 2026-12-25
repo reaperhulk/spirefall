@@ -7,7 +7,7 @@ export function ControlsSettings({ onChange }: { onChange: () => void }) {
     <p>Arrows aim and sweep; [ / ] cycle enemies; Enter selects. Click a key to rebind it.</p>
     {Object.entries(controls).map(([action,label]) => <label key={action}>{label}<input aria-label={`${label} key`} maxLength={1} value={settings.keyBindings[action] ?? action} onChange={e => {
       const key = e.target.value.toLowerCase()
-      if (!validBinding(key)) { setError('Choose a letter other than Q W E F C T S M, which are reserved for spells and menus.'); return }
+      if (!validBinding(key)) { setError('Choose a letter other than Q W E F D A C T S M, which are reserved for spells and menus.'); return }
       setError('')
       const used = Object.keys(controls).find(a => a !== action && (settings.keyBindings[a] ?? a) === key)
       const bindings = { ...settings.keyBindings, [action]: key }

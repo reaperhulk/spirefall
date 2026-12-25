@@ -1,86 +1,12 @@
 import { useState } from 'react'
-import { ACHIEVEMENTS } from '../data/achievements'
-import { BIOME_IDS, BIOMES } from '../data/biomes'
-import type { MetaState } from '../engine/types'
 import { ControlsSettings } from './ControlsSettings'
 import { settings, updateSettings } from './settings'
 import { exportSave, importSave } from './save'
 
-export type SettingsTab = 'options' | 'controls' | 'records' | 'saves'
-const TABS: readonly [SettingsTab, string][] = [['options', 'Options'], ['controls', 'Controls'], ['records', 'Records'], ['saves', 'Saves & replays']]
-
-function RunHistorySpark({ history }: { history: MetaState['history'] }) {
-  const runs = history.slice(0, 20).reverse() // stored newest-first
-  const w = 240
-  const h = 44
-  const max = Math.max(...runs.map((r) => r.wavesCleared), 1)
-  const bw = Math.max(3, Math.floor(w / runs.length) - 2)
-  return (
-    <div className="hp-spark" data-testid="history-spark" title="Waves cleared per run, oldest to newest — gold bars are victories">
-      <h4>Last {runs.length} runs</h4>
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
-        {runs.map((r, i) => {
-          const bh = Math.max(2, (r.wavesCleared / max) * (h - 6))
-          return (
-            <rect
-              key={i}
-              x={i * (bw + 2) + 1}
-              y={h - 2 - bh}
-              width={bw}
-              height={bh}
-              rx={1}
-              fill={r.outcome === 'victory' ? '#e5c07b' : '#3d59a1'}
-            >
-              {/* Native SVG tooltip: hover a bar for that run's story. */}
-              <title>
-                {`${r.outcome === 'victory' ? '🏆' : '💀'} wave ${r.wavesCleared}${r.biome ? ` · ${BIOMES[r.biome].name}` : ''}${(r.crucible ?? 0) > 0 ? ` · Crucible ${r.crucible}` : ''} · ✦${r.sparks}`}
-              </title>
-            </rect>
-          )
-        })}
-      </svg>
-    </div>
-  )
-}
-
-// How far along a goal is, where the account already records it.
-function progressOf(id: string, meta: MetaState): { now: number; of: number } | null {
-  const wave = /^wave_(\d+)$/.exec(id)
-  if (wave) return { now: Math.min(meta.bestWave, Number(wave[1])), of: Number(wave[1]) }
-  if (id === 'worldwalker') return { now: BIOME_IDS.filter((b) => (meta.bestWaveByMap[b] ?? 0) >= 24).length, of: BIOME_IDS.length }
-  return null
-}
-
-function Achievements({ meta }: { meta: MetaState }) {
-  const earned = (id: string) => meta.achievements.includes(id)
-  const ordered = [...ACHIEVEMENTS].sort((a, b) => Number(earned(a.id)) - Number(earned(b.id)))
-  return (
-    <>
-      <h3>Achievements · {meta.achievements.length} of {ACHIEVEMENTS.length}</h3>
-      <ul className="achievement-list" data-testid="achievements">
-        {ordered.map((a) => {
-          const progress = earned(a.id) ? null : progressOf(a.id, meta)
-          return (
-            <li key={a.id} className={earned(a.id) ? 'earned' : ''}>
-              <strong>{a.name}</strong>
-              <span className="achievement-bounty">{earned(a.id) ? '✓ earned' : a.sparks > 0 ? `✦${a.sparks}` : ''}</span>
-              <span className="achievement-how">{a.description}</span>
-              {progress !== null && (
-                <span className="achievement-progress">
-                  <i style={{ width: `${(progress.now / progress.of) * 100}%` }} />
-                  <b>{progress.now}/{progress.of}</b>
-                </span>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </>
-  )
-}
+export type SettingsTab = 'options' | 'controls' | 'saves'
+const TABS: readonly [SettingsTab, string][] = [['options', 'Options'], ['controls', 'Controls'], ['saves', 'Saves & replays']]
 
 export function SettingsModal({
-  meta,
   volume,
   musicVolume,
   reducedMotion,
@@ -105,7 +31,6 @@ export function SettingsModal({
   onQuietEffects: (value: boolean) => void
   onQuietAudio: (value: boolean) => void
   onHardReset: () => void
-  meta: MetaState
   volume: number
   musicVolume: number
   reducedMotion: boolean
@@ -222,46 +147,6 @@ export function SettingsModal({
           ))}
         </div>
         </>}
-        {tab === 'records' && <>
-        <div className="records-row" data-testid="records">
-          <span>Best wave <strong>{meta.bestWave}</strong></span>
-          <span>Runs <strong>{meta.runs}</strong></span>
-          <span>Victories <strong>{meta.victories}</strong></span>
-          <span>Kills <strong>{meta.lifetimeKills.toLocaleString()}</strong></span>
-          <span>Ascensions <strong>{meta.ascensions}</strong></span>
-        </div>
-        {Object.keys(meta.bestWaveByMap).length > 0 && (
-          <div className="records-row" data-testid="map-records">
-            {BIOME_IDS.map((b) =>
-              (meta.bestWaveByMap[b] ?? 0) > 0 ? (
-                <span key={b}>
-                  {BIOMES[b].name} <strong>{meta.bestWaveByMap[b]}</strong>
-                </span>
-              ) : null,
-            )}
-          </div>
-        )}
-        {meta.history.length > 1 && <RunHistorySpark history={meta.history} />}
-        {meta.history.length > 0 && (
-          <table className="history-table">
-            <tbody>
-              {meta.history.slice(0, 8).map((h, i) => (
-                <tr key={i} className={h.outcome === 'victory' ? 'won' : ''}>
-                  <td>{h.outcome === 'victory' ? '🏆' : '💀'}</td>
-                  <td>wave {h.wavesCleared}</td>
-                  <td className="history-where">
-                    {h.biome ? BIOMES[h.biome].name : ''}
-                    {(h.crucible ?? 0) > 0 ? ` 🔥${h.crucible}` : ''}
-                  </td>
-                  <td>{h.kills} kills</td>
-                  <td>✦ {h.sparks}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <Achievements meta={meta} />
-        </>}
         {tab === 'saves' && <>
         <h3>Save transfer</h3>
         <div className="transfer-row">
@@ -359,8 +244,9 @@ export function SettingsModal({
 
 
 const SHORTCUTS: [string, string][] = [
-  ['1–8', 'Arm a tower for placement'],
+  ['1–9', 'Arm a tower for placement'],
   ['Q / W / E / F', 'Cast Meteor / Frost Nova / Gold Rush / Bulwark'],
+  ['D / A', 'Raise the Battle Standard / Rampart'],
   ['↑ ↓ ← →', 'Steer the placement cursor while armed'],
   ['Enter', 'Place / cast at the cursor'],
   ['Space', 'Start the next wave (or begin the next run)'],
@@ -372,6 +258,7 @@ const SHORTCUTS: [string, string][] = [
   ['T', 'Toggle the Spire Tree'],
   ['S', 'This run’s stats so far'],
   ['C', 'Codex — enemies, towers & mechanics'],
+  ['H', 'Chronicle: your record across all runs'],
   ['M', 'Mute / unmute'],
   ['− / =', 'Slower / faster game speed'],
   ['?', 'Settings & shortcuts'],
