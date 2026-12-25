@@ -79,6 +79,7 @@ import { NewFoe } from './NewFoe'
 import { DoomSigil } from './DoomSigil'
 import { Chronicle } from './Chronicle'
 import { Peddler } from './Peddler'
+import { BoonMark } from './ChoiceSigil'
 import { BoardStrip } from './BoardStrip'
 import { lastWaveNext } from './lastWave'
 import { firstSpots } from './firstSpots'
@@ -913,6 +914,7 @@ export default function App() {
               title={BOONS[b].description}
               onClick={() => session.dispatch({ type: 'choose_boon', boon: b })}
             >
+              <BoonMark id={b} />
               {BOONS[b].name} <span className="boon-effect">{BOONS[b].effect}</span>
             </button>
           ))}
@@ -920,7 +922,7 @@ export default function App() {
         </span>
       ) : state.activeBoon !== null ? (
         <span data-testid="boon-active" title={BOONS[state.activeBoon].description}>
-          ✦ {BOONS[state.activeBoon].name} — {BOONS[state.activeBoon].description}
+          <BoonMark id={state.activeBoon} /> {BOONS[state.activeBoon].name} — {BOONS[state.activeBoon].description}
         </span>
       ) : (
         <span className="boon-skip">{state.phase === 'wave' && !state.stand ? 'no blessing this wave' : ' '}</span>

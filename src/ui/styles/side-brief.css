@@ -209,3 +209,8 @@
 @media (max-width: 999px) and (min-height: 700px) and (orientation: portrait) {
   .side-brief.at-board:has(.brief-field) { display: flex; }
 }
+.boon-mark { width: 18px; height: 18px; vertical-align: -4px; color: #e5c07b; }
+.boon-btn { position: relative; padding-left: 28px; }
+.boon-btn .boon-mark { position: absolute; left: 6px; top: 50%; margin-top: -9px; }
+.boon-strip.beside .boon-btn { padding: 3px 4px 3px 28px; }
+@media (max-height: 500px) and (orientation: landscape) { .boon-btn { padding-left: 2px; } .boon-btn .boon-mark { display: none; } }

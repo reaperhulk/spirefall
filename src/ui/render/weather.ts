@@ -100,16 +100,45 @@ const PAINT: Record<Weather, (g: CanvasRenderingContext2D, w: number, h: number,
   },
 }
 
+// A blessing can be weather too: rust comes down in short red flecks, and
+// Hoarfrost blows across in long pale ones.
+function drawBlessing(g: CanvasRenderingContext2D, session: GameSession, w: number, h: number, t: number): void {
+  const { activeBoon, phase } = session.state
+  if (phase !== 'wave' || (activeBoon !== 'rust' && activeBoon !== 'frosted')) return
+  const rust = activeBoon === 'rust'
+  g.strokeStyle = rust ? 'rgba(222, 128, 62, 0.5)' : 'rgba(206, 236, 255, 0.34)'
+  g.lineWidth = rust ? 1.4 : 1
+  g.beginPath()
+  for (let i = 0; i < (rust ? 90 : 70); i++) {
+    if (rust) {
+      const x = frac(seedX(i) - (t * 0.8) / w) * w
+      const y = frac(seedY(i) + (t * (4 + (i % 4))) / h) * (h + 20) - 10
+      g.moveTo(x, y)
+      g.lineTo(x - 1, y + 5)
+    } else {
+      const long = 14 + (i % 4) * 10
+      const x = frac(seedX(i) + (t * (5 + (i % 5))) / (w + 100)) * (w + 100) - 50
+      const y = seedY(i) * h + Math.sin(t * 0.04 + i) * 4
+      g.moveTo(x, y)
+      g.quadraticCurveTo(x + long / 2, y - 2, x + long, y + 1)
+    }
+  }
+  g.stroke()
+  g.lineWidth = 1
+}
+
 // The sky changes over a couple of seconds, not at a wave's edge.
 const shown = new WeakMap<GameSession, { amount: number; at: number }>()
 
 export function drawWeather(g: CanvasRenderingContext2D, session: GameSession, w: number, h: number): void {
   if (settings.reducedMotion) return
-  const want = weatherNow(session.state)
+  // Clear Air is what it says.
+  const want = session.state.activeBoon === 'clear_air' ? 0 : weatherNow(session.state)
   const now = performance.now()
   const was = shown.get(session) ?? { amount: want, at: now }
   const step = Math.min(100, now - was.at) / 2500
   const amount = was.amount < want ? Math.min(want, was.amount + step) : Math.max(want, was.amount - step)
   shown.set(session, { amount, at: now })
   if (amount > 0.02) PAINT[SKY[session.state.biome]](g, w, h, animTime(session), amount)
+  drawBlessing(g, session, w, h, animTime(session))
 }

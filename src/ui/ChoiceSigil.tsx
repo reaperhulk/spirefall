@@ -1,4 +1,5 @@
 import type { DoctrineId } from '../data/doctrines'
+import type { BoonId } from '../data/content'
 import type { AssaultId } from '../engine/campaign'
 import type { VowId } from '../engine/types'
 
@@ -25,6 +26,21 @@ const VOW_MARKS: Record<VowId, string> = {
   long_watch: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0 M12 9a3 3 0 1 0 .1 0',
   open_hand: 'M7 21l-4-8 2-1 3 3V4h2v7h1V2h2v9h1V3h2v8h1V6h2v10l-3 5z',
   bare_walls: 'M3 21V10h4V7h3v3h4V7h3v3h4v11z M9 21v-6h6v6',
+}
+
+const BOON_MARKS: Record<BoonId, string> = {
+  sharpened: 'M5 19L17 7l2-4 2 2-4 2L7 21z M4 15l5 5',
+  swift: 'M12 4a8 8 0 1 0 8 8 M12 8v4l3 2 M15 4h5v5',
+  frosted: 'M12 3v18 M4 7.5l16 9 M20 7.5l-16 9 M9 4l3 3 3-3 M9 20l3-3 3 3',
+  bounty: 'M12 5a7 7 0 1 0 .1 0 M12 8.5v7 M9.5 10.5h4 M10 13.5h4',
+  clear_air: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0 M12 9a3 3 0 1 0 .1 0',
+  keen_edge: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
+  rust: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z M12 3l-2 6 4 3-3 9',
+  masons: 'M3 20h18v-5H3z M7 15v-5h10v5 M12 15v5 M10 10V5h7',
+}
+/** The small mark on a blessing's button. */
+export function BoonMark({ id }: { id: BoonId }) {
+  return <svg className="boon-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={BOON_MARKS[id]} /></svg>
 }
 
 type Choice = { kind: 'assault'; id: AssaultId } | { kind: 'doctrine'; id: DoctrineId } | { kind: 'vow'; id: VowId }
