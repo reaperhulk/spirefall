@@ -30,7 +30,7 @@ export function goldbackDue(s: RunState, wave: number): boolean {
 }
 // Rules 10: champions (champions.ts).
 export const rules10 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 10
-// Rules 11: shrines return, with gifts (shrine.ts).
+// Rules 11: shrines return, with gifts (shrine.ts); five formation and hand relics.
 export const rules11 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 11
 // Slowed, as frost bonuses mean it. Rules 7 excludes gale haste, which
 // rides the same timer at a factor above 100.
@@ -112,10 +112,12 @@ export function sealedRelics(meta: MetaState): RelicId[] {
   const broken = brokenSeals(meta)
   return RELIC_SEALS.filter((seal) => !broken.includes(seal.id)).flatMap((seal) => seal.relics)
 }
+// Runs started before these existed never draw them.
+const RULES_11_RELICS: RelicId[] = ['lone_sentinel', 'phalanx', 'burning_glass', 'headsmans_due', 'caravan']
 // The relics a run can still be offered: unowned and unsealed.
 export function relicPool(s: RunState): RelicId[] {
   const sealed = s.sealedRelics ?? []
-  return RELIC_IDS.filter((r) => !s.relics.includes(r) && !sealed.includes(r))
+  return RELIC_IDS.filter((r) => !s.relics.includes(r) && !sealed.includes(r) && (rules11(s) || !RULES_11_RELICS.includes(r)))
 }
 // Relics whose effect was paid once at pick time (a max-HP cut) can never
 // be exchanged away: shedding the relic would keep the price paid or need

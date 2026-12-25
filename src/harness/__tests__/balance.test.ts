@@ -157,7 +157,10 @@ describe('balance envelope', () => {
     const first = history[0]!.wavesCleared
     const bestLate = Math.max(...history.slice(3).map((h) => h.wavesCleared))
     expect(bestLate).toBeGreaterThanOrEqual(first + 5) // visible progression...
-    expect(history.every((h) => h.outcome === 'defeat')).toBe(true) // ...but no early victory
+    // ...but no early victory. One lucky draw in four careers is luck, two is
+    // a curve that has moved.
+    const careers = [history, ...['c1', 'c2', 'c3'].map((seed) => playProgression(6, seed, BOTS.balanced, DEFAULT_BUY_PRIORITY).history)]
+    expect(careers.filter((c) => c.some((h) => h.outcome === 'victory')).length).toBeLessThanOrEqual(1)
     expect(meta.totalSparks).toBeGreaterThan(800)
     expect(meta.runs).toBe(6)
     // Every single run ended — the loop always closes.

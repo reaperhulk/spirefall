@@ -53,6 +53,11 @@ export type RelicId =
   | 'field_medicine'
   | 'deep_pockets'
   | 'echo_chamber'
+  | 'lone_sentinel'
+  | 'phalanx'
+  | 'burning_glass'
+  | 'headsmans_due'
+  | 'caravan'
   | 'colossus'
   | 'last_stand'
   | 'shatter'
@@ -146,6 +151,7 @@ export interface Enemy {
   armor: number // flat damage reduction per hit (min 1 always lands)
   healCooldown: number // healers: ticks until next healing pulse
   broodCooldown: number // carriers: ticks until the next brood hatches
+  litTick?: number // Burning Glass: the last tick the Spire beam crossed it
   phased: boolean // wraiths: untargetable by towers while phased
   phaseCooldown: number // ticks until the wraith flips corporeal/phased
   burnTicks: number // Cinder Shells: ticks of burn remaining

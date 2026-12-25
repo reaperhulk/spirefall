@@ -34,6 +34,11 @@ const SIGILS: Record<RelicId, string> = {
   prism_lens: 'M12 5l7 13H5z M1 11l7 1 M15 10l7-3 M16 12h6 M17 14l5 3',
   duelists_oath: 'M4 4l14 14 M20 4L6 18 M4 15l5 5 M20 15l-5 5',
   shatter: 'M12 3l7 5-2 9-5 4-5-4-2-9z M12 3l-1 8 6 6 M11 11L5 8',
+  lone_sentinel: 'M10 21V9l2-4 2 4v12z M4 21h16 M3 5l2 2 M21 5l-2 2 M12 1v1',
+  phalanx: 'M3 8h5v10H3z M9.5 8h5v10h-5z M16 8h5v10h-5z M5.5 3v5 M12 3v5 M18.5 3v5',
+  burning_glass: 'M10 4a6 6 0 1 0 .1 0 M14 14l6 7 M10 7v6 M7 10h6',
+  headsmans_due: 'M9 21L15 4 M13 3c5-1 8 3 7 8-3-2-6-2-9-1z M3 6h4 M3 10h3',
+  caravan: 'M3 14c0-9 18-9 18 0z M3 14v3h18v-3 M7 17a2 2 0 1 0 .1 0 M17 17a2 2 0 1 0 .1 0 M12 7v7',
   soul_harvest: 'M7 21L15 4 M15 4C9 2 4 5 3 9c4-2 8-2 11-1',
 }
 

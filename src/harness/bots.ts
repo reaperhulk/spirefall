@@ -70,6 +70,11 @@ export const RELIC_PRIORITY: RelicId[] = [
   'prism_lens',
   'soul_harvest',
   'golden_touch',
+  'phalanx',
+  'headsmans_due',
+  'caravan',
+  'lone_sentinel',
+  'burning_glass',
 ]
 
 // The reference comp is phase-aware: the opening horde is cheap chip fodder

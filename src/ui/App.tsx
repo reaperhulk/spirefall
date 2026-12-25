@@ -51,7 +51,7 @@ import { TowerTooltip } from './TowerTooltip'
 import { towerStats } from './towerStats'
 import { respecKeystone, ascend, ascensionSparksKept, buyEmberUpgrade, buyMetaUpgrade, canAscend, createMeta, createRun, emberGainAfterVictory, emberGainOnAscend, setCrucibleRank, settleRun } from '../engine/meta'
 import type { EmberUpgradeId } from '../data/emberTree'
-import { computeSparks, previewNextWave, wavesUntilCataclysm } from '../engine/step'
+import { computeSparks, previewNextWave, wavesUntilCataclysm, sellRefundPct } from '../engine/step'
 import { cellCenter, sameCell } from '../engine/grid'
 import { BIOME_IDS, BIOMES, type BiomeId } from '../data/biomes'
 import type { MetaUpgradeId } from '../data/metaTree'
@@ -1028,8 +1028,8 @@ export default function App() {
               className="ghost-btn"
               data-testid="sell-tower"
               title={
-                selectedTower.shots === 0
-                  ? 'Full refund — this tower has not acted yet'
+                sellRefundPct(state, selectedTower) === 100
+                  ? 'Full refund of build and tier costs'
                   : `Towers that have acted refund ${SELL_REFUND_PCT}% of build and tier costs. Specialization and enhancement gold is not returned`
               }
               onClick={() => {
@@ -1039,10 +1039,10 @@ export default function App() {
             >
               Sell (⛀{' '}
               {Math.floor(
-                (towerInvested(selectedTower.type, selectedTower.tier) * (selectedTower.shots === 0 ? 100 : SELL_REFUND_PCT)) /
+                (towerInvested(selectedTower.type, selectedTower.tier) * sellRefundPct(state, selectedTower)) /
                   100,
               )}
-              {selectedTower.shots === 0 && ' · full refund'}) <kbd className="key-hint">{(settings.keyBindings.x ?? 'x').toUpperCase()}</kbd>
+              {sellRefundPct(state, selectedTower) === 100 && ' · full refund'}) <kbd className="key-hint">{(settings.keyBindings.x ?? 'x').toUpperCase()}</kbd>
             </button>
             </div>
           </aside>

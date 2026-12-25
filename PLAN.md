@@ -84,6 +84,9 @@ and the release profile for current measurements.
 >   for gold. Rules 11 wakes another every seven waves (4, 11, 18, ...), its
 >   gift read beside the seed: gold, Spire HP, or a lasting +20% damage for
 >   the towers that stood guard. Losing or ignoring one costs nothing.
+> - **Formation and hand relics** (rules 11): Lone Sentinel, Phalanx, Burning
+>   Glass, Headsman's Due and Caravan reward layout or the player's own aim.
+>   Older runs never draw them (`relicPool`).
 > - **Contracts** (`src/data/contracts.ts`, `src/engine/contracts.ts`): three
 >   standing per-run goals held in `MetaState`, drawn from the account's own
 >   record so a reload cannot reroll them, with target and pay fixed at the

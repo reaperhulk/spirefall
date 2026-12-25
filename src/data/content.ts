@@ -356,6 +356,12 @@ export interface RelicDef {
   rarity: RelicRarity
 }
 
+export const LONE_SENTINEL_PCT = 35
+export const PHALANX_PCT = 8
+export const BURNING_GLASS_PCT = 25
+export const HEADSMAN_BOUNTY_MULT = 3
+export const HEADSMAN_COOLDOWN_TICKS = 90
+
 export const RELICS: Record<RelicId, RelicDef> = {
   piercing_arrows: { name: 'Piercing Arrows', description: 'Arrow towers deal +40% damage.', rarity: 'rare' },
   heavy_powder: { name: 'Heavy Powder', description: 'Cannon splash radius +30%.', rarity: 'rare' },
@@ -423,6 +429,13 @@ export const RELICS: Record<RelicId, RelicDef> = {
   },
   shatter: { name: 'Shatter', description: 'Slowed enemies take +20% damage.', rarity: 'rare' },
   soul_harvest: { name: 'Soul Harvest', description: 'Every 100th kill knits the Spire +1 HP.', rarity: 'legendary' },
+  // ------ Formation and hand: relics that ask for a different layout, or for
+  // more of the player's own aim (in the pool since rules 11).
+  lone_sentinel: { name: 'Lone Sentinel', description: `Towers with no other tower in the eight cells around them deal +${LONE_SENTINEL_PCT}% damage.`, rarity: 'rare' },
+  phalanx: { name: 'Phalanx', description: `Towers deal +${PHALANX_PCT}% damage for each side that touches a tower of the same kind.`, rarity: 'rare' },
+  burning_glass: { name: 'Burning Glass', description: `Enemies your Spire beam is crossing take +${BURNING_GLASS_PCT}% damage from towers.`, rarity: 'rare' },
+  headsmans_due: { name: "Headsman's Due", description: `Executions pay ${HEADSMAN_BOUNTY_MULT}× their bonus and take ${HEADSMAN_COOLDOWN_TICKS / 30}s off every ability.`, rarity: 'common' },
+  caravan: { name: 'Caravan', description: 'Selling any tower refunds its full build and tier price.', rarity: 'common' },
 }
 
 export const RELIC_IDS = Object.keys(RELICS) as RelicId[]

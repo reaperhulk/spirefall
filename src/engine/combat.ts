@@ -10,6 +10,9 @@ import {
   BLIZZARD_SPLASH_TICKS_PCT,
   BREAKER_DAMAGE_PCT,
   CAPACITOR_DAMAGE_PCT,
+  BURNING_GLASS_PCT,
+  LONE_SENTINEL_PCT,
+  PHALANX_PCT,
   BEAM_COOL_PER_TICK,
   BEAM_DAMAGE_PER_TICK,
   BEAM_HEAT_MAX,
@@ -101,6 +104,24 @@ export function veteranDamagePct(state: RunState, tower: Tower): number {
   return (state.mods.veteranDamagePct ?? 0) * veterancyStars(tower.kills)
 }
 
+// Lone Sentinel and Phalanx read the ground around a tower. They pull against
+// each other: one pays for distance, the other for walls of the same kind.
+export function formationPct(state: RunState, tower: Tower): number {
+  const alone = state.relics.includes('lone_sentinel')
+  const ranks = state.relics.includes('phalanx')
+  if (!alone && !ranks) return 0
+  let near = 0
+  let beside = 0
+  for (const other of state.towers) {
+    const dx = Math.abs(other.cell.cx - tower.cell.cx)
+    const dy = Math.abs(other.cell.cy - tower.cell.cy)
+    if (dx + dy === 0 || dx > 1 || dy > 1) continue
+    near += 1
+    if (dx + dy === 1 && other.type === tower.type) beside += 1
+  }
+  return (alone && near === 0 ? LONE_SENTINEL_PCT : 0) + (ranks ? PHALANX_PCT * beside : 0)
+}
+
 export interface DamagePart {
   source: string
   pct: number
@@ -130,6 +151,8 @@ export function damageBreakdown(
   const veteran = veteranDamagePct(state, tower)
   if (veteran > 0) parts.push({ source: `Battle-Hardened ${'★'.repeat(veterancyStars(tower.kills))}`, pct: veteran })
   if (tower.sworn) parts.push({ source: 'Sworn (shrine)', pct: SWORN_DAMAGE_PCT })
+  const formation = formationPct(state, tower)
+  if (formation > 0) parts.push({ source: 'Formation (relic)', pct: formation })
   const aura = beaconAuraPct(state, tower)
   if (aura > 0) parts.push({ source: 'Beacon aura', pct: aura })
   // Lance ramp: the LIVE stack count, so the panel reads what the next shot
@@ -476,7 +499,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
       }
     }
     if (siegeBurst || stormBurst) events.push({ type: 'doctrine_trigger', doctrine: siegeBurst ? 'siege' : 'storm', id: tower.id, at: origin })
-    const pct = effectiveDamagePct(state, tower.type) + ENHANCE_DAMAGE_PCT * tower.enhance + beaconAuraPct(state, tower) + veteranDamagePct(state, tower) + (tower.sworn ? SWORN_DAMAGE_PCT : 0)
+    const pct = effectiveDamagePct(state, tower.type) + ENHANCE_DAMAGE_PCT * tower.enhance + beaconAuraPct(state, tower) + veteranDamagePct(state, tower) + (tower.sworn ? SWORN_DAMAGE_PCT : 0) + formationPct(state, tower)
     let baseDamage = Math.floor((def.damage * pct) / 100)
     if (tower.spec === 'mortar') baseDamage = Math.floor((baseDamage * MORTAR_DAMAGE_PCT) / 100)
     else if (tower.spec === 'breaker') baseDamage = Math.floor((baseDamage * BREAKER_DAMAGE_PCT) / 100)
@@ -554,6 +577,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
       const crystals = modernRules(state) && state.doctrine === 'shatter' && isHeavy(tower.type) ? enemy.frostStacks ?? 0 : 0
       bonus += crystals * 20
       if (enemy.id === target.id) bonus += (siegeBurst ? 40 : 0) + (stormBurst ? 75 : 0)
+      if (enemy.litTick !== undefined && enemy.litTick >= state.tick - 1) bonus += BURNING_GLASS_PCT
       if (stormCoils) bonus += STORM_COILS_PCT_PER_STACK * enemy.overcharge
       let preCrit = bonus > 0 ? Math.floor((baseDamage * (100 + bonus)) / 100) : baseDamage
       if (scalePct !== 100) preCrit = Math.floor((preCrit * scalePct) / 100)
@@ -1096,9 +1120,11 @@ export function beamFire(state: RunState, map: MapDef, events: GameEvent[]): voi
   }
   const from = cellCenter(map.spire)
   const rSq = BEAM_RADIUS * BEAM_RADIUS
+  const glass = state.relics.includes('burning_glass')
   for (const e of state.enemies) {
     if (e.hp <= 0 || e.phased) continue
     if (distSqToSegment(e.pos, from, state.beamTarget) <= rSq) {
+      if (glass) e.litTick = state.tick
       // The beam SOFTENS — it never lands the killing blow, leaving every
       // target at 1 HP for a tower (or your own execute) to finish.
       //

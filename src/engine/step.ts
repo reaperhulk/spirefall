@@ -14,6 +14,8 @@ import {
   enhanceCost,
   COMBO_WINDOW_TICKS,
   EXECUTE_BONUS_PCT,
+  HEADSMAN_BOUNTY_MULT,
+  HEADSMAN_COOLDOWN_TICKS,
   EXECUTE_COOLDOWN_TICKS,
   EXECUTE_THRESHOLD_PCT,
   hpGrowthPct,
@@ -69,17 +71,7 @@ import { guardShrine, settleShrine } from './shrine'
 import { canPlaceTower, cellCenter, distSq, inBounds } from './grid'
 import { getRunMap } from './mapgen'
 import type { MapDef } from '../data/maps'
-import type { PendingSpawn,
-  AffixId,
-  CataclysmId,
-  ChampionTrait, Command,
-  EnemyType,
-  GameEvent,
-  RelicId,
-  RunState,
-  StepResult,
-  Targeting,
-} from './types'
+import type { AbilityId, AffixId, CataclysmId, ChampionTrait, Command, EnemyType, GameEvent, PendingSpawn, RelicId, RunState, StepResult, Targeting, Tower } from './types'
 import { nextInt } from './rng'
 import { encounterHp, bossForWave, affixHpPct, affixSpeedPct, drawBoonOffer, generateWave, type GeneratedWave } from './waves'
 
@@ -356,7 +348,9 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       if (enemy.hp * 100 > enemy.maxHp * EXECUTE_THRESHOLD_PCT) return reject(command, 'not wounded enough', events)
       // The finish: hp to zero — collectDead books the kill exactly like any
       // other (bounty, combo, tallies) — plus the bonus for the aimed hand.
-      const bonus = Math.floor((ENEMIES[enemy.type].bounty * EXECUTE_BONUS_PCT) / 100)
+      const headsman = s.relics.includes('headsmans_due')
+      const bonus = Math.floor((ENEMIES[enemy.type].bounty * EXECUTE_BONUS_PCT) / 100) * (headsman ? HEADSMAN_BOUNTY_MULT : 1)
+      if (headsman) for (const id of Object.keys(s.abilities) as AbilityId[]) s.abilities[id] = Math.max(0, s.abilities[id]! - HEADSMAN_COOLDOWN_TICKS)
       enemy.hp = 0
       s.gold += bonus
       // Quick Hands (Ash) shortens the blade's recovery.
@@ -388,7 +382,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       const tower = s.towers[index]!
       // A tower that never acted (no shots; for mints, no payouts) sells for
       // its full price — misplacements are a free undo until it does something.
-      const refundPct = tower.shots === 0 ? 100 : SELL_REFUND_PCT
+      const refundPct = sellRefundPct(s, tower)
       const refund = Math.floor((towerInvested(tower.type, tower.tier) * refundPct) / 100)
       s.towers.splice(index, 1)
       s.gold += refund
@@ -907,6 +901,11 @@ function offerRelics(s: RunState, events: GameEvent[], size: number, spoils: boo
 // a wave-12 one while the tree's prices climbed geometrically. Every wave
 // cleared past the account's best (the frontier) pays a bonus on top.
 // Relic Cartography widens every offer by one.
+/** What selling this tower returns of its build and tier price. */
+export function sellRefundPct(s: RunState, tower: Tower): number {
+  return tower.shots === 0 || s.relics.includes('caravan') ? 100 : SELL_REFUND_PCT
+}
+
 export function relicOfferSize(s: RunState): number {
   return RELIC_OFFER_SIZE + (s.mods.relicChoices ?? 0)
 }
