@@ -399,6 +399,45 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
         }
         break
       }
+      case 'triumph': {
+        // Dawn off the Spire: a pillar of light, rings rolling back down the
+        // road the horde took, and embers going up like lanterns.
+        if (!fx.at) break
+        const x = px(fx.at.x), y = px(fx.at.y)
+        const swell = Math.min(1, age * 5) * Math.min(1, fade * 3)
+        const pillar = ctx.createLinearGradient(x - 26, 0, x + 26, 0)
+        pillar.addColorStop(0, 'rgba(255, 224, 160, 0)')
+        pillar.addColorStop(0.5, 'rgba(255, 240, 205, 0.75)')
+        pillar.addColorStop(1, 'rgba(255, 224, 160, 0)')
+        ctx.globalAlpha = swell
+        ctx.fillStyle = pillar
+        ctx.fillRect(x - 26, 0, 52, y + 10)
+        glow(ctx, x, y, 90, '#ffd67a', swell * 0.8)
+        if (settings.reducedMotion) break
+        ctx.strokeStyle = '#ffe0a0'
+        for (const delay of [0, 0.16, 0.32]) {
+          const wave = (age - delay) / 0.6
+          if (wave <= 0 || wave >= 1) continue
+          ctx.globalAlpha = (1 - wave) * 0.6
+          ctx.lineWidth = 1 + 3 * (1 - wave)
+          circle(ctx, x, y, 20 + wave * CELL_PX * 24)
+          ctx.stroke()
+        }
+        ctx.lineWidth = 1
+        const board = getRunMap(session.state)
+        for (let i = 0; i < 44; i++) {
+          const life = age * 1.5 - ((i * 37) % 50) / 100
+          if (life <= 0 || life >= 1) continue
+          const ex = ((i * 149) % 100) / 100 * board.width * CELL_PX + Math.sin(life * 5 + i) * 9
+          const ey = board.height * CELL_PX * (1.02 - life * (0.5 + (i % 5) * 0.1))
+          ctx.globalAlpha = Math.sin(life * Math.PI)
+          ctx.fillStyle = i % 3 ? '#ffd67a' : '#ff9e64'
+          circle(ctx, ex, ey, 1.4 + (i % 3) * 0.7)
+          ctx.fill()
+          if (i % 4 === 0) glow(ctx, ex, ey, 9, '#ffb45c', 0.5)
+        }
+        break
+      }
       case 'banner': {
         if (!fx.text) break
         const map = getRunMap(session.state)

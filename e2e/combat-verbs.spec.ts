@@ -260,13 +260,17 @@ test('endless: a Cataclysm strike offers two dooms; the wave is gated until you 
   const offer = await page.evaluate(() => window.__harness.getState() as unknown as { cataclysmOffer: string[] | null })
   expect(offer.cataclysmOffer).toHaveLength(2)
 
+  // The win is answered first: no doom is asked for on top of the victory.
+  await expect(page.getByTestId('victory-prompt')).toBeVisible()
+  await expect(page.getByTestId('cataclysm-modal')).not.toBeVisible()
+  await page.getByTestId('continue-endless').click()
+
   // The modal offers exactly the two dooms; picking one applies it and
   // reopens the road (start_wave un-gates).
   await expect(page.getByTestId('cataclysm-modal')).toBeVisible()
   const pick = offer.cataclysmOffer![0]!
   await page.getByTestId(`cataclysm-${pick}`).click()
   await expect(page.getByTestId('cataclysm-modal')).not.toBeVisible()
-  await page.getByTestId('continue-endless').click() // the victory prompt was underneath
   const after = await page.evaluate(() => window.__harness.getState() as unknown as { cataclysms: string[]; cataclysmOffer: string[] | null })
   expect(after.cataclysms).toEqual([pick])
   expect(after.cataclysmOffer).toBeNull()

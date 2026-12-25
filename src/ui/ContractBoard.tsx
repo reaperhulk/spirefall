@@ -45,7 +45,9 @@ export function ContractBoard({ meta, run, onSwap }: { meta: MetaState; run?: Ru
               {kept}/{STANDARD_CONTRACTS}
             </small>
           </span>
-          Keep {STANDARD_CONTRACTS} contracts to earn the <b>Battle Standard</b>, a banner that makes nearby towers reload 50% faster.
+          <span>
+            Keep {STANDARD_CONTRACTS} contracts to earn the <b>Battle Standard</b>, a banner that makes nearby towers reload 50% faster.
+          </span>
         </p>
       )}
     </section>

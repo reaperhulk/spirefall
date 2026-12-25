@@ -2,6 +2,7 @@ import { DefenseCoverage } from './DefenseCoverage'
 import { RunLessons } from './RunLessons'
 import { useEffect, useRef, useState } from 'react'
 import { drawRunCard, challengeLink } from './runCard'
+import { RelicSigil } from './RelicSigil'
 import { CATACLYSMS, CRUCIBLE_HP_PCT_PER_RANK, CRUCIBLE_SPARK_PCT_PER_RANK, crucibleTiersAt, ENEMIES, RELIC_SEALS, RELICS, SPARKS_FRONTIER_BONUS, TOWERS, TRIAL_IDS, TRIALS } from '../data/content'
 import { BIOME_IDS, BIOMES, biomeUnlocked, type BiomeId } from '../data/biomes'
 import { ASCEND_KEEP_PCT, EMBER_LEGACY_KEEP_PCT_PER_LEVEL, EMBER_SPARKS_PER_ASH, EMBER_TREE, EMBERS_PER_VICTORY, type EmberUpgradeId } from '../data/emberTree'
@@ -278,6 +279,7 @@ function LoadoutChips({ relics, cataclysms }: { relics: RelicId[]; cataclysms: R
         <div className="loadout-row" data-testid="summary-relics">
           {relics.map((r) => (
             <span key={r} className={`loadout-chip rarity-${RELICS[r].rarity}`} title={RELICS[r].description}>
+              <RelicSigil id={r} />
               {RELICS[r].name}
             </span>
           ))}

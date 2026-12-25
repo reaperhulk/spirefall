@@ -41,6 +41,7 @@ export interface VisualEffect {
     | 'rise' // investment: sparks climb off the tower
     | 'dust' // a sale leaves a puff behind
     | 'collapse' // the Spire comes down
+    | 'triumph' // the Spire stands
     | 'coin' // gold: arcs from a mint payout / glints where an elite fell
   spec?: TowerSpecId
   from?: Vec
@@ -61,6 +62,9 @@ export interface LoggedCommand {
   tick: number
   command: Command
 }
+
+/** How long a win plays out on the board before the prompt. */
+export const TRIUMPH_MS = 2800
 
 const TICK_MS = 1000 / TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME = 24
@@ -558,6 +562,11 @@ export class GameSession {
             })
           }
           break
+        case 'victory_achieved':
+          this.effects = this.effects.filter((fx) => fx.kind !== 'banner')
+          this.banner('The Spire stands', `${this.state.kills.toLocaleString()} fell before it`, '#ffe0a0', TRIUMPH_MS)
+          this.effects.push({ kind: 'triumph', at: cellCenter(getRunMap(this.state).spire), t0: now, dur: TRIUMPH_MS })
+          break
         case 'run_ended':
           if (e.outcome === 'defeat' && !this.instant) {
             this.effects = this.effects.filter((fx) => fx.kind !== 'banner')
@@ -589,7 +598,7 @@ export class GameSession {
     }
     // Drop expired effects so the array never grows without bound.
     const alive = this.effects.filter(fx => now - fx.t0 < fx.dur + 100)
-    const important = (fx: VisualEffect) => ['spire_hit', 'banner', 'collapse', 'meteor', 'nova', 'gold_rush', 'heal'].includes(fx.kind) || (fx.kind === 'float' && !/^[+-]?[0-9]/.test(fx.text ?? ''))
+    const important = (fx: VisualEffect) => ['spire_hit', 'banner', 'collapse', 'triumph', 'meteor', 'nova', 'gold_rush', 'heal'].includes(fx.kind) || (fx.kind === 'float' && !/^[+-]?[0-9]/.test(fx.text ?? ''))
     this.effects = [...(settings.quietEffects ? [] : alive.filter(fx => !important(fx)).slice(graphicsState.reduced ? -48 : -192)), ...alive.filter(important).slice(-64)]
   }
 

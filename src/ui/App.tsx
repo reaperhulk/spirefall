@@ -69,7 +69,7 @@ import { type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
 import { useDialogFocus } from './useDialogFocus'
 import { parseRecording } from './validation'
-import { GameSession } from './session'
+import { GameSession, TRIUMPH_MS } from './session'
 import { explainRejection } from './rejections'
 import { dailySeed, loadDailyBest, loadDailyRaw, loadMapPref, loadTrialPref, MAP_PREF_KEY, newSeed, TRIAL_PREF_KEY, type DailyBest } from './prefs'
 import { ABILITY_HOTKEYS, ABILITY_KEYS, SPEEDS, TARGETING_OPTIONS, TOWER_KEYS, towerRole, upgradeDelta } from './towerCopy'
@@ -138,6 +138,13 @@ export default function App() {
     return () => window.clearTimeout(timer)
   }, [collapsing])
   const [victoryPrompt, setVictoryPrompt] = useState(false)
+  // A win watched live is seen on the board before anything is asked about it.
+  const [triumph, setTriumph] = useState(false)
+  useEffect(() => {
+    if (!triumph) return
+    const timer = setTimeout(() => setTriumph(false), settings.reducedMotion ? 900 : TRIUMPH_MS)
+    return () => clearTimeout(timer)
+  }, [triumph])
   const [showTree, setShowTree] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showStats, setShowStats] = useState(false)
@@ -343,6 +350,7 @@ export default function App() {
           saveNeeded = true
         } else if (e.type === 'victory_achieved') {
           setVictoryPrompt(true)
+          if (!session.instant) setTriumph(true)
           saveNeeded = true
         } else if (
           e.type === 'wave_started' ||
@@ -1148,9 +1156,9 @@ export default function App() {
       </section>
       </div>
 
-      {victoryPrompt && !summary && (
+      {victoryPrompt && !triumph && !summary && (
         <div className="modal-backdrop" data-testid="victory-prompt">
-          <div className="modal" role="dialog" aria-modal="true" aria-label="Victory">
+          <div className="modal victory-modal" role="dialog" aria-modal="true" aria-label="Victory">
             <h2>THE CYCLE BREAKS</h2>
             <p className="run-summary">Wave {VICTORY_WAVE} cleared — the Spire stands where every cycle before it fell.</p>
             <p className="run-flavor">
@@ -1188,7 +1196,7 @@ export default function App() {
           onReroll={focus => session.dispatch(focus ? {type:'reroll_relic',focus} : {type:'reroll_relic'})}
         />
       )}
-      {state.cataclysmOffer && !watching && !summary && (
+      {state.cataclysmOffer && !watching && !summary && !victoryPrompt && (
         <CataclysmModal
           options={state.cataclysmOffer}
           onChoose={(cataclysm) => session.dispatch({ type: 'choose_cataclysm', cataclysm })}

@@ -37,3 +37,8 @@
 }
 .relic-cards .relic-card > span:not(.reward-fit) { font-size: 13px; line-height: 1.45; color: #b3bdd2; }
 .relic-actions .ghost-btn { white-space: nowrap; font-size: 14px; }
+.relic-cards .relic-card.cataclysm-card { border-color: #7a3540; background: linear-gradient(#321820, #14121a 60%); }
+.relic-cards .relic-card.cataclysm-card strong { color: #ff9e64; }
+.relic-cards .relic-card.cataclysm-card:hover { border-color: #ff5f3c; }
+.loadout-chip:has(.relic-sigil) { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; }
+.loadout-chip .relic-sigil { width: 26px; height: 26px; }

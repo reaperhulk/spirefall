@@ -106,3 +106,9 @@
   font-size: 12px;
   color: #8a93ad;
 }
+
+/* The win, and it should look like one. */
+.victory-modal { border-color: #a87c30; background: radial-gradient(120% 60% at 50% 0, #46340f 0, #10151f 70%); box-shadow: 0 0 60px rgba(229, 176, 83, 0.25); text-align: center; animation: victory-rise 0.5s ease-out; }
+.victory-modal h2 { font-size: 30px; color: #ffe0a0; }
+@keyframes victory-rise { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { .victory-modal { animation: none; } }
