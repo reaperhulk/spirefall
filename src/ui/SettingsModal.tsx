@@ -6,6 +6,9 @@ import { ControlsSettings } from './ControlsSettings'
 import { settings, updateSettings } from './settings'
 import { exportSave, importSave } from './save'
 
+export type SettingsTab = 'options' | 'controls' | 'records' | 'saves'
+const TABS: readonly [SettingsTab, string][] = [['options', 'Options'], ['controls', 'Controls'], ['records', 'Records'], ['saves', 'Saves & replays']]
+
 function RunHistorySpark({ history }: { history: MetaState['history'] }) {
   const runs = history.slice(0, 20).reverse() // stored newest-first
   const w = 240
@@ -40,8 +43,42 @@ function RunHistorySpark({ history }: { history: MetaState['history'] }) {
   )
 }
 
-// The run's health timeline: one sample per cleared wave. Dips show exactly
-// which waves drew blood; the knit heal shows as slow recovery.
+// How far along a goal is, where the account already records it.
+function progressOf(id: string, meta: MetaState): { now: number; of: number } | null {
+  const wave = /^wave_(\d+)$/.exec(id)
+  if (wave) return { now: Math.min(meta.bestWave, Number(wave[1])), of: Number(wave[1]) }
+  if (id === 'worldwalker') return { now: BIOME_IDS.filter((b) => (meta.bestWaveByMap[b] ?? 0) >= 24).length, of: BIOME_IDS.length }
+  return null
+}
+
+function Achievements({ meta }: { meta: MetaState }) {
+  const earned = (id: string) => meta.achievements.includes(id)
+  const ordered = [...ACHIEVEMENTS].sort((a, b) => Number(earned(a.id)) - Number(earned(b.id)))
+  return (
+    <>
+      <h3>Achievements · {meta.achievements.length} of {ACHIEVEMENTS.length}</h3>
+      <ul className="achievement-list" data-testid="achievements">
+        {ordered.map((a) => {
+          const progress = earned(a.id) ? null : progressOf(a.id, meta)
+          return (
+            <li key={a.id} className={earned(a.id) ? 'earned' : ''}>
+              <strong>{a.name}</strong>
+              <span className="achievement-bounty">{earned(a.id) ? '✓ earned' : a.sparks > 0 ? `✦${a.sparks}` : ''}</span>
+              <span className="achievement-how">{a.description}</span>
+              {progress !== null && (
+                <span className="achievement-progress">
+                  <i style={{ width: `${(progress.now / progress.of) * 100}%` }} />
+                  <b>{progress.now}/{progress.of}</b>
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
 export function SettingsModal({
   meta,
   volume,
@@ -83,6 +120,7 @@ export function SettingsModal({
   onClose: () => void
   askConfirm: (message: string, action: () => void) => void
 }) {
+  const [tab, setTab] = useState<SettingsTab>('options')
   const [transferCode, setTransferCode] = useState('')
   const [exportFailed, setExportFailed] = useState(false)
   const [importFailed, setImportFailed] = useState(false)
@@ -92,14 +130,23 @@ export function SettingsModal({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="modal"
+        className="modal settings-modal"
         onClick={(e) => e.stopPropagation()}
         data-testid="settings-modal"
         role="dialog"
         aria-modal="true"
         aria-label="Settings"
       >
-        <h2>Settings</h2>
+        <div className="modal-head">
+          <h2>Settings</h2>
+          <div className="tab-bar settings-tabs" role="tablist" aria-label="Settings sections">
+            {TABS.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} className={`tab${tab === id ? ' active' : ''}`} data-testid={`settings-${id}`} onClick={() => setTab(id)}>{label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="settings-body" role="tabpanel">
+        {tab === 'options' && <>
         <label className="settings-row">
           Sound volume
           <input
@@ -162,17 +209,26 @@ export function SettingsModal({
           </select>
           <span className="settings-note">Low reduces resolution and routine effects. Danger cues remain visible.</span>
         </label>
+        </>}
+        {tab === 'controls' && <>
         <ControlsSettings onChange={() => refreshControls(value => value + 1)} />
-        <h3>Records</h3>
+        <h3>Keyboard shortcuts</h3>
+        <div className="shortcuts-grid">
+          {SHORTCUTS.map(([keys, what]) => (
+            <div key={keys} className="shortcut-row">
+              <kbd className="key-hint">{keys}</kbd>
+              <span>{what}</span>
+            </div>
+          ))}
+        </div>
+        </>}
+        {tab === 'records' && <>
         <div className="records-row" data-testid="records">
           <span>Best wave <strong>{meta.bestWave}</strong></span>
           <span>Runs <strong>{meta.runs}</strong></span>
           <span>Victories <strong>{meta.victories}</strong></span>
           <span>Kills <strong>{meta.lifetimeKills.toLocaleString()}</strong></span>
           <span>Ascensions <strong>{meta.ascensions}</strong></span>
-          <span>
-            Achievements <strong>{meta.achievements.length}/{ACHIEVEMENTS.length}</strong>
-          </span>
         </div>
         {Object.keys(meta.bestWaveByMap).length > 0 && (
           <div className="records-row" data-testid="map-records">
@@ -185,17 +241,6 @@ export function SettingsModal({
             )}
           </div>
         )}
-        <div className="achievement-grid">
-          {ACHIEVEMENTS.map((a) => (
-            <span
-              key={a.id}
-              className={`unlock-chip${meta.achievements.includes(a.id) ? '' : ' locked'}`}
-              title={`${a.description}${a.sparks > 0 ? ` (+✦${a.sparks})` : ''}`}
-            >
-              {meta.achievements.includes(a.id) ? '🏅' : '🔒'} {a.name}
-            </span>
-          ))}
-        </div>
         {meta.history.length > 1 && <RunHistorySpark history={meta.history} />}
         {meta.history.length > 0 && (
           <table className="history-table">
@@ -215,6 +260,9 @@ export function SettingsModal({
             </tbody>
           </table>
         )}
+        <Achievements meta={meta} />
+        </>}
+        {tab === 'saves' && <>
         <h3>Save transfer</h3>
         <div className="transfer-row">
           <button
@@ -299,14 +347,7 @@ export function SettingsModal({
             </span>
           )}
         </div>
-        <h3>Keyboard shortcuts</h3>
-        <div className="shortcuts-grid">
-          {SHORTCUTS.map(([keys, what]) => (
-            <div key={keys} className="shortcut-row">
-              <kbd className="key-hint">{keys}</kbd>
-              <span>{what}</span>
-            </div>
-          ))}
+        </>}
         </div>
         <button className="ghost-btn" onClick={onClose}>
           Close

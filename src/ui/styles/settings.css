@@ -1,0 +1,71 @@
+/* Settings: one job per tab, one grid for every row. */
+.settings-modal { max-width: 760px; height: 85vh; }
+.modal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.settings-tabs { flex-wrap: wrap; margin: 0; }
+.settings-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 6px; }
+.settings-body .achievement-list { flex: none; }
+
+.settings-body .settings-row {
+  display: grid;
+  grid-template-columns: 170px 200px minmax(0, 1fr);
+  gap: 14px;
+  min-height: 32px;
+}
+.settings-row input[type='range'] { width: 100%; accent-color: #7dcfff; }
+.settings-row input[type='checkbox'], .control-settings input[type='checkbox'] {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid #435069;
+  border-radius: 11px;
+  background: #1a2130;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.settings-row input[type='checkbox']::after, .control-settings input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 14px;
+  border-radius: 50%;
+  background: #8a93ad;
+  transition: transform 0.15s, background 0.15s;
+}
+.settings-row input[type='checkbox']:checked, .control-settings input[type='checkbox']:checked { background: #1d3b26; border-color: #9ece6a; }
+.settings-row input[type='checkbox']:checked::after, .control-settings input[type='checkbox']:checked::after { transform: translateX(18px); background: #9ece6a; }
+.settings-row select, .control-settings input:not([type='checkbox']) {
+  background: #1a2130;
+  color: #d8dee9;
+  border: 1px solid #435069;
+  border-radius: 6px;
+  font: inherit;
+}
+.settings-row select { width: 110px; min-height: 32px; padding: 2px 8px; }
+.settings-note { color: #8a93ad; }
+
+.control-settings { margin: 0; padding: 12px 16px 16px; border-color: #2c3448; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); font-size: 14px; }
+.control-settings legend { color: #e5c07b; padding: 0 6px; }
+.control-settings p { grid-column: 1 / -1; margin: 0; color: #8a93ad; font-size: 13px; }
+.control-settings label { justify-content: space-between; }
+.control-settings input:not([type='checkbox']) { width: 40px; min-height: 36px; font-weight: 700; }
+
+.achievement-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+.achievement-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-content: start; padding: 9px 12px; border: 1px solid #263044; border-radius: 8px; background: #131a26; font-size: 13px; }
+.achievement-list li.earned { border-color: #8a6a2a; background: #1f1b12; }
+.achievement-list strong { color: #d8dee9; }
+.achievement-list .earned strong, .achievement-bounty { color: #e5c07b; }
+.achievement-how { grid-column: 1 / -1; color: #97a2ba; font-size: 12px; line-height: 1.4; }
+.achievement-progress { grid-column: 1 / -1; position: relative; height: 16px; border-radius: 8px; background: #0b0f18; overflow: hidden; }
+.achievement-progress i { position: absolute; inset: 0 auto 0 0; background: #35506e; }
+.achievement-progress b { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 16px; color: #d8dee9; }
+
+@media (max-width: 640px) {
+  .settings-tabs .tab { padding: 8px 6px; font-size: 13px; }
+  .settings-modal { height: 92dvh; padding: 14px; width: calc(100% - 16px); max-height: 92dvh; }
+  .settings-body .settings-row { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .settings-body .settings-row input[type='range'] { width: 130px; }
+  .settings-body .settings-row .settings-value { display: none; }
+  .settings-body .settings-row .settings-note { grid-column: 1 / -1; }
+}

@@ -1,6 +1,6 @@
-/* The battle brief fills the column under the shop on wide screens. Phones
-   and short windows keep that room for the board, so it is not rendered
-   where the shop itself is a drawer. */
+/* The battle brief fills the column under the shop on wide screens, and the
+   empty band above the board on tall portrait ones. Short windows keep that
+   room for the board. */
 .side-brief {
   display: none;
 }
@@ -16,20 +16,37 @@
     flex: none;
   }
 
-  .side-brief {
+  .side-brief.at-side {
     display: block;
-    flex: 0 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    padding: 10px 12px;
-    background: #10161f;
-    border: 1px solid #232c3d;
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.45;
-    color: #a9b5c6;
   }
+}
+
+@media (max-width: 999px) and (min-height: 700px) and (orientation: portrait) {
+  .side-brief.at-board {
+    display: block;
+  }
+
+  /* The board keeps its full width; the brief only gets what is left. */
+  .battlefield-column > .battlefield-space {
+    flex: 1 0 calc((100vw - 16px) * 14 / 24 + 40px);
+  }
+
+  .battlefield-column > .side-brief {
+    flex: 0 1 auto;
+  }
+}
+
+.side-brief {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 10px 12px;
+  background: #10161f;
+  border: 1px solid #232c3d;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #a9b5c6;
 }
 
 .side-brief h3 {

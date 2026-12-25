@@ -119,6 +119,7 @@ test('save transfer: export a code, wipe, import restores progress', async ({ pa
   await expect.poll(async () => (await page.evaluate(() => window.__harness.snapshot())).towers).toBe(1)
 
   await clickMenu(page, 'open-settings')
+  await page.getByTestId('settings-saves').click()
   await page.getByTestId('export-save').click()
   const code = await page.getByTestId('transfer-code').inputValue()
   expect(code.length).toBeGreaterThan(50)
@@ -129,6 +130,7 @@ test('save transfer: export a code, wipe, import restores progress', async ({ pa
   await page.waitForSelector('[data-testid="playfield"]')
   expect((await page.evaluate(() => window.__harness.snapshot())).towers).toBe(0)
   await clickMenu(page, 'open-settings')
+  await page.getByTestId('settings-saves').click()
   await page.getByTestId('transfer-code').fill(code)
   await page.getByTestId('import-save').click()
   await page.getByTestId('confirm-yes').click() // in-app confirm, not window.confirm
@@ -137,6 +139,7 @@ test('save transfer: export a code, wipe, import restores progress', async ({ pa
 
   // Garbage codes are rejected without nuking anything.
   await clickMenu(page, 'open-settings')
+  await page.getByTestId('settings-saves').click()
   await page.getByTestId('transfer-code').fill('not-a-save')
   await page.getByTestId('import-save').click()
   await page.getByTestId('confirm-yes').click()
@@ -238,6 +241,7 @@ test('planning pauses combat and remapped hold-beam controls remain usable', asy
   await clickMenu(page, 'open-settings')
   await expect(page.getByTestId('settings-modal')).toBeVisible()
   const pausedTick = (await page.evaluate(() => window.__harness.snapshot())).tick
+  await page.getByTestId('settings-controls').click()
   await page.getByRole('textbox', { name: 'Beam key', exact: true }).fill('j')
   await page.getByLabel('Hold beam key', {exact:true}).check()
   await page.keyboard.press('Tab')

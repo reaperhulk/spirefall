@@ -762,7 +762,8 @@ export default function App() {
       <div className="play-layout">
       <section className="battlefield-column" aria-label="Battlefield and wave planning">
       {!compactLandscape && scouting}
-      <div className="battlefield-space">
+      {!selectedTower && <SideBrief place="board" state={state} tower={shopSelection ?? shopHover} enemy={focusedEnemy} preview={preview} />}
+        <div className="battlefield-space">
       <main className={`board${shopSelection || abilitySelection ? ' placing' : ''}`}>
         <GameCanvas
           onObserve={(state, identity) => sfx.observe(state, identity)}

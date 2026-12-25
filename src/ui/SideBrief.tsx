@@ -5,7 +5,8 @@ import { enemyColor } from './render'
 import { threatsOf } from './threats'
 import { towerRole } from './towerCopy'
 
-// The space under the shop on wide screens, answering whatever the player is
+// The space under the shop on wide screens, and above the board on tall
+// phones, answering whatever the player is
 // about to ask: what does this tower do, what is that creature, is my defense
 // ready for the next wave, and what is still out there.
 
@@ -98,7 +99,8 @@ function Readiness({ state, types }: { state: RunState; types: EnemyType[] }) {
   )
 }
 
-export function SideBrief({ state, tower, enemy, preview }: {
+export function SideBrief({ state, tower, enemy, preview, place = 'side' }: {
+  place?: 'side' | 'board'
   state: RunState
   tower: TowerType | null
   enemy: Enemy | undefined
@@ -146,7 +148,7 @@ export function SideBrief({ state, tower, enemy, preview }: {
     )
   } else return null
   return (
-    <section className="side-brief" aria-label="Battle brief" data-testid="side-brief">
+    <section className={`side-brief at-${place}`} aria-label="Battle brief" data-testid={`${place}-brief`}>
       {body}
     </section>
   )

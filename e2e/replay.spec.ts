@@ -94,6 +94,7 @@ test('watch replay: the last run replays deterministically to the same outcome',
 
   await page.keyboard.press('?')
   await expect(page.getByTestId('settings-modal')).toBeVisible()
+  await page.getByTestId('settings-saves').click()
   await page.getByTestId('replay-import').fill(shared)
   await page.getByTestId('watch-imported').click()
   await expect(page.getByTestId('replay-banner')).toBeVisible()

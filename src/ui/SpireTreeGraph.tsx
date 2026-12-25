@@ -19,14 +19,20 @@ import type { MetaState } from '../engine/types'
 // getByTestId all work exactly as they do everywhere else in the app.
 //
 // Coordinates are authored in the data (0-100 in both axes, `wide` and
-// `compact` layouts) and never computed here — the shape is a design
-// decision, reviewable in a diff.
+// `compact` layouts); this file only stretches that square to the shape of
+// the screen, so labels and prices have room around every node.
 
 const ROOT = { wide: { x: 53, y: 93 }, compact: { x: 50, y: 4 } }
 
 // Node radius and the viewBox padding around the authored 0-100 space.
-const R = 2.7
+const R = 4.1
 const PAD = 8
+const STRETCH = { wide: { x: 2.05, y: 1.02 }, compact: { x: 1, y: 1.5 } }
+
+function place(at: { x: number; y: number }, compact: boolean): { x: number; y: number } {
+  const by = compact ? STRETCH.compact : STRETCH.wide
+  return { x: at.x * by.x, y: at.y * by.y }
+}
 
 export type NodeState =
   | 'locked' // branch gate unpaid
@@ -46,11 +52,11 @@ export function nodeState(meta: MetaState, node: MetaNodeDef): NodeState {
 }
 
 function pos(node: MetaNodeDef, compact: boolean): { x: number; y: number } {
-  return compact ? node.compact : node.wide
+  return place(compact ? node.compact : node.wide, compact)
 }
 
 function rootPos(compact: boolean): { x: number; y: number } {
-  return compact ? ROOT.compact : ROOT.wide
+  return place(compact ? ROOT.compact : ROOT.wide, compact)
 }
 
 // Wide fans out, so straight lines read fine. Stacked (compact) they would
@@ -125,7 +131,12 @@ export function SpireTreeGraph({
   // What the last purchase cost, floating off the node it bought.
   const [spent, setSpent] = useState<{ id: MetaUpgradeId; cost: number; key: number } | null>(null)
   const spendKey = useRef(0)
-  const prevUnlocked = useRef<Set<MetaUpgradeId>>(new Set())
+  // Nodes already open when the screen appears are not news: only a purchase
+  // made here may play the reveal.
+  const [openAtStart] = useState(
+    () => new Set<MetaUpgradeId>(META_TREE.filter((n) => isNodeUnlocked(meta, n.id)).map((n) => n.id)),
+  )
+  const prevUnlocked = useRef(openAtStart)
   const timers = useRef<number[]>([])
 
   useEffect(() => {
@@ -170,7 +181,7 @@ export function SpireTreeGraph({
     <div className="tree-graph-wrap" data-testid="tree-graph">
       <svg
         className="tree-graph"
-        viewBox={`${-PAD} ${-PAD} ${100 + PAD * 2} ${(compact ? 125 : 100) + PAD * 2}`}
+        viewBox={compact ? `-2 -4 104 200` : `${-PAD} 0 ${205 + PAD * 2} 104`}
         role="group"
         aria-label="The Spire Tree"
       >
@@ -194,9 +205,9 @@ export function SpireTreeGraph({
             <circle
               key={`pool-${branch}`}
               className="tree-pool"
-              cx={[20, 54, 86][i]}
+              cx={[41, 111, 176][i]}
               cy={52}
-              r={26}
+              r={46}
               fill={`url(#pool-${branch})`}
             />
           ))}
@@ -204,8 +215,8 @@ export function SpireTreeGraph({
           <circle
             key={`ember-${i}`}
             className="tree-ember"
-            cx={e.x}
-            cy={e.y}
+            cx={place(e, compact).x}
+            cy={place(e, compact).y}
             r={0.5}
             style={{ animationDuration: `${e.d}s`, animationDelay: `${e.delay}s` }}
           />
@@ -213,6 +224,9 @@ export function SpireTreeGraph({
 
         {/* Edges first, so nodes sit on top of their own lines. */}
         {META_TREE.map((node) => {
+          // Stacked, only the first branch sits under the Spire; trunks to the
+          // others would run straight through its nodes.
+          if (compact && node.parent === undefined && node.branch !== 'iron') return null
           const from = node.parent === undefined ? root : pos(metaNode(node.parent), compact)
           const to = pos(node, compact)
           const open = isNodeUnlocked(meta, node.id)
@@ -233,14 +247,15 @@ export function SpireTreeGraph({
         })}
 
         {/* The Spire itself: the root every branch hangs from. */}
-        <circle className="tree-root" cx={root.x} cy={root.y} r={R * 1.25} />
-        <text className="tree-root-label" x={root.x} y={root.y + R * 3} textAnchor="middle">
+        <circle className="tree-root" cx={root.x} cy={root.y} r={R * 0.95} />
+        <text className="tree-root-label" x={root.x + R * 1.6} y={root.y + 1}>
           THE SPIRE
         </text>
 
         {META_TREE.map((node) => {
           const state = nodeState(meta, node)
           const level = metaLevel(meta, node.id)
+          const cost = metaUpgradeCost(meta, node.id)
           const p = pos(node, compact)
           const revealing = charging.includes(node.id)
           return (
@@ -250,7 +265,7 @@ export function SpireTreeGraph({
               transform={`translate(${p.x} ${p.y})`}
             >
               {/* The hit target is a real button so focus and keys work. */}
-              <circle className="tree-gnode-halo" r={R * 1.9} />
+              <circle className="tree-gnode-halo" r={R * 1.45} />
               {node.keystone === true ? (
                 // A diamond by geometry, not by a CSS transform: the punch
                 // and reveal animations both animate `transform`, and a
@@ -262,24 +277,23 @@ export function SpireTreeGraph({
               ) : (
                 <circle className="tree-gnode-face" r={R} />
               )}
-              {level > 0 && <circle className="tree-gnode-fill" r={R * 0.55} />}
               {/* Progress arc: how far into this node you are, read at a
                   glance instead of parsed from "4/8". */}
               {node.maxLevel > 1 && level > 0 && (
                 <circle
                   className="tree-gnode-arc"
-                  r={R * 1.35}
-                  strokeDasharray={`${(level / node.maxLevel) * 2 * Math.PI * R * 1.35} 999`}
+                  r={R * 1.18}
+                  strokeDasharray={`${(level / node.maxLevel) * 2 * Math.PI * R * 1.18} 999`}
                   transform="rotate(-90)"
                 />
               )}
               <circle
                 className="tree-gnode-hit"
-                r={R * 2.2}
+                r={R * 1.7}
                 data-testid={`gnode-${node.id}`}
                 tabIndex={0}
                 role="button"
-                aria-label={`${node.name} — ${state}`}
+                aria-label={`${node.name} — ${state}${cost === null ? '' : `, ${cost} Sparks`}`}
                 onClick={() => setSelected(node.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -288,19 +302,24 @@ export function SpireTreeGraph({
                   }
                 }}
               />
-              <text className="tree-gnode-label" y={R * 2.3} textAnchor="middle">
+              <text className="tree-gnode-label" y={R * 1.95} textAnchor="middle">
                 {node.short}
               </text>
+              {/* The price is the question this screen answers, so it is on
+                  the node rather than one click away. */}
+              {cost !== null && state !== 'locked' && state !== 'keystone-out' && (
+                <text className="tree-gnode-price" y={R * 1.95 + 3} textAnchor="middle">
+                  ✦{cost.toLocaleString()}
+                </text>
+              )}
               {spent !== null && spent.id === node.id && (
                 <text key={spent.key} className="tree-gnode-spent" y={-R * 2.6} textAnchor="middle">
                   −✦{spent.cost}
                 </text>
               )}
-              {node.maxLevel > 1 && (
-                <text className="tree-gnode-lv" y={-R * 1.6} textAnchor="middle">
-                  {level}/{node.maxLevel}
-                </text>
-              )}
+              <text className="tree-gnode-lv" y={0.95} textAnchor="middle">
+                {state === 'keystone-out' ? '×' : node.maxLevel > 1 ? `${level}/${node.maxLevel}` : level > 0 ? '✓' : state === 'locked' ? '' : '+'}
+              </text>
             </g>
           )
         })}
@@ -309,8 +328,8 @@ export function SpireTreeGraph({
       <div className="tree-branch-keys">
         {META_BRANCHES.map((branch: MetaBranch) => (
           <span key={branch} className={`tree-key branch-${branch}`} data-testid={`key-${branch}`}>
-            <i />
-            {BRANCH_NAMES[branch]} · {BRANCH_BLURBS[branch]} <b>✦{branchSpend(meta, branch)}</b>
+            <span className="tree-key-name"><i /><b>{BRANCH_NAMES[branch]}</b> {BRANCH_BLURBS[branch]}</span>
+            <span className="tree-key-spent">✦{branchSpend(meta, branch).toLocaleString()} spent</span>
             <GateMeter meta={meta} branch={branch} />
           </span>
         ))}
@@ -339,9 +358,9 @@ function GateMeter({ meta, branch }: { meta: MetaState; branch: MetaBranch }) {
   if (next === undefined) return <em className="tree-gate-meter done">all tiers open</em>
   const pct = Math.min(100, Math.round((spend / BRANCH_GATES[next]) * 100))
   return (
-    <span className="tree-gate-meter" title={`✦${BRANCH_GATES[next] - spend} more opens tier ${next}`}>
+    <span className="tree-gate-meter">
       <span className="tree-gate-fill" style={{ width: `${pct}%` }} />
-      <b>tier {next}</b>
+      <b>✦{(BRANCH_GATES[next] - spend).toLocaleString()} more opens tier {next}</b>
     </span>
   )
 }

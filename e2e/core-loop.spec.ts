@@ -235,6 +235,7 @@ test('give up ends the run, zero-progress abandons pay zero sparks, and high spe
   await page.evaluate(() => window.__harness.dispatch({ type: 'abandon_run' }))
   await expect(page.getByTestId('run-over')).toBeVisible()
   await page.keyboard.press('?')
+  await page.getByTestId('settings-records').click()
   await expect(page.getByTestId('history-spark')).toBeVisible()
   expect(await page.locator('[data-testid="history-spark"] rect').count()).toBe(2)
   expect(errors).toEqual([])

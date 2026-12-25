@@ -111,10 +111,6 @@
   transition: fill 0.25s, stroke 0.25s, opacity 0.25s;
 }
 
-.tree-gnode-fill {
-  fill: currentColor;
-}
-
 .tree-gnode-label {
   font-size: 2.5px;
   fill: #8a93ad;
@@ -513,4 +509,41 @@
     animation: none;
   }
   .tree-gnode-spent { opacity: 1; }
+}
+
+/* Lines pass behind the words, never through them. */
+.tree-gnode-label, .tree-gnode-price, .tree-root-label { paint-order: stroke; stroke: #10151f; stroke-width: 1.3px; stroke-linejoin: round; }
+
+/* Reading size: levels live inside the node, prices beneath the name. */
+.tree-gnode-label { font-size: 3px; fill: #aeb8cf; }
+.tree-gnode-lv { font-size: 2.6px; font-weight: 700; fill: #d8dee9; }
+.tree-gnode-price { font-size: 2.5px; fill: #7e89a5; font-variant-numeric: tabular-nums; pointer-events: none; }
+.tree-gnode.state-affordable .tree-gnode-price { fill: #f2d594; font-weight: 700; }
+.tree-gnode.state-affordable .tree-gnode-label { fill: #f0f4ff; }
+.tree-gnode.state-maxed .tree-gnode-lv { fill: #0b0e14; }
+.tree-gnode.state-keystone-out .tree-gnode-label { opacity: 0.55; }
+.tree-root-label { font-size: 2.8px; }
+
+.tree-branch-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.tree-key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding: 8px 10px;
+  border: 1px solid #222b3c;
+  border-radius: 8px;
+}
+.tree-key-spent { font-variant-numeric: tabular-nums; }
+.tree-key .tree-gate-meter { grid-column: 1 / -1; display: block; width: auto; height: 18px; margin: 0; border-radius: 9px; }
+.tree-key .tree-gate-meter b { font-size: 11px; line-height: 16px; letter-spacing: 0; }
+.tree-key .tree-gate-meter.done { height: auto; line-height: 18px; }
+
+@media (max-width: 700px) {
+  .tree-branch-keys { grid-template-columns: 1fr; gap: 6px; }
+  .tree-gnode-label { font-size: 3.6px; }
+  .tree-gnode-lv, .tree-gnode-price { font-size: 3px; }
 }
