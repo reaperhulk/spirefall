@@ -1,0 +1,15 @@
+/* The defense review, and the portraits beside every tally on the results. */
+.lesson { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 14px; margin: 8px 0 12px; padding: 10px 14px; background: #1b1620; border: 1px solid #4a2b38; border-radius: 9px; }
+.lesson p { margin: 0; line-height: 1.5; }
+.lesson .enemy-portrait { width: 64px; height: 64px; }
+.leak-tally { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 24px; font-size: 13px; }
+.leak-tally li { display: grid; grid-template-columns: 26px 88px minmax(0, 1fr) 48px; align-items: center; gap: 8px; color: #a9b1d6; }
+.leak-tally .enemy-portrait { width: 26px; height: 26px; }
+.leak-tally i { height: 8px; border-radius: 4px; background: #1a2030; overflow: hidden; }
+.leak-tally b { display: block; height: 100%; border-radius: 4px; }
+.leak-tally strong { text-align: right; color: #ff9e9e; font-variant-numeric: tabular-nums; }
+.run-lessons summary { font-size: 13px; color: #8a93ad; cursor: pointer; }
+.share-row .share-label { display: flex; align-items: center; gap: 6px; flex-basis: 124px; }
+.share-label .enemy-portrait, .share-label .tower-portrait { width: 22px; height: 22px; flex: 0 0 22px; }
+.run-analytics + .run-flavor { margin: 14px 0 12px; }
+.loadout-chip.vow { color: #d8c6f5; border-color: #58477a; background: #1c1728; }

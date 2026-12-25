@@ -386,6 +386,7 @@ export interface RunSummary {
   bestCombo: number // longest unbroken kill streak
   hpByWave: number[]
   trials: TrialId[]
+  vow?: VowId // the vow it was fought under
   relics: RelicId[] // the build that carried (or didn't), in pick order
   cataclysms: CataclysmId[] // endless scars endured, in strike order
   unlocked: { id: string; name: string; sparks: number }[] // achievements earned by THIS run

@@ -488,6 +488,7 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
     bestCombo: run.bestCombo,
     hpByWave: [...run.hpByWave],
     trials: [...run.trials],
+    ...(run.vow ? { vow: run.vow } : {}),
     relics: [...run.relics],
     cataclysms: [...run.cataclysms],
     unlocked,

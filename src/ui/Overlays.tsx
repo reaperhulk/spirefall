@@ -1,6 +1,6 @@
 import { DefenseCoverage } from './DefenseCoverage'
 import { RunLessons } from './RunLessons'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { drawRunCard, challengeLink } from './runCard'
 import { RelicSigil } from './RelicSigil'
 import { CATACLYSMS, CRUCIBLE_HP_PCT_PER_RANK, CRUCIBLE_SPARK_PCT_PER_RANK, crucibleTiersAt, ENEMIES, RELIC_SEALS, RELICS, SPARKS_FRONTIER_BONUS, TOWERS, TRIAL_IDS, TRIALS } from '../data/content'
@@ -31,8 +31,12 @@ import {
   metaUpgradeCost,
 } from '../engine/meta'
 import { computeSparks } from '../engine/step'
-import type { CataclysmId, EnemyType, MetaState, RelicId, RunState, RunSummary, Tower, TowerType } from '../engine/types'
+import type { CataclysmId, EnemyType, MetaState, RelicId, RunState, RunSummary, Tower, TowerType, VowId } from '../engine/types'
 import type { MetaUpgradeId } from '../data/metaTree'
+import { EnemyPortrait } from './EnemyPortrait'
+import { TowerPortrait } from './TowerPortrait'
+import { enemyColor } from './render'
+import { VOWS } from '../engine/vows'
 import { BattlefieldPicker } from './BattlefieldPicker'
 import { ContractBoard } from './ContractBoard'
 import { STANDARD_CONTRACTS, contractDef } from '../engine/contracts'
@@ -195,7 +199,7 @@ const TOWER_BAR_COLORS: Record<string, string> = {
 }
 
 // Compact share bars: who did the work this run, and what died.
-function ShareBars({ title, entries, name, color }: { title: string; entries: [string, number][]; name: (key: string) => string; color: (key: string) => string }) {
+function ShareBars({ title, entries, name, color, icon }: { icon: (key: string) => ReactNode; title: string; entries: [string, number][]; name: (key: string) => string; color: (key: string) => string }) {
   const total = entries.reduce((sum, [, v]) => sum + v, 0)
   if (total <= 0) return null
   const sorted = [...entries].sort((a, b) => b[1] - a[1]).slice(0, 6)
@@ -204,7 +208,7 @@ function ShareBars({ title, entries, name, color }: { title: string; entries: [s
       <h4>{title}</h4>
       {sorted.map(([key, value]) => (
         <div key={key} className="share-row">
-          <span className="share-label" title={name(key)}>{name(key)}</span>
+          <span className="share-label" title={name(key)}>{icon(key)} {name(key)}</span>
           <div className="share-track">
             <div className="share-fill" style={{ width: `${Math.max(2, Math.round((value / total) * 100))}%`, background: color(key) }} />
           </div>
@@ -274,9 +278,14 @@ export function ConfirmModal({
 
 // The run's loadout, shared by the mid-run stats modal and the run-over
 // Result tab: relics in pick order, cataclysms aggregated (×n on repeats).
-function LoadoutChips({ relics, cataclysms }: { relics: RelicId[]; cataclysms: RunState['cataclysms'] }) {
+function LoadoutChips({ vow, relics, cataclysms }: { vow: VowId | undefined; relics: RelicId[]; cataclysms: RunState['cataclysms'] }) {
   return (
     <>
+      {vow && (
+        <div className="loadout-row" data-testid="summary-vow">
+          <span className="loadout-chip vow" title={`${VOWS[vow].gain} ${VOWS[vow].price}`}>Vow: {VOWS[vow].name}</span>
+        </div>
+      )}
       {relics.length > 0 && (
         <div className="loadout-row" data-testid="summary-relics">
           {relics.map((r) => (
@@ -326,7 +335,7 @@ export function RunStatsModal({ state, onClose }: { state: RunState; onClose: ()
         {state.trials.length > 0 && (
           <p className="run-summary">{state.trials.map((t) => `⚔ ${TRIALS[t].name} (+${TRIALS[t].sparkBonusPct}% ✦)`).join(' · ')}</p>
         )}
-        <LoadoutChips relics={state.relics} cataclysms={state.cataclysms} />
+        <LoadoutChips vow={state.vow} relics={state.relics} cataclysms={state.cataclysms} />
         {state.hpByWave.length >= 2 && <HpSparkline hp={state.hpByWave} />}
         <div className="run-analytics">
           <ShareBars
@@ -334,12 +343,14 @@ export function RunStatsModal({ state, onClose }: { state: RunState; onClose: ()
             entries={Object.entries(state.damageByTower) as [string, number][]}
             name={(k) => TOWERS[k as TowerType].name}
             color={(k) => TOWER_BAR_COLORS[k] ?? '#8a93ad'}
+            icon={(k) => <TowerPortrait type={k as TowerType} />}
           />
           <ShareBars
             title="Kills by enemy"
             entries={Object.entries(state.killsByEnemy) as [string, number][]}
             name={(k) => ENEMIES[k as EnemyType].name}
-            color={() => '#f7768e'}
+            color={enemyColor}
+            icon={(k) => <EnemyPortrait type={k as EnemyType} />}
           />
         </div>
         <DefenseCoverage towers={state.towers} />
@@ -524,7 +535,7 @@ export function RunOverOverlay({
             {summary.trials.map((t) => `⚔ ${TRIALS[t].name} (+${TRIALS[t].sparkBonusPct}% ✦)`).join(' · ')}
           </p>
         )}
-        <LoadoutChips relics={summary.relics} cataclysms={summary.cataclysms} />
+        <LoadoutChips vow={summary.vow} relics={summary.relics} cataclysms={summary.cataclysms} />
         {summary.unlocked.length > 0 && (
           <div className="unlocks" data-testid="unlocks">
             {summary.unlocked.map((a) => (
@@ -556,12 +567,14 @@ export function RunOverOverlay({
             entries={Object.entries(summary.damageByTower) as [string, number][]}
             name={(k) => TOWERS[k as TowerType].name}
             color={(k) => TOWER_BAR_COLORS[k] ?? '#8a93ad'}
+            icon={(k) => <TowerPortrait type={k as TowerType} />}
           />
           <ShareBars
             title="Kills by enemy"
             entries={Object.entries(summary.killsByEnemy) as [string, number][]}
             name={(k) => ENEMIES[k as EnemyType].name}
-            color={() => '#f7768e'}
+            color={enemyColor}
+            icon={(k) => <EnemyPortrait type={k as EnemyType} />}
           />
         </div>
         {(victory || summary.sparks > 0) && (

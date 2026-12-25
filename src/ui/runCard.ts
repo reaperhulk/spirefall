@@ -1,3 +1,4 @@
+import { VOWS } from '../engine/vows'
 import { BIOMES } from '../data/biomes'
 import { RELICS, TOWERS, TRIALS } from '../data/content'
 import { COLORS } from './render/theme'
@@ -45,7 +46,7 @@ export function drawRunCard(summary: RunSummary, board: HTMLCanvasElement | null
   text('SPIREFALL', 24, 40, 22, '#e5c07b', 800)
   g.letterSpacing = '0px'
   const trials = summary.trials.length > 0 ? ` · ⚔ ${summary.trials.map((t) => TRIALS[t].name).join(', ')}` : ''
-  text(BIOMES[summary.biome].name + trials, 24, 60, 13, LABEL, 400, 430)
+  text(BIOMES[summary.biome].name + (summary.vow ? ` · ${VOWS[summary.vow].name}` : '') + trials, 24, 60, 13, LABEL, 400, 430)
   g.textAlign = 'right'
   text(victory ? 'The Spire stands' : 'The Spire falls', W - 24, 42, 20, accent, 700)
   g.textAlign = 'left'

@@ -20,5 +20,12 @@ test('a vow is offered from the second run, sworn in the plan, and lasts', async
   await expect(page.getByTestId('vow-offer')).toHaveCount(0)
   await page.getByTestId('open-plan').click()
   await expect(page.getByTestId('vow-held')).toContainText(name!)
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    const h = window.__harness
+    h.dispatch({ type: 'abandon_run' })
+    h.fastForward(0.1)
+  })
+  await expect(page.getByTestId('run-over').getByTestId('summary-vow')).toContainText(name!)
   expect(errors).toEqual([])
 })
