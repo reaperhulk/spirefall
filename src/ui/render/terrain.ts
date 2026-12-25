@@ -12,6 +12,7 @@
 import { MAP_HEIGHT, MAP_WIDTH } from '../../data/maps'
 import type { MapDef } from '../../data/maps'
 import type { Vec } from '../../engine/types'
+import { drawBiomeGround, drawBiomeRock } from './biome-ground'
 import { circle, ellipse, glow, px } from './primitives'
 import { CELL_PX } from './theme'
 import type { MapTheme, PropKind } from './theme'
@@ -303,6 +304,8 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
     glow(g, x, y, 65 + 105 * hash01(i, map.id, 53), theme.mote, 0.085)
   }
 
+  if (map.biome) drawBiomeGround(g, map.biome, w, h, hash01)
+
   // Speckle noise: hashed light/dark grain breaks up the flat fills.
   for (let y = 0; y < h; y += 5) {
     for (let x = 0; x < w; x += 5) {
@@ -362,20 +365,24 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       if (!map.marsh[cy * map.width + cx]) continue
       const x = cx * CELL_PX
       const y = cy * CELL_PX
+      // Pools round off wherever two open banks meet, over a narrow ice shelf.
+      const wet = (dx: number, dy: number): boolean =>
+        cx + dx >= 0 && cx + dx < map.width && cy + dy >= 0 && cy + dy < map.height && map.marsh[(cy + dy) * map.width + cx + dx] === true
+      const [n0, e0, s0, w0] = [wet(0, -1), wet(1, 0), wet(0, 1), wet(-1, 0)]
+      const corners = (r: number): number[] => [n0 || w0 ? 0 : r, n0 || e0 ? 0 : r, s0 || e0 ? 0 : r, s0 || w0 ? 0 : r]
+      g.fillStyle = '#5b8ea3'
+      g.beginPath()
+      g.roundRect(x, y, CELL_PX, CELL_PX, corners(13))
+      g.fill()
       const water = g.createLinearGradient(x, y, x, y + CELL_PX)
       water.addColorStop(0, '#102c3e')
       water.addColorStop(0.5, '#13475a')
       water.addColorStop(1, '#102c3e')
       g.fillStyle = water
-      g.fillRect(x, y, CELL_PX, CELL_PX)
-      const cell = cy * map.width + cx
-      // Draw a narrow ice shelf only where the pool meets land.
-      g.fillStyle = 'rgba(152, 206, 220, 0.40)'
-      if (cy === 0 || !map.marsh[cell - map.width]) g.fillRect(x, y, CELL_PX, 2)
-      if (cx === 0 || !map.marsh[cell - 1]) g.fillRect(x, y, 2, CELL_PX)
-      g.fillStyle = 'rgba(92, 151, 174, 0.48)'
-      if (cy === map.height - 1 || !map.marsh[cell + map.width]) g.fillRect(x, y + CELL_PX - 2, CELL_PX, 2)
-      if (cx === map.width - 1 || !map.marsh[cell + 1]) g.fillRect(x + CELL_PX - 2, y, 2, CELL_PX)
+      const [left, top] = [w0 ? 0 : 2.5, n0 ? 0 : 2.5]
+      g.beginPath()
+      g.roundRect(x + left, y + top, CELL_PX - left - (e0 ? 0 : 2.5), CELL_PX - top - (s0 ? 0 : 2.5), corners(11))
+      g.fill()
       const n = hash01(cx, cy, 31)
       g.globalAlpha = 0.3
       g.fillStyle = '#8fd0ff'
@@ -397,29 +404,43 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       if (!map.mesa[cy * map.width + cx]) continue
       const x = cx * CELL_PX
       const y = cy * CELL_PX
-      const below = cy + 1 < map.height && map.mesa[(cy + 1) * map.width + cx]
-      g.fillStyle = 'rgba(0, 0, 0, 0.4)'
-      g.fillRect(x + 2, y + 4, CELL_PX, CELL_PX) // drop shadow
-      g.fillStyle = theme.rock
-      g.fillRect(x, y, CELL_PX, CELL_PX)
-      g.fillStyle = theme.rockEdge
-      const above = cy > 0 && map.mesa[(cy - 1) * map.width + cx]
-      if (!above) g.fillRect(x, y, CELL_PX, 3)
-      if (cx === 0 || !map.mesa[cy * map.width + cx - 1]) g.fillRect(x, y, 2, CELL_PX)
-      if (!below) {
-        g.fillStyle = 'rgba(0, 0, 0, 0.45)'
-        g.fillRect(x, y + CELL_PX - 6, CELL_PX, 6)
-        g.fillStyle = '#100c1666'
-        for (let i = 0; i < 3; i++) {
-          const offset = 10 * i + 6 * hash01(cx, cy, i)
-          g.fillRect(x + offset, y + CELL_PX - 5, 2, 5)
-        }
-        // Thin strata follow the exposed face across neighbouring cells.
-        g.fillStyle = theme.rockEdge
-        g.globalAlpha = 0.38
-        g.fillRect(x, y + CELL_PX - 4, CELL_PX, 1)
-        g.globalAlpha = 1
+      const raised = (dx: number, dy: number): boolean =>
+        cx + dx >= 0 && cx + dx < map.width && cy + dy >= 0 && cy + dy < map.height && map.mesa[(cy + dy) * map.width + cx + dx] === true
+      const [above, right, below, left] = [raised(0, -1), raised(1, 0), raised(0, 1), raised(-1, 0)]
+      const round = (r: number): number[] => [above || left ? 0 : r, above || right ? 0 : r, below || right ? 0 : r, below || left ? 0 : r]
+      const cliff = below ? 0 : 9
+      if (!below || !right) {
+        g.fillStyle = 'rgba(0, 0, 0, 0.32)'
+        g.beginPath()
+        g.roundRect(x + 4, y + 5, CELL_PX, CELL_PX, round(7))
+        g.fill()
       }
+      // The exposed south face, then the lit top standing above it.
+      g.fillStyle = theme.rock
+      g.beginPath()
+      g.roundRect(x, y, CELL_PX, CELL_PX, round(6))
+      g.fill()
+      if (cliff) {
+        g.fillStyle = '#00000059'
+        g.beginPath()
+        g.roundRect(x, y + CELL_PX - cliff, CELL_PX, cliff, [0, 0, right ? 0 : 6, left ? 0 : 6])
+        g.fill()
+        for (let i = 0; i < 4; i++) {
+          g.fillStyle = i % 2 ? '#00000045' : '#ffffff14'
+          g.fillRect(x + 3 + 7 * i + 5 * hash01(cx, cy, i), y + CELL_PX - cliff + 1, 2, cliff - 2)
+        }
+      }
+      g.fillStyle = theme.rockEdge
+      g.globalAlpha = 0.42
+      g.beginPath()
+      g.roundRect(x, y, CELL_PX, CELL_PX - cliff, round(6))
+      g.fill()
+      g.globalAlpha = 0.9
+      if (!above) g.fillRect(x + (left ? 0 : 5), y, CELL_PX - (left ? 0 : 5) - (right ? 0 : 5), 2)
+      if (!left) g.fillRect(x, y + (above ? 0 : 5), 1.6, CELL_PX - cliff - (above ? 0 : 5))
+      g.globalAlpha = 0.5
+      if (cliff) g.fillRect(x, y + CELL_PX - cliff - 1, CELL_PX, 1.4)
+      g.globalAlpha = 1
       const n = hash01(cx, cy, 37)
       g.globalAlpha = 0.12
       g.fillStyle = '#ffffff'
@@ -465,6 +486,10 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   for (let cy = 0; cy < map.height; cy++) {
     for (let cx = 0; cx < map.width; cx++) {
       if (!map.rocks[cy * map.width + cx] || map.chasm?.[cy * map.width + cx]) continue
+      if (map.biome) {
+        drawBiomeRock(g, map.biome, cx * CELL_PX, cy * CELL_PX, hash01(cx, cy, 48), theme)
+        continue
+      }
       const jitter = Math.floor(hash01(cx, cy, 48) * 8)
       const x = cx * CELL_PX + 2
       const y = cy * CELL_PX + 2
@@ -529,7 +554,14 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   for (const at of landmarks) {
     const x = at%map.width*CELL_PX, y = Math.floor(at/map.width)*CELL_PX
     g.save(); g.translate(x,y)
-    g.fillStyle = '#101820';g.fillRect(4,6,60,25)
+    if (map.biome === 'frostfen' || map.biome === 'highlands') {
+      g.fillStyle = '#00000055'
+      ellipse(g, 35, 30, 31, 5)
+      g.fill()
+    } else {
+      g.fillStyle = '#101820'
+      g.fillRect(4, 6, 60, 25)
+    }
     if (map.biome === 'frostfen') {
       // Split ice obelisk, with pale facets and dark seams.
       for (const [cx,top] of [[14,2],[32,6],[51,0]]) {
