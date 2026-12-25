@@ -18,8 +18,11 @@ export function WavePreview({
   blackout: boolean
   onFocusEnemy: (type: EnemyType) => void
 }) {
+  // Late waves field more kinds than the strip has room to name; the portraits
+  // carry it, and each still names itself to touch and screen readers.
+  const crowded = preview !== null && Object.keys(preview.counts).length > 5
   return (
-    <div className="wave-preview" data-testid="wave-preview">
+    <div className={`wave-preview${crowded ? ' crowded' : ''}`} data-testid="wave-preview">
       {/* Ashen Road's IOU, and it goes FIRST. The node pays back the relic
           offers its skipped waves swallowed, one per build phase, but nothing
           said so — an offer arriving off-cadence reads as a bug rather than a
@@ -57,11 +60,14 @@ export function WavePreview({
                 key={type}
                 className={`preview-unit${type.startsWith('boss') ? ' boss' : ''}`}
                 data-testid={`preview-unit-${type}`}
+                aria-label={`${n} ${ENEMIES[type].name}`}
                 title={`${ENEMIES[type].name} — tap for the Codex entry`}
                 onClick={() => onFocusEnemy(type as EnemyType)}
               >
                 <EnemyPortrait type={type} />
-                {n}× {ENEMIES[type].name}
+                <span>
+                  {n}×<span className="unit-name"> {ENEMIES[type].name}</span>
+                </span>
                 {ENEMIES[type].flying && (
                   <span className="air-mark" title={`Flying — only ${AA_TOWER_LIST} can hit it`}>
                     ✈
@@ -91,6 +97,11 @@ export function WavePreview({
                     title={`Healer — mends nearby wounded allies every ${Math.round(ENEMIES[type].heal.everyTicks / 30)}s. Focus it down or your damage leaks away.`}
                   >
                     ✚
+                  </span>
+                )}
+                {type === 'goldback' && (
+                  <span className="mech-mark" title="Treasure. Harmless, quick, and worth a purse if it falls before it gets away.">
+                    ⛀
                   </span>
                 )}
                 {ENEMIES[type].jam && (

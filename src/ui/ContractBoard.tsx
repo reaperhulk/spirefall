@@ -8,7 +8,7 @@ export function ContractBoard({ meta, run, onSwap }: { meta: MetaState; run?: Ru
   const kept = meta.contractsKept ?? 0
   if (board.length === 0 || run?.seed.startsWith('daily-')) return null
   return (
-    <section className={`contracts${run?.phase === 'wave' ? ' live' : ''}`} aria-label="Contracts" data-testid="contracts">
+    <section className={`contracts${run && run.wave > 0 ? ' started' : ''}`} aria-label="Contracts" data-testid="contracts">
       <h3>
         Contracts <small>{run ? 'paid when the run ends' : 'meet one in a run to be paid'}</small>
       </h3>

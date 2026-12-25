@@ -1,4 +1,4 @@
-import { useCompactLandscape } from './useCompactLandscape'
+import { useCompactLandscape, useWideColumn } from './useMediaQuery'
 import { WaveReview } from './WaveReview'
 import { TOWER_ROLES, stormNetwork } from '../engine/campaign'
 import { bankGuardianMilestones, canSpecialize, specializationCost, warSupply } from '../engine/campaign'
@@ -143,6 +143,7 @@ export default function App() {
   const [showStats, setShowStats] = useState(false)
   const [showPlan, setShowPlan] = useState(false)
   const compactLandscape = useCompactLandscape()
+  const wideColumn = useWideColumn()
   const [showMenu, setShowMenu] = useState(false)
   const [showReview, setShowReview] = useState(false)
   const [buildOpen, setBuildOpen] = useState(false)
@@ -682,6 +683,38 @@ export default function App() {
     }
   }
 
+  // Wave boons: a decision every thirty seconds, never a gate. The strip
+  // STAYS MOUNTED through build and wave at a fixed height, because appearing
+  // and vanishing per phase would shift the playfield every single wave. Wide
+  // screens keep it beside the board, whose height is the scarcer room.
+  const blessing = (
+    <div className={`boon-strip${wideColumn ? ' beside' : ''}${state.activeBoon !== null ? ' active' : ''}`}>
+      {state.phase === 'build' && state.boonOffer !== null ? (
+        <span className="boon-row" data-testid="boon-offer">
+          <span className="boon-label">Blessing for wave {state.wave + 1}</span>
+          {state.boonOffer.map((b) => (
+            <button
+              key={b}
+              className="ghost-btn boon-btn"
+              data-testid={`boon-${b}`}
+              title={BOONS[b].description}
+              onClick={() => session.dispatch({ type: 'choose_boon', boon: b })}
+            >
+              {BOONS[b].name} <span className="boon-effect">{BOONS[b].effect}</span>
+            </button>
+          ))}
+          <span className="boon-skip">or start the wave without one</span>
+        </span>
+      ) : state.activeBoon !== null ? (
+        <span data-testid="boon-active" title={BOONS[state.activeBoon].description}>
+          ✦ {BOONS[state.activeBoon].name} — {BOONS[state.activeBoon].description}
+        </span>
+      ) : (
+        <span className="boon-skip">{state.phase === 'wave' ? 'no blessing this wave' : ' '}</span>
+      )}
+    </div>
+  )
+
   const scouting = <>
       {!hintsDismissed && meta.runs === 0 && (
         <div className="hint-banner" data-testid="hint">
@@ -703,36 +736,7 @@ export default function App() {
         }}
       />
 
-      {/* Wave boons: a decision every thirty seconds, never a gate — and
-          like the scouting strip above, this one STAYS MOUNTED through
-          build and wave at a fixed height, because appearing/vanishing
-          per phase would shift the playfield every single wave. */}
-      <div className={`boon-strip${state.activeBoon !== null ? ' active' : ''}`}>
-        {state.phase === 'build' && state.boonOffer !== null ? (
-          <span className="boon-row" data-testid="boon-offer">
-            <span className="boon-label">Next wave boon —</span>
-            {state.boonOffer.map((b) => (
-              <button
-                key={b}
-                className="ghost-btn boon-btn"
-                data-testid={`boon-${b}`}
-                title={BOONS[b].description}
-                onClick={() => session.dispatch({ type: 'choose_boon', boon: b })}
-              >
-                {BOONS[b].name} <span className="boon-effect">{BOONS[b].effect}</span>
-              </button>
-            ))}
-            <span className="boon-skip">or start the wave without one</span>
-          </span>
-        ) : state.activeBoon !== null ? (
-          <span data-testid="boon-active" title={BOONS[state.activeBoon].description}>
-            ✦ {BOONS[state.activeBoon].name} — {BOONS[state.activeBoon].description}
-          </span>
-        ) : (
-          <span className="boon-skip">{state.phase === 'wave' ? 'no blessing this wave' : ' '}</span>
-        )}
-      </div>
-
+      {!wideColumn && blessing}
   </>
 
   return (
@@ -1068,6 +1072,7 @@ export default function App() {
       {!selectedTower && <SideBrief state={state} tower={shopSelection ?? shopHover} enemy={focusedEnemy} preview={preview} />}
       {!selectedTower && !watching && <ContractBoard meta={meta} run={state} />}
       </div>
+      {wideColumn && blessing}
       <div className="combat-dock" aria-label="Combat action dock">
       <TacticalControls state={state} beamMode={beamMode} getTargetId={() => keyboardEnemyRef.current}
         onTarget={id => {

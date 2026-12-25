@@ -27,10 +27,10 @@
   .construction-panel > .side-brief { flex: 0 1 auto; min-height: 0; }
 }
 /* On a short screen the wave needs the room more than the goals do: names and
-   progress while planning, nothing while it is being fought. */
+   progress before the first wave, then only in Plan. */
 @media (min-width: 1000px) and (min-height: 760px) and (max-height: 899px) {
   .construction-panel > .contracts .contract-goal { display: none; }
-  .construction-panel > .contracts.live { display: none; }
+  .construction-panel > .contracts.started { display: none; }
 }
 
 .modal .contracts { width: 100%; padding: 12px 14px; border: 1px solid #2c3448; border-radius: 8px; background: #131a26; font-size: 13px; }

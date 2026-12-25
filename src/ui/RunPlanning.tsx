@@ -4,6 +4,8 @@ import type { DoctrineId } from '../data/doctrines'
 import type { MetaState, RunState } from '../engine/types'
 import { ContractBoard } from './ContractBoard'
 import { BuildDoctrine } from './BuildDoctrine'
+import { RELICS } from '../data/content'
+import { RelicSigil } from './RelicSigil'
 
 export function RunPlanning({state, meta, watching, onChoose, onShrine, onAssault, onClose}: {
   state: RunState
@@ -31,6 +33,10 @@ export function RunPlanning({state, meta, watching, onChoose, onShrine, onAssaul
         <strong>Shrine at column {state.shrine.cell.cx + 1}, row {state.shrine.cell.cy + 1}</strong>
         <p>Station two combat towers within three cells for at least three seconds, and keep enemies outside its ring for one wave to earn {100 + state.shrine.wave * 12} gold. Failure costs no Spire health.</p>
         {state.shrine.status === 'offered' && !watching && state.phase === 'build' ? <button className="primary-btn" data-testid="accept-shrine" onClick={onShrine}>Accept shrine defense</button> : <b>{state.shrine.status === 'offered' ? (state.phase === 'build' ? 'Shrine available' : 'Accept it between waves') : state.shrine.status === 'active' ? 'Defending this wave' : state.shrine.status === 'won' ? 'Shrine secured' : 'Shrine lost'}</b>}
+      </section>}
+      {state.relics.length > 0 && <section className="doctrine-panel" aria-label="Relics held" data-testid="held-relics">
+        <h3>Relics held</h3>
+        <ul className="held-relics">{state.relics.map((id) => <li key={id}><RelicSigil id={id} /><span><b>{RELICS[id].name}</b><br />{RELICS[id].description}</span></li>)}</ul>
       </section>}
       {!watching && <ContractBoard meta={meta} run={state} />}
       <button className="ghost-btn" onClick={onClose}>Close</button>

@@ -174,3 +174,11 @@
   width: 34px;
   height: 34px;
 }
+
+/* The next wave's blessing, beside the board. Two lines tall in every phase:
+   the column above it must not jump when a wave starts. */
+.boon-strip.beside { flex: none; align-items: flex-start; width: 100%; height: 66px; padding: 0; line-height: 1.4; }
+.boon-strip.beside .boon-row { flex-wrap: wrap; gap: 4px 6px; }
+.boon-strip.beside .boon-label { display: block; flex: 1 0 100%; color: #e5c07b; font-size: 12px; }
+.boon-strip.beside .boon-btn { min-height: 44px; padding: 3px 4px; font-size: 12px; line-height: 1.3; }
+.boon-strip.beside .boon-effect { display: block; }

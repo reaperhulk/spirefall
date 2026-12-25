@@ -1,6 +1,7 @@
 import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
 import { EnemyPortrait } from './EnemyPortrait'
+import { RelicSigil } from './RelicSigil'
 import { useEffect, useRef, useState } from 'react'
 import {
   AA_TOWER_LIST,
@@ -188,7 +189,7 @@ const MECHANICS: MechanicEntry[] = [
     body: `An enemy at or below ${EXECUTE_THRESHOLD_PCT}% health wears a pulsing gold ring — click it to finish it instantly and pocket its base bounty AGAIN as a bonus. One blade, ${EXECUTE_COOLDOWN_TICKS / 30}s between falls; phased wraiths are beyond its reach. Ignorable at 10×, lucrative at 1×.`,
   },
   {
-    title: 'Wave boons',
+    title: 'Wave blessings',
     body:
       'Every build phase offers two single-wave blessings — pick one or just start the wave (skipping is free; the offer never gates). Nothing outlives the wave it blessed: a decision every thirty seconds with zero power creep.',
   },
@@ -438,6 +439,7 @@ export function CodexModal({
                         data-testid={`codex-relic-${id}`}
                       >
                         <div className="codex-entry-head">
+                          <RelicSigil id={id} />
                           <strong>
                             {def.name}
                             {state.relics.includes(id) && <span className="codex-owned"> ✦ held</span>}

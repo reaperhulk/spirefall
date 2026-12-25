@@ -3,6 +3,7 @@ import { DOCTRINES, type DoctrineId } from '../data/doctrines'
 import { RELICS } from '../data/content'
 import type { RelicId, RunState } from '../engine/types'
 import { familyRelicsAvailable, swappableRelics } from '../engine/campaign'
+import { RelicSigil } from './RelicSigil'
 import { rewardFit } from './rewardFit'
 
 export function RelicModal({
@@ -33,6 +34,7 @@ export function RelicModal({
               onClick={() => onChoose(id)}
               data-testid={`relic-${id}`}
             >
+              <RelicSigil id={id} />
               <strong>{RELICS[id].name}</strong>
               <em className="relic-rarity">{RELICS[id].rarity}</em>
               <span>{RELICS[id].description}</span>
@@ -101,6 +103,7 @@ function SpoilsModal({
               onClick={() => onChoose(id, giveUp)}
               data-testid={`relic-${id}`}
             >
+              <RelicSigil id={id} />
               <strong>{RELICS[id].name}</strong>
               <em className="relic-rarity">{RELICS[id].rarity}</em>
               <span>{RELICS[id].description}</span>
