@@ -4,6 +4,7 @@ import { navigation } from '../engine/navigation'
 import { BEAM_HEAT_MAX, COIN_FLASH_TICKS, COIN_LIFETIME_TICKS, ENEMIES } from '../data/content'
 import { settings } from './settings'
 import type { MapDef } from '../data/maps'
+import { assaultOn } from '../engine/campaign'
 import { cellCenter } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
 import type { RunState } from '../engine/types'
@@ -45,6 +46,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   drawPathHighlight(ctx, state, map, animTime(session), theme)
   drawDecals(ctx, session.renderId)
   if (!graphicsState.reduced) drawAmbient(ctx, map, animTime(session), theme)
+  drawNight(ctx, state, w, h)
   drawGates(ctx, map, state, settings.reducedMotion ? 0 : animTime(session))
   if (state.shrine) {
     const at = cellCenter(state.shrine.cell)
@@ -212,6 +214,19 @@ function drawBossBar(ctx: CanvasRenderingContext2D, state: RunState, map: MapDef
       : `${ENEMIES[boss.type].name.toUpperCase()} — ${boss.mechCooldown <= 30 ? 'BRACE IN ' + Math.ceil(boss.mechCooldown / 30) + 's — ' : boss.type === 'boss_final' && boss.mechCooldown > 90 ? 'CORE EXPOSED — ' : ''}${boss.hp}/${boss.maxHp}`
   ctx.fillText(label, w / 2, y + 7)
   ctx.textAlign = 'left'
+}
+
+// Night March: the ground goes dark and every tower keeps its own pool of
+// lamplight. Drawn under the gates and creatures, which stay readable.
+function drawNight(ctx: CanvasRenderingContext2D, state: RunState, w: number, h: number): void {
+  const wave = state.phase === 'build' ? state.wave + 1 : state.wave
+  if (state.assault?.id !== 'night_march' || !assaultOn(state, wave)) return
+  ctx.fillStyle = 'rgba(4, 6, 20, 0.52)'
+  ctx.fillRect(0, 0, w, h)
+  for (const t of state.towers) {
+    const at = cellCenter(t.cell)
+    glow(ctx, px(at.x), px(at.y), CELL_PX * 1.5, '#ffcf87', 0.34)
+  }
 }
 
 function drawPathHighlight(ctx: CanvasRenderingContext2D, state: RunState, map: MapDef, t0: number, theme: MapTheme): void {

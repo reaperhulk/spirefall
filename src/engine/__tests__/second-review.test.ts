@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { COIN_LIFETIME_TICKS, towerTier } from '../../data/content'
 import { BIOME_IDS, biomeUnlocked } from '../../data/biomes'
-import { bankGuardianMilestones, specializationCost, stormNetwork } from '../campaign'
-import { collectDead, tickCoins, towersFire } from '../combat'
+import { ASSAULTS, assaultOptions, type AssaultId, bankGuardianMilestones, specializationCost, stormNetwork } from '../campaign'
+import { collectDead, tickCoins, towerRangeOnBoard, towersFire } from '../combat'
 import { blockedGrid, cellCenter, cellIndex, distanceField, getMap } from '../grid'
-import { tacticalMap } from '../mapgen'
+import { getRunMap, tacticalMap } from '../mapgen'
 import { ascend, createMeta, createRun } from '../meta'
 import { previewNextWave, step } from '../step'
 import type { Enemy, GameEvent, RunState, Tower, TowerType } from '../types'
@@ -96,7 +96,7 @@ it('War Economy supply is capped per wave and requisition consumes it exactly on
   expect(step(s, [{ type: 'requisition', id: 1 }]).state.supply).toBe(2)
 })
 it('assault choices telegraph exact HP and pay only after all three waves', () => {
-  for (const id of ['iron_column', 'swift_swarm'] as const) {
+  for (const id of Object.keys(ASSAULTS) as AssaultId[]) {
     let s = lab(); s.wave = s.wavesCleared = 6; s.assaultOffer = true
     s = step(s, [{ type: 'choose_assault', assault: id }]).state
     const preview = previewNextWave(s)!
@@ -117,6 +117,40 @@ it('assault choices telegraph exact HP and pay only after all three waves', () =
     if (id === 'iron_column') expect(result.state.relics).toContain('stoneskin')
     expect(step(result.state, []).events.some(e => e.type === 'assault_reward')).toBe(false)
   }
+})
+it('three of the five assaults are put forward, the same three after a reload', () => {
+  const seen = new Set<string>()
+  for (let i = 0; i < 40; i++) {
+    const s = createRun(createMeta(), `assault-${i}`); s.wave = 6
+    const options = assaultOptions(s)
+    expect(new Set(options).size).toBe(3)
+    expect(assaultOptions(JSON.parse(JSON.stringify(s)))).toEqual(options)
+    options.forEach(o => seen.add(o))
+  }
+  expect(seen.size).toBe(Object.keys(ASSAULTS).length)
+})
+it('each new assault changes what it says, only while it lasts', () => {
+  const at = (id: AssaultId | null, wave: number) => {
+    const s = lab(); s.phase = 'wave'; s.wave = wave; s.towers = [tower('arrow')]
+    s.assault = id && { id, fromWave: 6, untilWave: 9 }
+    return s
+  }
+  // Night March: 12% less range, on waves 7 to 9.
+  const range = (s: RunState) => towerRangeOnBoard(s, getRunMap(s), s.towers[0]!)
+  expect(range(at('night_march', 7))).toBe(Math.floor((range(at(null, 7)) * 88) / 100))
+  expect(range(at('night_march', 10))).toBe(range(at(null, 10)))
+  // Blood Price: double Spire damage.
+  const leak = (s: RunState) => {
+    s.towers = []; s.spireHp = s.spireMaxHp = 1000
+    s.pendingSpawns = [{ type: 'brute', tick: s.tick }]
+    let hit = 0
+    for (let i = 0; i < 4000 && !hit; i++) { const r = step(s, []); s = r.state; for (const e of r.events) if (e.type === 'enemy_reached_spire') hit = e.damage }
+    return hit
+  }
+  expect(leak(at('blood_price', 8))).toBe(2 * leak(at(null, 8)))
+  // Sky Raid: more fliers, all of them in the scouting report.
+  const fliers = (id: AssaultId | null) => { const s = at(id, 6); s.phase = 'build'; s.towers = []; return previewNextWave(s)!.counts.flier ?? 0 }
+  expect(fliers('sky_raid')).toBe(fliers(null) + 6)
 })
 it('guardian unlocks bank before run end, persist through ascension, and ignore daily rewards', () => {
   const s = lab(); s.killsByEnemy = { boss: 1, boss2: 1, boss3: 1 }; s.kills = 3

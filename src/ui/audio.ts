@@ -625,6 +625,12 @@ export class Sfx {
         case 'tower_overcharged':
           this.play('overcharge', panFromX((e.cell.cx + 0.5) * 1000))
           break
+        case 'assault_chosen':
+          this.play('boss')
+          break
+        case 'assault_reward':
+          this.play('contract')
+          break
         case 'boon_chosen':
           this.play('relic') // same glass bell — a blessing accepted
           break

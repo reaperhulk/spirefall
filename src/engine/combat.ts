@@ -1,4 +1,4 @@
-import { addFrostBrittleness, isHeavy, isSlowed, modernRules, rules7, stormNetwork } from './campaign'
+import { addFrostBrittleness, assaultOn, isHeavy, isSlowed, modernRules, rules7, stormNetwork } from './campaign'
 import { doctrineDamage } from '../data/doctrines'
 import type { MapDef } from '../data/maps'
 import {
@@ -314,6 +314,7 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
     if (dead.size > 0) arrived = arrived.filter((id) => !dead.has(id))
   }
   if (arrived.length > 0) {
+    const leakPct = assaultOn(state)?.leakPct ?? 100
     const stoneskin = state.relics.includes('stoneskin')
     // A leak breaks the flow: the kill streak zeroes the moment anything
     // reaches the spire — even a bulwark-absorbed arrival.
@@ -322,7 +323,7 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
     state.enemies = state.enemies.filter((e) => {
       if (!arrived.includes(e.id)) return true
       // Bulwark: the spire absorbs arrivals entirely while the sigil burns.
-      const damage = state.bulwarkTicks > 0 ? 0 : stoneskin ? Math.max(1, e.damage - 1) : e.damage
+      const damage = state.bulwarkTicks > 0 ? 0 : Math.floor(((stoneskin ? Math.max(1, e.damage - 1) : e.damage) * leakPct) / 100)
       state.spireHp = Math.max(0, state.spireHp - damage)
       events.push({ type: 'enemy_reached_spire', id: e.id, enemy: e.type, damage, spireHp: state.spireHp })
       return false
@@ -858,6 +859,8 @@ export function towerRangeOnBoard(state: RunState, map: MapDef, tower: Tower): n
   if (map.mesa.length > 0 && map.mesa[cellIndex(map, tower.cell)]) {
     range = Math.floor((range * MESA_RANGE_PCT) / 100)
   }
+  const dark = state.assault ? assaultOn(state, state.phase === 'build' ? state.wave + 1 : state.wave)?.rangePct : undefined
+  if (dark !== undefined) range = Math.floor((range * dark) / 100)
   return range
 }
 

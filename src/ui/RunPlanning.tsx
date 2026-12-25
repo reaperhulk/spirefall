@@ -1,4 +1,4 @@
-import { ASSAULTS, type AssaultId } from '../engine/campaign'
+import { ASSAULTS, assaultOptions, type AssaultId } from '../engine/campaign'
 import { getRunMap } from '../engine/mapgen'
 import type { DoctrineId } from '../data/doctrines'
 import type { MetaState, RunState } from '../engine/types'
@@ -20,8 +20,8 @@ export function RunPlanning({state, meta, watching, onChoose, onShrine, onAssaul
       <p><strong>{getRunMap(state).situation ?? 'Battlefield'}</strong> · {getRunMap(state).tactic}</p>
       {state.assaultOffer && !watching && <section className="doctrine-panel" aria-label="Choose the next assault">
         <h3>Choose the next assault</h3><p>Raise the stakes for three waves, or close this panel and send the standard waves.</p>
-        <div className="doctrine-choices">{(Object.entries(ASSAULTS) as [AssaultId, typeof ASSAULTS[AssaultId]][]).map(([id, a]) =>
-          <button key={id} className="ghost-btn" data-testid={`assault-${id}`} onClick={() => onAssault(id)}><b>{a.name}</b><span>{a.danger}</span><small>{a.reward}</small></button>)}</div>
+        <div className="doctrine-choices assault-choices">{assaultOptions(state).map((id) => ({ id, a: ASSAULTS[id] })).map(({ id, a }) =>
+          <button key={id} className="ghost-btn" data-testid={`assault-${id}`} onClick={() => onAssault(id)}><b>{a.name}</b><span>{a.danger}</span><small>Outlast it: {a.reward}</small></button>)}</div>
       </section>}
       {state.assault && <p><strong>{ASSAULTS[state.assault.id].name}</strong> through wave {state.assault.untilWave}. {ASSAULTS[state.assault.id].danger} Reward: {ASSAULTS[state.assault.id].reward}</p>}
       {(state.rulesVersion ?? 4) >= 5 && state.wave >= 2 && !state.commissionUsed && <p className="doctrine-panel">Opening commission available: specialize one tier-2 combat tower for 20 gold. Select a tower to choose its path.</p>}
@@ -30,7 +30,7 @@ export function RunPlanning({state, meta, watching, onChoose, onShrine, onAssaul
       {state.shrine && <section className="doctrine-panel" aria-label="Relic shrine">
         <strong>Shrine at column {state.shrine.cell.cx + 1}, row {state.shrine.cell.cy + 1}</strong>
         <p>Station two combat towers within three cells for at least three seconds, and keep enemies outside its ring for one wave to earn {100 + state.shrine.wave * 12} gold. Failure costs no Spire health.</p>
-        {state.shrine.status === 'offered' && !watching ? <button className="primary-btn" data-testid="accept-shrine" onClick={onShrine}>Accept shrine defense</button> : <b>{state.shrine.status === 'offered' ? 'Shrine available' : state.shrine.status === 'active' ? 'Defending this wave' : state.shrine.status === 'won' ? 'Shrine secured' : 'Shrine lost'}</b>}
+        {state.shrine.status === 'offered' && !watching && state.phase === 'build' ? <button className="primary-btn" data-testid="accept-shrine" onClick={onShrine}>Accept shrine defense</button> : <b>{state.shrine.status === 'offered' ? (state.phase === 'build' ? 'Shrine available' : 'Accept it between waves') : state.shrine.status === 'active' ? 'Defending this wave' : state.shrine.status === 'won' ? 'Shrine secured' : 'Shrine lost'}</b>}
       </section>}
       {!watching && <ContractBoard meta={meta} run={state} />}
       <button className="ghost-btn" onClick={onClose}>Close</button>

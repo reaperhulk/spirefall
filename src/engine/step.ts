@@ -1,4 +1,4 @@
-import { ASSAULTS, assaultActive, canSpecialize, familyRelicsAvailable, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
+import { ASSAULTS, assaultOn, canSpecialize, familyRelicsAvailable, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
 import { BUILD_FAMILIES } from '../data/buildFamilies'
 import { navigation } from './navigation'
 import { COMMAND_CHARGES, COMMAND_RECHARGE_TICKS, commandChargeCap, DOCTRINES } from '../data/doctrines'
@@ -67,7 +67,7 @@ import { VENT_DAMAGE_BASE, VENT_PERIOD_TICKS, VENT_RADIUS } from '../data/biomes
 import { blockedGrid, canPlaceTower, cellCenter, distanceField, distSq, inBounds, pathFrom } from './grid'
 import { getRunMap } from './mapgen'
 import type { MapDef } from '../data/maps'
-import type {
+import type { PendingSpawn,
   AffixId,
   CataclysmId,
   Command,
@@ -79,7 +79,7 @@ import type {
   Targeting,
 } from './types'
 import { nextInt } from './rng'
-import { encounterHp, bossForWave, affixHpPct, affixSpeedPct, drawBoonOffer, generateWave } from './waves'
+import { encounterHp, bossForWave, affixHpPct, affixSpeedPct, drawBoonOffer, generateWave, type GeneratedWave } from './waves'
 
 export const TICKS_PER_SECOND = 30
 
@@ -226,7 +226,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       s.wave = wave
       s.waveBudget = waveBudget
       s.hpScalePct = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave)) / 100)
-      const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
+      const generated = fieldWave(s, wave, fielded)
       s.rng.waves = generated.rng
       s.activeAffix = generated.affix
       s.pendingSpawns = generated.spawns.map((p) => ({ type: p.type, tick: s.tick + p.tick }))
@@ -540,8 +540,18 @@ function nextWaveBudget(s: RunState): { wave: number; waveBudget: number; fielde
   const wave = s.wave + 1
   const waveBudget = wave === 1 ? BASE_WAVE_BUDGET : Math.floor((s.waveBudget * WAVE_BUDGET_GROWTH_PCT) / 100)
   const budgetPct = wave === 1 ? 50 : wave === 2 ? 65 : wave === 3 ? 80 : wave === 4 ? 90 : 100
-  const swarm = 100 + 25 * cataclysmCount(s, 'swarm') + (assaultActive(s, wave) && s.assault?.id === 'swift_swarm' ? 20 : 0)
+  const swarm = 100 + 25 * cataclysmCount(s, 'swarm') + (assaultOn(s, wave)?.budgetPct ?? 0)
   return { wave, waveBudget, fielded: Math.floor((waveBudget * budgetPct * swarm) / 10_000) }
+}
+
+// The wave as it will march: the drawn spawns, plus a Sky Raid's flight, which
+// comes in behind the vanguard on its own clock.
+function fieldWave(s: RunState, wave: number, fielded: number): GeneratedWave {
+  const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
+  if (s.assault?.id !== 'sky_raid' || !assaultOn(s, wave)) return generated
+  const flight: PendingSpawn[] = []
+  for (let i = 0; i < 4 + Math.floor(wave / 3); i++) flight.push({ type: 'flier', tick: 120 + i * 12 })
+  return { ...generated, spawns: [...generated.spawns, ...flight].sort((a, b) => a.tick - b.tick) }
 }
 
 export interface WavePreview {
@@ -561,12 +571,12 @@ export interface WavePreview {
 export function previewNextWave(s: RunState): WavePreview | null {
   if (s.phase !== 'build') return null
   const { wave, fielded } = nextWaveBudget(s)
-  const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
+  const generated = fieldWave(s, wave, fielded)
   const counts: Partial<Record<EnemyType, number>> = {}
   // Mirror spawnDue's HP math exactly so the threat estimate can never lie.
   const nextHpScale = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave)) / 100)
   const juggernaut = 100 + 30 * cataclysmCount(s, 'juggernaut')
-  const iron = Math.floor((s.trials.includes('iron_horde') ? TRIAL_IRON_HP_PCT : 100) * (assaultActive(s, s.phase === 'build' ? s.wave + 1 : s.wave) && s.assault?.id === 'iron_column' ? 120 : 100) / 100)
+  const iron = Math.floor((s.trials.includes('iron_horde') ? TRIAL_IRON_HP_PCT : 100) * (assaultOn(s, s.phase === 'build' ? s.wave + 1 : s.wave)?.hpPct ?? 100) / 100)
   const crucible = 100 + CRUCIBLE_HP_PCT_PER_RANK * s.crucible
   let totalHp = 0
   let elites = 0
@@ -627,8 +637,8 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
   const juggernaut = 100 + 30 * cataclysmCount(s, 'juggernaut')
   const surge = 100 + 20 * cataclysmCount(s, 'surge')
   const ironclad = 100 + 50 * cataclysmCount(s, 'ironclad')
-  const iron = Math.floor((s.trials.includes('iron_horde') ? TRIAL_IRON_HP_PCT : 100) * (assaultActive(s, s.phase === 'build' ? s.wave + 1 : s.wave) && s.assault?.id === 'iron_column' ? 120 : 100) / 100)
-  const swift = Math.floor((s.trials.includes('swift_horde') ? TRIAL_SWIFT_SPEED_PCT : 100) * (assaultActive(s) && s.assault?.id === 'swift_swarm' ? 115 : 100) / 100)
+  const iron = Math.floor((s.trials.includes('iron_horde') ? TRIAL_IRON_HP_PCT : 100) * (assaultOn(s, s.phase === 'build' ? s.wave + 1 : s.wave)?.hpPct ?? 100) / 100)
+  const swift = Math.floor((s.trials.includes('swift_horde') ? TRIAL_SWIFT_SPEED_PCT : 100) * (assaultOn(s)?.speedPct ?? 100) / 100)
   const crucible = 100 + CRUCIBLE_HP_PCT_PER_RANK * s.crucible
   for (const spawn of due) {
     const def = ENEMIES[spawn.type]
@@ -665,7 +675,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
     // knife's edge), ~1 point by wave 8, a third of every arrow by the late
     // teens while heavy shells barely notice. Gradual midgame composition
     // pressure, never an early-game cliff; min 1 damage always lands.
-    const armor = (def.armor ? Math.floor((def.armor * Math.max(0, s.hpScalePct - 100)) / 100) : 0) + crucibleArmor + (assaultActive(s) && s.assault?.id === 'iron_column' ? 2 : 0)
+    const armor = (def.armor ? Math.floor((def.armor * Math.max(0, s.hpScalePct - 100)) / 100) : 0) + crucibleArmor + (assaultOn(s)?.armor ?? 0)
     const id = s.nextEntityId
     s.nextEntityId += 1
     s.enemies.push({
@@ -787,11 +797,15 @@ function payWaveClear(s: RunState, events: GameEvent[]): void {
   if (modernRules(s) && s.doctrine === 'war_economy' && s.towers.some(t => t.type === 'mint')) s.supply = Math.min(3, (s.supply ?? 0) + 1)
   if (s.assault && s.wave === s.assault.untilWave) {
     const id = s.assault.id
-    const gold = id === 'swift_swarm' ? 180 + 12 * s.wave : 0
+    const def = ASSAULTS[id]
+    const owned = def.relic !== undefined && s.relics.includes(def.relic)
+    const gold = def.gold?.(s.wave, owned) ?? 0
     s.gold += gold
-    if (id === 'iron_column') {
-      if (!s.relics.includes('stoneskin')) s.relics.push('stoneskin')
-      else if (!s.trials.includes('no_mercy')) s.spireHp = Math.min(s.spireMaxHp, s.spireHp + 5)
+    if (def.relic && !owned) s.relics.push(def.relic)
+    if (id === 'iron_column' && owned && !s.trials.includes('no_mercy')) s.spireHp = Math.min(s.spireMaxHp, s.spireHp + 5)
+    if (id === 'blood_price') {
+      s.spireMaxHp += 3
+      s.spireHp += 3
     }
     events.push({ type: 'assault_reward', assault: id, gold })
     s.assault = null

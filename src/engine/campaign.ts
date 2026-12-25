@@ -4,6 +4,7 @@ import type { DoctrineId } from '../data/doctrines'
 import type { Enemy, MetaState, RelicId, RunState, Tower, TowerType } from './types'
 import type { TowerSpecId } from '../data/content'
 import { cellCenter, distSq } from './grid'
+import { deriveStream, nextInt } from './rng'
 
 // Absence is deliberate: saved rules-3/4 runs retain their original semantics.
 export const modernRules = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 5
@@ -26,10 +27,43 @@ export const GUARDIAN_MILESTONES = [
   { enemy: 'boss2', name: 'Broodbreaker', unlock: 'Ember Waste', wave: 12 },
   { enemy: 'boss3', name: 'Stormwalker', unlock: 'The Highlands', wave: 18 },
 ] as const
-export type AssaultId = 'iron_column' | 'swift_swarm'
-export const ASSAULTS: Record<AssaultId, { name: string; danger: string; reward: string }> = {
-  iron_column: { name: 'Iron Column', danger: 'Next three waves: +20% enemy HP and +2 armor.', reward: 'Stoneskin relic (heavy enemies deal 1 less Spire damage); if owned, repair 5 HP.' },
-  swift_swarm: { name: 'Swift Swarm', danger: 'Next three waves: +20% wave budget and +15% enemy speed.', reward: 'A supply cache worth 180 + 12 × the final wave in gold.' },
+export type AssaultId = 'iron_column' | 'swift_swarm' | 'sky_raid' | 'night_march' | 'blood_price'
+export interface AssaultDef {
+  name: string
+  danger: string
+  reward: string
+  hpPct?: number
+  armor?: number
+  budgetPct?: number // added to the wave budget
+  speedPct?: number
+  rangePct?: number // tower range while it lasts
+  leakPct?: number // Spire damage per arrival
+  relic?: RelicId // granted when it is outlasted
+  gold?: (wave: number, ownsRelic: boolean) => number
+}
+export const ASSAULTS: Record<AssaultId, AssaultDef> = {
+  iron_column: { name: 'Iron Column', danger: 'Next three waves: +20% enemy HP and +2 armor.', reward: 'Stoneskin relic (heavy enemies deal 1 less Spire damage); if owned, repair 5 HP.', hpPct: 120, armor: 2, relic: 'stoneskin' },
+  swift_swarm: { name: 'Swift Swarm', danger: 'Next three waves: +20% wave budget and +15% enemy speed.', reward: 'A supply cache worth 180 + 12 × the final wave in gold.', budgetPct: 20, speedPct: 115, gold: (wave) => 180 + 12 * wave },
+  sky_raid: { name: 'Sky Raid', danger: 'Next three waves: an extra flight of Gale Imps, straight over your maze.', reward: 'Keen Sights relic (+10% critical hit chance); if owned, 200 gold.', relic: 'keen_sights', gold: (_, owned) => (owned ? 200 : 0) },
+  night_march: { name: 'Night March', danger: 'Next three waves: darkness falls. Every tower sees 12% less far.', reward: 'Longsight relic (+15% tower range); if owned, 250 gold.', rangePct: 88, relic: 'longsight', gold: (_, owned) => (owned ? 250 : 0) },
+  blood_price: { name: 'Blood Price', danger: 'Next three waves: every enemy that arrives does double Spire damage.', reward: '+3 maximum Spire HP, filled at once.', leakPct: 200 },
+}
+/** The assault in force on a wave, or null. */
+export function assaultOn(s: RunState, wave = s.wave): AssaultDef | null {
+  return s.assault && assaultActive(s, wave) ? ASSAULTS[s.assault.id] : null
+}
+// Three of the five are put forward each time, drawn from the run's own seed
+// so a reload cannot reroll them. This shapes the offer only: the engine
+// accepts any assault while an offer stands, as replays from before it expect.
+export function assaultOptions(s: RunState): AssaultId[] {
+  let rng = deriveStream(`${s.seed}:${s.wave}`, 'assaults')
+  const left = Object.keys(ASSAULTS) as AssaultId[]
+  while (left.length > 3) {
+    const roll = nextInt(rng, 0, left.length - 1)
+    rng = roll.rng
+    left.splice(roll.value, 1)
+  }
+  return left
 }
 export function assaultActive(s: RunState, wave = s.wave): boolean {
   return !!s.assault && wave > s.assault.fromWave && wave <= s.assault.untilWave

@@ -2,7 +2,8 @@ import { graphicsState } from './graphics'
 import { measure } from './performance'
 import { settings } from './settings'
 import { RULES_VERSION, type Recording } from './validation'
-import { AFFIXES, CATACLYSMS, ENEMIES, specForTower, type TowerSpecId } from '../data/content'
+import { AFFIXES, CATACLYSMS, ENEMIES, RELICS, specForTower, type TowerSpecId } from '../data/content'
+import { ASSAULTS } from '../engine/campaign'
 import { cellCenter } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
 import { enemyColor, stampDecal } from './render'
@@ -483,6 +484,15 @@ export class GameSession {
               })
             }
           }
+          break
+        }
+        case 'assault_chosen':
+          this.banner(ASSAULTS[e.assault].name, 'The next three waves', '#ffb27a', 1800)
+          break
+        case 'assault_reward': {
+          const { name, relic } = ASSAULTS[e.assault]
+          const paid = e.gold > 0 ? `+⛀${e.gold}` : relic ? RELICS[relic].name : 'The Spire stands taller: +3 HP'
+          this.banner(`${name} outlasted`, paid, '#ffd67a', 2400)
           break
         }
         case 'cataclysm_struck':

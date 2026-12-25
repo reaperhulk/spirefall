@@ -75,6 +75,11 @@ and the release profile for current measurements.
 >   record so a reload cannot reroll them, with target and pay fixed at the
 >   draw. They read the finished `RunState` at settle and never touch the
 >   simulation, so replays and goldens are unaffected. Dailies pay none.
+> - **Assaults** (`ASSAULTS` in `src/engine/campaign.ts`): opt-in three-wave
+>   stakes after waves 6, 12 and 18, now five, each a row of modifiers the
+>   engine reads through `assaultOn`. The planner offers three per milestone,
+>   drawn from the seed; the engine accepts any while an offer stands, so
+>   older replays still play.
 > - **Battle Standard** (fifth ability): earned by keeping eight contracts
 >   (`MetaState.contractsKept`, lifetime), never bought. For six seconds towers
 >   within 2.5 cells reload 50% faster; planting it clears their jams. It lives
