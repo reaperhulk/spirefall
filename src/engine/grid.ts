@@ -138,6 +138,8 @@ export function canPlaceTower(state: RunState, map: MapDef, cell: CellPos, type?
   const laid = type !== undefined && TOWERS[type].laid === true
   if (!laid && map.bridge?.[cellIndex(map, cell)]) return { ok: false, reason: 'the bridge will not bear a tower' }
   if (sameCell(cell, map.spawn) || sameCell(cell, map.spire)) return { ok: false, reason: 'cannot build on gate or Spire' }
+  const breach = state.assault?.breach
+  if (breach && sameCell(cell, breach)) return { ok: false, reason: 'cannot build on gate or Spire' }
   if (state.towers.some((t) => sameCell(t.cell, cell))) return { ok: false, reason: 'cell occupied by tower' }
   if (type !== undefined && vowForbids(state, type)) return { ok: false, reason: 'the vow allows no more towers' }
   if (state.rampart && sameCell(state.rampart.cell, cell)) return { ok: false, reason: 'cell occupied by tower' }
@@ -148,9 +150,10 @@ export function canPlaceTower(state: RunState, map: MapDef, cell: CellPos, type?
   // every living enemy — you build mazes, not walls.
   const field = distanceField(map, blockedGrid(map, state.towers, cell))
   if (field[cellIndex(map, map.spawn)] === -1) return { ok: false, reason: 'would block the path' }
+  if (breach && field[cellIndex(map, breach)] === -1) return { ok: false, reason: 'would block the second gate' }
   if (map.otherTide) {
     const other = distanceField(map.otherTide, blockedGrid(map.otherTide, state.towers, cell))
-    if (other[cellIndex(map, map.spawn)] === -1) return { ok: false, reason: 'would block the path when the tide turns' }
+    if (other[cellIndex(map, map.spawn)] === -1 || (breach && other[cellIndex(map, breach)] === -1)) return { ok: false, reason: 'would block the path when the tide turns' }
   }
   for (const e of state.enemies) {
     if (field[cellIndex(map, cellOf(e.pos))] === -1) return { ok: false, reason: 'would trap an enemy' }

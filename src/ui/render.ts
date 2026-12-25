@@ -8,11 +8,12 @@ import { BEAM_HEAT_MAX, COIN_FLASH_TICKS, COIN_LIFETIME_TICKS, ENEMIES } from '.
 import { settings } from './settings'
 import type { MapDef } from '../data/maps'
 import { assaultOn } from '../engine/campaign'
-import { cellCenter } from '../engine/grid'
+import { breachPath } from '../engine/breach'
+import { cellCenter, cellIndex } from '../engine/grid'
 import { createMeta, createRun } from '../engine/meta'
 import { TIDE_WAVES, type BiomeId } from '../data/biomes'
 import { getRunMap } from '../engine/mapgen'
-import type { RunState } from '../engine/types'
+import type { CellPos, RunState, Vec } from '../engine/types'
 import type { GameSession } from './session'
 import { drawEffects } from './render/effects'
 import { drawEnemies } from './render/enemies'
@@ -312,49 +313,73 @@ function drawNight(ctx: CanvasRenderingContext2D, state: RunState, w: number, h:
 
 function drawPathHighlight(ctx: CanvasRenderingContext2D, state: RunState, map: MapDef, t0: number, theme: MapTheme): void {
   const path = navigation(map, state.towers).path
+  const second = secondRoad(state, map)
+  if (second.length > 1) paintRoad(ctx, second, theme)
+  if (path.length > 1) paintRoad(ctx, path, theme)
+  drawBridges(ctx, map)
+  if (second.length > 1) paintChevrons(ctx, second, t0, '#e3b6ff')
+  paintChevrons(ctx, path, t0, '#fff3be')
+}
 
+// The second gate's road, as far as it runs apart from the first.
+let secondKey = ''
+let secondMap: MapDef | null = null
+let secondPath: CellPos[] = []
+function secondRoad(state: RunState, map: MapDef): CellPos[] {
+  if (!state.assault?.breach) return []
+  const key = `${state.seed}|${state.assault.fromWave}|${state.towers.map((t) => t.id).join()}`
+  if (key !== secondKey || map !== secondMap) {
+    const main = new Set(navigation(map, state.towers).path.map((c) => cellIndex(map, c)))
+    const all = breachPath(state, map)
+    const meets = all.findIndex((c) => main.has(cellIndex(map, c)))
+    secondPath = meets < 0 ? all : all.slice(0, meets + 1)
+    secondKey = key
+    secondMap = map
+  }
+  return secondPath
+}
+
+function paintRoad(ctx: CanvasRenderingContext2D, path: CellPos[], theme: MapTheme): void {
   // A brushed road: layered strokes through the cell centers — a soft
   // dark trench with a worn core — instead of hard checkerboard rectangles.
-  if (path.length > 1) {
-    ctx.save()
-    ctx.lineJoin = 'round'
-    ctx.lineCap = 'round'
-    ctx.beginPath()
-    path.forEach((c, i) => {
-      const p = cellCenter(c)
-      if (i === 0) ctx.moveTo(px(p.x), px(p.y))
-      else ctx.lineTo(px(p.x), px(p.y))
-    })
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.38)'
-    ctx.lineWidth = CELL_PX * 0.98
-    ctx.stroke()
-    ctx.strokeStyle = '#c3c69890'
-    ctx.lineWidth = CELL_PX * 0.88
-    ctx.stroke()
-    ctx.lineCap = 'butt'
-    ctx.setLineDash([9, 2])
-    ctx.strokeStyle = '#ffefd44d'
-    ctx.stroke()
-    ctx.setLineDash([])
-    ctx.lineCap = 'round'
-    ctx.strokeStyle = theme.path
-    ctx.lineWidth = CELL_PX * 0.8
-    ctx.stroke()
-    ctx.strokeStyle = '#09141d40'
-    ctx.lineWidth = CELL_PX * 0.65
-    ctx.stroke()
-    ctx.lineCap = 'butt'
-    ctx.setLineDash([13, 1, 19, 1])
-    ctx.strokeStyle = '#fff2bf12'
-    ctx.lineWidth = CELL_PX * 0.59
-    ctx.stroke()
-    ctx.restore()
-  }
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  path.forEach((c, i) => {
+    const p = cellCenter(c)
+    if (i === 0) ctx.moveTo(px(p.x), px(p.y))
+    else ctx.lineTo(px(p.x), px(p.y))
+  })
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.38)'
+  ctx.lineWidth = CELL_PX * 0.98
+  ctx.stroke()
+  ctx.strokeStyle = '#c3c69890'
+  ctx.lineWidth = CELL_PX * 0.88
+  ctx.stroke()
+  ctx.lineCap = 'butt'
+  ctx.setLineDash([9, 2])
+  ctx.strokeStyle = '#ffefd44d'
+  ctx.stroke()
+  ctx.setLineDash([])
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = theme.path
+  ctx.lineWidth = CELL_PX * 0.8
+  ctx.stroke()
+  ctx.strokeStyle = '#09141d40'
+  ctx.lineWidth = CELL_PX * 0.65
+  ctx.stroke()
+  ctx.lineCap = 'butt'
+  ctx.setLineDash([13, 1, 19, 1])
+  ctx.strokeStyle = '#fff2bf12'
+  ctx.lineWidth = CELL_PX * 0.59
+  ctx.stroke()
+  ctx.restore()
+}
 
-  drawBridges(ctx, map)
-
+function paintChevrons(ctx: CanvasRenderingContext2D, path: CellPos[], t0: number, color: string): void {
   // Drifting chevrons make the flow direction legible at a glance.
-  ctx.strokeStyle = '#fff3be'
+  ctx.strokeStyle = color
   ctx.lineWidth = 1.5
   for (let i = 0; i + 1 < path.length; i++) {
     const a = path[i]!
@@ -412,9 +437,8 @@ function drawAmbient(ctx: CanvasRenderingContext2D, map: MapDef, t: number, them
   }
 }
 
-function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, t0: number): void {
-  // The spawn gate: a swirling portal, arcs counter-rotating around a core.
-  const spawn = cellCenter(map.spawn)
+// A spawn gate: a swirling portal, arcs counter-rotating around a core.
+function drawPortal(ctx: CanvasRenderingContext2D, spawn: Vec, t0: number): void {
   const sx = px(spawn.x)
   const sy = px(spawn.y)
   // The portal casts violet light on the ground around it.
@@ -458,6 +482,11 @@ function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, 
     ctx.fillRect(-0.8, 10.5, 1.6, i % 2 ? 2 : 4)
   }
   ctx.restore()
+}
+
+function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, t0: number): void {
+  drawPortal(ctx, cellCenter(map.spawn), t0)
+  if (state.assault?.breach) drawPortal(ctx, cellCenter(state.assault.breach), t0 + 40)
 
   // The Spire: a crystal whose glow breathes and fades with its HP, with a
   // guardian mote orbiting while it still stands strong.

@@ -14,7 +14,7 @@ const isGuardian = (type: string): boolean => type.startsWith('boss')
 
 /** Why a wall cannot go up here, or null when it can. */
 export function rampartRefusal(s: RunState, map: MapDef, cell: CellPos): string | null {
-  if (sameCell(cell, map.spawn) || sameCell(cell, map.spire)) return 'cannot build on gate or Spire'
+  if (sameCell(cell, map.spawn) || sameCell(cell, map.spire) || (s.assault?.breach && sameCell(cell, s.assault.breach))) return 'cannot build on gate or Spire'
   if (blockedGrid(map, s.towers)[cellIndex(map, cell)]) return 'a rampart needs open ground'
   return null
 }

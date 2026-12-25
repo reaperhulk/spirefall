@@ -37,6 +37,8 @@ const PLAIN: Record<string, string> = {
   'would trap an enemy': 'That would trap an enemy — leave it a way out',
   'tower not unlocked': 'Unlock this tower in the Spire Tree',
   'a rampart needs open ground': 'A Rampart needs open ground: the road, or clear grass',
+  'would block the second gate': 'That would wall in the second gate',
+  'no ground for a second gate': 'There is no open ground left for a second gate',
   'the vow allows no more towers': 'The Chosen Few — no more combat towers may stand',
   'ability on cooldown': 'Still recharging',
   'can only cast during a wave': 'Spells need a live wave',

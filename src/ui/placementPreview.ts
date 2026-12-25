@@ -23,13 +23,21 @@ export function placementPreview(state: RunState, type: TowerType, cell: CellPos
   const map = getRunMap(state)
   const ghost: Tower = {id:-1,type,tier:1,spec:null,enhance:0,cell,cooldown:0,targeting:'first',kills:0,damageDealt:0,shots:0}
   const range = type === 'beacon' ? towerTier(type,1).range : towerRangeOnBoard(state,map,ghost)
-  const key = `${type}:${cell.cx},${cell.cy}|${state.vow}|${state.relics.join(',')}|${state.towers.map(t => `${t.id}:${t.cell.cx},${t.cell.cy}:${t.type}:${t.tier}:${t.spec}`).join(';')}`
+  const key = `${state.assault?.breach ? `b${state.assault.fromWave}` : ''}${type}:${cell.cx},${cell.cy}|${state.vow}|${state.relics.join(',')}|${state.towers.map(t => `${t.id}:${t.cell.cx},${t.cell.cy}:${t.type}:${t.tier}:${t.spec}`).join(';')}`
   if (!cached || map !== cachedMap || key !== cachedKey) {
     cachedValidity=canPlaceTower({...state,enemies:[]},map,cell,type)
-    const before = navigation(map,state.towers).path
+    // Second Front: the other gate's road counts as road too.
+    const breach = state.assault?.breach
+    const withBreach = (main: CellPos[], along: Int32Array): CellPos[] => {
+      if (!breach || along[cellIndex(map,breach)]! < 0) return main
+      const known = new Set(main.map(c => cellIndex(map,c)))
+      return [...main,...[breach,...pathFrom(map,along,breach)].filter(c => !known.has(cellIndex(map,c)))]
+    }
+    const now = navigation(map,state.towers)
+    const before = withBreach(now.path,now.field)
     const field = distanceField(map,blockedGrid(map,state.towers,TOWERS[type].laid ? undefined : cell))
     cachedField=field
-    const after = field[cellIndex(map,map.spawn)]! < 0 ? [] : [map.spawn,...pathFrom(map,field,map.spawn)]
+    const after = field[cellIndex(map,map.spawn)]! < 0 ? [] : withBreach([map.spawn,...pathFrom(map,field,map.spawn)],field)
     const combat = state.towers.filter(t => !TOWERS[t.type].support).map(t => ({at:cellCenter(t.cell),range:towerRangeOnBoard(state,map,t)}))
     const covered = (path: CellPos[]) => path.filter(c => combat.some(t => distSq(cellCenter(c),t.at) <= t.range*t.range))
     const oldCovered = covered(before), newCovered = covered(after)

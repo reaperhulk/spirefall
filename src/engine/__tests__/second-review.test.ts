@@ -118,7 +118,7 @@ it('assault choices telegraph exact HP and pay only after all three waves', () =
     expect(step(result.state, []).events.some(e => e.type === 'assault_reward')).toBe(false)
   }
 })
-it('three of the five assaults are put forward, the same three after a reload', () => {
+it('three of the assaults are put forward, the same three after a reload', () => {
   const seen = new Set<string>()
   for (let i = 0; i < 40; i++) {
     const s = createRun(createMeta(), `assault-${i}`); s.wave = 6

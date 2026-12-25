@@ -41,7 +41,7 @@ export function validRun(value: unknown): value is RunState {
     if (s.relicSpoils !== undefined && typeof s.relicSpoils !== 'boolean') return false
     if (s.commissionUsed !== undefined && typeof s.commissionUsed !== 'boolean') return false
     if (s.assaultOffer !== undefined && typeof s.assaultOffer !== 'boolean') return false
-    if (s.assault && (!known(ASSAULTS, s.assault.id) || !nat(s.assault.fromWave) || !nat(s.assault.untilWave) || s.assault.untilWave !== s.assault.fromWave + 3)) return false
+    if (s.assault && (!known(ASSAULTS, s.assault.id) || !nat(s.assault.fromWave) || !nat(s.assault.untilWave) || s.assault.untilWave !== s.assault.fromWave + 3 || (s.assault.breach !== undefined && !cell(s.assault.breach)))) return false
     if (s.supply !== undefined && (!nat(s.supply) || s.supply > 3)) return false
     if (s.bountyRemainder !== undefined && (!nat(s.bountyRemainder) || s.bountyRemainder > 99)) return false
     if (s.waveStats && (!object(s.waveStats) || !['wave','kills','bankedGold','bonusCollected','bonusMissed','damageTaken'].every(k => nat((s.waveStats as unknown as Record<string,unknown>)[k])))) return false

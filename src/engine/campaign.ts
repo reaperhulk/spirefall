@@ -43,7 +43,7 @@ export const GUARDIAN_MILESTONES = [
   { enemy: 'boss2', name: 'Broodbreaker', unlock: 'Ember Waste', wave: 12 },
   { enemy: 'boss3', name: 'Stormwalker', unlock: 'The Highlands', wave: 18 },
 ] as const
-export type AssaultId = 'iron_column' | 'swift_swarm' | 'sky_raid' | 'night_march' | 'blood_price'
+export type AssaultId = 'iron_column' | 'swift_swarm' | 'sky_raid' | 'night_march' | 'blood_price' | 'second_front'
 export interface AssaultDef {
   name: string
   danger: string
@@ -63,12 +63,13 @@ export const ASSAULTS: Record<AssaultId, AssaultDef> = {
   sky_raid: { name: 'Sky Raid', danger: 'Next three waves: an extra flight of Gale Imps, straight over your maze.', reward: 'Keen Sights relic (+10% critical hit chance); if owned, 200 gold.', relic: 'keen_sights', gold: (_, owned) => (owned ? 200 : 0) },
   night_march: { name: 'Night March', danger: 'Next three waves: darkness falls. Every tower sees 12% less far.', reward: 'Longsight relic (+15% tower range); if owned, 250 gold.', rangePct: 88, relic: 'longsight', gold: (_, owned) => (owned ? 250 : 0) },
   blood_price: { name: 'Blood Price', danger: 'Next three waves: every enemy that arrives does double Spire damage.', reward: '+3 maximum Spire HP, filled at once.', leakPct: 200 },
+  second_front: { name: 'Second Front', danger: 'Next three waves: a second gate opens, and one walker in five comes by its road.', reward: 'Every ability and command charge readied, and 260 + 14 × the final wave in gold.', gold: (wave) => 260 + 14 * wave },
 }
 /** The assault in force on a wave, or null. */
 export function assaultOn(s: RunState, wave = s.wave): AssaultDef | null {
   return s.assault && assaultActive(s, wave) ? ASSAULTS[s.assault.id] : null
 }
-// Three of the five are put forward each time, drawn from the run's own seed
+// Three are put forward each time, drawn from the run's own seed
 // so a reload cannot reroll them. This shapes the offer only: the engine
 // accepts any assault while an offer stands, as replays from before it expect.
 export function assaultOptions(s: RunState): AssaultId[] {

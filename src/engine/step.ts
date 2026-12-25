@@ -69,7 +69,8 @@ import {
 import { cloneRun } from './clone'
 import { VENT_DAMAGE_BASE, VENT_PERIOD_TICKS, VENT_RADIUS } from '../data/biomes'
 import { guardShrine, settleShrine } from './shrine'
-import { canPlaceTower, cellCenter, distSq, inBounds } from './grid'
+import { cellIndex, canPlaceTower, cellCenter, distSq, inBounds } from './grid'
+import { breachCell, breachPath, gateFor } from './breach'
 import { getRunMap } from './mapgen'
 import { rampartRefusal, tickRampart } from './rampart'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
@@ -177,7 +178,9 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
 
     case 'choose_assault': {
       if (!modernRules(s) || s.phase !== 'build' || !s.assaultOffer || !Object.hasOwn(ASSAULTS, command.assault)) return reject(command, 'no assault choice available', events)
-      s.assault = { id: command.assault, fromWave: s.wave, untilWave: s.wave + 3 }
+      const breach = command.assault === 'second_front' ? breachCell(s, map) : null
+      if (command.assault === 'second_front' && !breach) return reject(command, 'no ground for a second gate', events)
+      s.assault = { id: command.assault, fromWave: s.wave, untilWave: s.wave + 3, ...(breach ? { breach } : {}) }
       s.assaultOffer = false
       events.push({ type: 'assault_chosen', assault: command.assault })
       return
@@ -704,10 +707,11 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
     const armor = (plate ? Math.floor((plate * Math.max(0, s.hpScalePct - 100)) / 100) : 0) + crucibleArmor + (assaultOn(s)?.armor ?? 0)
     const id = s.nextEntityId
     s.nextEntityId += 1
+    const gate = gateFor(s, map, spawn.type, id)
     s.enemies.push({
       id,
       type: spawn.type,
-      pos: cellCenter(map.spawn),
+      pos: cellCenter(gate),
       hp,
       maxHp: hp,
       speed,
@@ -722,6 +726,8 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
       burnPerTick: 0,
       overcharge: 0,
       ...(spawn.champion ? { champion: spawn.champion } : {}),
+      // A veil that only a bridge can lift would never lift on a road without one.
+      ...(spawn.type === 'riftshade' && gate !== map.spawn && !breachPath(s, map).some((c) => map.bridge?.[cellIndex(map, c)]) ? { crossed: true } : {}),
       ...(spawn.type === 'shellback' ? { plates: SHELL_PLATES } : {}),
       ...(def.jam ? { jamCooldown: Math.floor(def.jam.everyTicks / 2) } : {}),
       mechCooldown: def.mech ? def.mech.everyTicks : 0,
@@ -844,6 +850,10 @@ function payWaveClear(s: RunState, events: GameEvent[]): void {
     if (id === 'blood_price') {
       s.spireMaxHp += 3
       s.spireHp += 3
+    }
+    if (id === 'second_front') {
+      for (const ability of Object.keys(s.abilities) as (keyof RunState['abilities'])[]) s.abilities[ability] = 0
+      s.commandCharges = commandChargeCap(s.mods)
     }
     events.push({ type: 'assault_reward', assault: id, gold })
     s.assault = null

@@ -220,7 +220,7 @@ export interface RunState {
   bountyRemainder?: number
   supply?: number // War Economy: maximum three field requisitions
   assaultOffer?: boolean
-  assault?: { id: AssaultId; fromWave: number; untilWave: number } | null
+  assault?: { id: AssaultId; fromWave: number; untilWave: number; breach?: CellPos } | null // breach: Second Front's gate
   waveStats?: { wave: number; kills: number; bankedGold: number; bonusCollected: number; bonusMissed: number; damageTaken: number }
   layoutVersion?: number
   shrine?: { cell: CellPos; status: 'offered' | 'active' | 'won' | 'lost'; wave: number; guardTicks?: number; gift?: ShrineGift } | null
