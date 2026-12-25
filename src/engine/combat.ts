@@ -85,6 +85,7 @@ import { blockedGrid, cellCenter, cellIndex, cellOf, distSq, nextCell, sameCell 
 import { nextInt } from './rng'
 import { SWORN_DAMAGE_PCT } from './shrine'
 import { vowOf } from './vows'
+import { nativePacePct, SHADE_DAMAGE_PCT } from './natives'
 import type { TowerSpecId } from '../data/content'
 import type { AbilityId, CellPos, Coin, Enemy, GameEvent, RelicId, RunState, Tower, TowerType, Vec } from './types'
 import { scaledHp } from './waves'
@@ -208,6 +209,12 @@ export function applyHit(enemy: Enemy, damage: number, pierceShield = false, pie
   if (enemy.type === 'boss_final' && enemy.mechActiveTicks === 0 && enemy.mechCooldown > 90) damage = Math.floor(damage * 135 / 100)
   if (enemy.exposed) damage = Math.floor((damage * BRIDGE_DAMAGE_PCT) / 100)
   if (enemy.brittleTicks > 0) damage = Math.floor((damage * (100 + PERMAFROST_BONUS_PCT)) / 100)
+  // A Shellback's plates each stop one hit, large or small.
+  if (enemy.plates) {
+    enemy.plates -= 1
+    return 0
+  }
+  if (enemy.type === 'riftshade' && !enemy.crossed) damage = Math.max(1, Math.floor((damage * SHADE_DAMAGE_PCT) / 100))
   if (!pierceShield && damage <= enemy.shield) return 0 // shieldbearers ignore weak hits entirely
   // Spirebreaker's carapace: while raised, everything lands for 1 — except
   // a single heavy blow (>= CARAPACE_BREAK_DAMAGE), which SHATTERS it and
@@ -258,7 +265,12 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
     if ((enemy.heldTicks ?? 0) > MANTRAP_IMMUNE_TICKS) continue // in the jaws
     let budget = enemy.slowTicks > 0 ? Math.max(1, Math.floor((enemy.speed * enemy.slowFactor) / 100)) : enemy.speed
     // Frostfen pools: soft ground drags at ground enemies (fliers skip it).
-    if (map.marsh.length > 0 && !ENEMIES[enemy.type].flying && map.marsh[cellIndex(map, cellOf(enemy.pos))]) {
+    // Rimestriders were born in it, and no cold holds them.
+    const coldblood = enemy.type === 'rimestrider'
+    if (coldblood) budget = Math.max(enemy.speed, budget)
+    const pace = nativePacePct(enemy)
+    if (pace !== 100) budget = Math.max(1, Math.floor((budget * pace) / 100))
+    if (!coldblood && map.marsh.length > 0 && !ENEMIES[enemy.type].flying && map.marsh[cellIndex(map, cellOf(enemy.pos))]) {
       budget = Math.max(1, Math.floor((budget * MARSH_SPEED_PCT) / 100))
     }
     // The horn: ground allies in earshot of a living Hornbearer hurry on,
@@ -319,7 +331,13 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
           arrived.push(enemy.id)
           break
         }
-        enemy.targetCell = nextCell(map, field, enemy.targetCell)
+        const next = nextCell(map, field, enemy.targetCell)
+        // Cliff Rams gather speed on the straight and lose it at a corner.
+        if (enemy.type === 'cliff_ram' && next) {
+          const straight = Math.abs(dx) > 0 ? next.cy === enemy.targetCell.cy : Math.abs(dy) > 0 ? next.cx === enemy.targetCell.cx : true
+          enemy.stride = straight ? (enemy.stride ?? 0) + 1 : 0
+        }
+        enemy.targetCell = next
       } else {
         const moveX = Math.min(Math.abs(dx), budget) * Math.sign(dx)
         enemy.pos.x += moveX
@@ -334,6 +352,7 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
   // hit this tick and the enemy's drawn position always agree.
   if (map.bridge) {
     for (const enemy of state.enemies) {
+      if (enemy.exposed && enemy.type === 'riftshade') enemy.crossed = true
       enemy.exposed = !ENEMIES[enemy.type].flying && map.bridge[cellIndex(map, cellOf(enemy.pos))] === true
     }
   }

@@ -1,6 +1,7 @@
 import { highTide, TIDE_WAVES } from '../data/biomes'
 import { EnemyPortrait } from './EnemyPortrait'
 import { AA_TOWER_LIST, AFFIXES, CARAPACE_BREAK_DAMAGE, ENEMIES, TRIALS } from '../data/content'
+import { NATIVE_TRICKS } from './nativeTricks'
 import { CHAMPION_TRAITS } from '../engine/champions'
 import type { previewNextWave } from '../engine/step'
 import type { EnemyType, RunState } from '../engine/types'
@@ -117,6 +118,11 @@ export function WavePreview({
                 {type === 'goldback' && (
                   <span className="mech-mark" title="Treasure. Harmless, quick, and worth a purse if it falls before it gets away.">
                     ⛀
+                  </span>
+                )}
+                {NATIVE_TRICKS[type] && (
+                  <span className="mech-mark" data-testid={`native-mark-${type}`} title={`Native to this battlefield. ${NATIVE_TRICKS[type]}.`}>
+                    ⌂
                   </span>
                 )}
                 {ENEMIES[type].jam && (

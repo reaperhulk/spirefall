@@ -1,5 +1,6 @@
 import { BIOME_IDS, BIOMES, biomeUnlocked } from './biomes'
 import { ENEMIES, TRIALS } from './content'
+import { NATIVES } from '../engine/natives'
 import type { EnemyType, MetaState, RunState } from '../engine/types'
 
 // Standing contracts: small per-run goals that ask for a different run than
@@ -41,7 +42,7 @@ const damagingTowers = (run: RunState): number => Object.values(run.damageByTowe
 
 export const CONTRACTS: ContractDef[] = [
   hunt('hunt_flier', 'Clip Their Wings', 'flier', 5),
-  hunt('hunt_brute', 'Heavy Lifting', 'brute', 3),
+  hunt('hunt_brute', 'Heavy Lifting', 'brute', 1.5),
   hunt('hunt_shieldbearer', 'Shieldbreaker', 'shieldbearer', 2.5),
   hunt('hunt_sapper', 'Cut the Fuse', 'sapper', 0.8),
   hunt('hunt_herald', 'Silence the Horn', 'herald', 0.7),
@@ -49,6 +50,15 @@ export const CONTRACTS: ContractDef[] = [
   hunt('hunt_wraith', 'Grave Business', 'wraith', 2),
   hunt('hunt_healer', 'No Second Wind', 'healer', 2),
   hunt('hunt_carrier', 'Empty the Nest', 'carrier', 1.5),
+  {
+    id: 'natives',
+    name: 'Local Trouble',
+    goal: (n) => `Fell ${n} creatures native to your battlefield in one run`,
+    available: (meta) => meta.bestWave >= 9,
+    target: (meta) => Math.max(4, Math.floor(1.5 * (reach(meta) - 6))),
+    progress: (run) => run.killsByEnemy[NATIVES[run.biome]] ?? 0,
+    payPct: 80,
+  },
   {
     id: 'clean_gate',
     name: 'Clean Gate',

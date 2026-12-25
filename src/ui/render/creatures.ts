@@ -265,6 +265,96 @@ const BODIES: Partial<Record<EnemyType, Body>> = {
     g.stroke()
     oval(g, 1.27, 0.3, 0.16, 0.24, '#ffd27a')
   },
+  // Verdant: a bank of briar with a snout. (Rolled up it is drawn elsewhere.)
+  thornhog(g, cycle, c) {
+    legs(g, cycle, '#4b3a22', [[0.45, 0.96], [-0.4, 0.98]], 0.24, 0.3)
+    for (let i = 0; i < 11; i++) {
+      const a = Math.PI * (0.32 + (i * 1.36) / 10)
+      const jog = Math.sin(cycle + i) * 0.03
+      shape(g, [Math.cos(a - 0.16) * 0.72 - 0.1, Math.sin(a - 0.16) * 0.64, Math.cos(a) * (1.2 + jog) - 0.1, Math.sin(a) * (1.08 + jog), Math.cos(a + 0.16) * 0.72 - 0.1, Math.sin(a + 0.16) * 0.64], c.light, 0.1)
+    }
+    shell(g, -0.12, 0, 0.84, 0.74, c.base)
+    for (const [x, y] of [[-0.6, -0.2], [-0.6, 0.24], [-0.25, -0.44], [-0.22, 0.02], [-0.25, 0.46], [0.16, -0.24], [0.16, 0.28]] as const) {
+      shape(g, [x + 0.16, y - 0.12, x - 0.26, y, x + 0.16, y + 0.12], c.dark, 0)
+      shape(g, [x + 0.12, y - 0.08, x - 0.24, y, x + 0.12, y], c.light, 0)
+    }
+    shell(g, 0.72, 0, 0.4, 0.36, '#c9a071')
+    oval(g, 1.08, 0, 0.13, 0.15, '#3a2620')
+    eyes(g, 0.78, 0.2, 0.08, '#1b1216')
+  },
+  // Frostfen: long legs for deep water, and a back that never thawed.
+  rimestrider(g, cycle, c) {
+    legs(g, cycle, '#8fb7d6', [[0.6, 1.4], [0.05, 1.5], [-0.55, 1.4]], 0.15, 0.4)
+    shell(g, -0.2, 0, 0.92, 0.44, c.dark)
+    shape(g, [0.2, 0, -0.1, -0.5, -0.5, 0], c.light, 0.1)
+    shape(g, [0.2, 0, -0.1, 0.5, -0.5, 0], c.base, 0.1)
+    shape(g, [-0.35, 0, -0.62, -0.42, -1.2, 0], '#ffffff', 0.1)
+    shape(g, [-0.35, 0, -0.62, 0.42, -1.2, 0], c.light, 0.1)
+    shell(g, 0.68, 0, 0.34, 0.3, c.base)
+    shape(g, [0.86, -0.1, 1.4, 0, 0.86, 0.1], '#e9f6ff', 0.1)
+    eyes(g, 0.78, 0.19, 0.08, '#12304a')
+  },
+  // Ember Waste: cooled crust, with the fire still working underneath.
+  slagback(g, cycle, c) {
+    const heat = 0.5 + 0.5 * Math.sin(cycle)
+    legs(g, cycle, '#2b1c1c', [[0.5, 0.98], [-0.1, 1.02], [-0.6, 0.94]], 0.28, 0.24)
+    shell(g, -0.12, 0, 1.0, 0.8, mix('#ff6a1f', '#ffd36b', heat))
+    shape(g, [0.75, -0.1, 0.3, -0.62, -0.1, -0.58, 0.08, -0.08], '#3b2a2a', 0.05)
+    shape(g, [0.75, 0.1, 0.3, 0.62, -0.1, 0.58, 0.08, 0.08], '#4a3432', 0.05)
+    shape(g, [-0.05, -0.1, -0.24, -0.6, -0.72, -0.5, -0.5, -0.08], '#4a3432', 0.05)
+    shape(g, [-0.05, 0.1, -0.24, 0.6, -0.72, 0.5, -0.5, 0.08], '#3b2a2a', 0.05)
+    shape(g, [-0.66, 0, -0.84, -0.38, -1.04, 0, -0.84, 0.38], '#2f2224', 0.05)
+    shell(g, 0.84, 0, 0.34, 0.36, c.dark)
+    eyes(g, 0.94, 0.18, 0.1, '#ffe28a')
+  },
+  // The Highlands: all of it is behind the horns.
+  cliff_ram(g, cycle, c) {
+    legs(g, cycle, '#3d2f26', [[0.4, 0.86], [-0.62, 0.86]], 0.22, 0.44)
+    shell(g, -0.3, 0, 0.92, 0.66, '#d9ccb4')
+    for (const [x, y] of [[-0.85, 0], [-0.6, -0.34], [-0.6, 0.34], [-0.3, 0], [-0.1, -0.36], [-0.1, 0.36]] as const) oval(g, x, y, 0.26, 0.22, '#efe6d2')
+    shell(g, 0.62, 0, 0.42, 0.32, c.dark)
+    for (const side of [-1, 1]) {
+      for (const [w, col] of [[0.42, INK], [0.27, c.light]] as const) {
+        g.strokeStyle = col
+        g.lineWidth = w
+        g.beginPath()
+        g.arc(0.52, side * 0.56, 0.36, side > 0 ? -1.5 : 1.5, side > 0 ? 2.5 : -2.5, side < 0)
+        g.stroke()
+      }
+    }
+    oval(g, 0.98, 0, 0.1, 0.18, '#2c211c')
+    eyes(g, 0.78, 0.2, 0.07)
+  },
+  // The Riftlands: a hole in the light with something walking in it.
+  riftshade(g, cycle, c) {
+    const sway = Math.sin(cycle) * 0.12
+    shape(g, [0.6, -0.6, -0.4, -0.74, -1.3, -0.5 + sway, -0.86, -0.18, -1.55, sway * 1.4, -0.86, 0.2, -1.3, 0.5 + sway, -0.4, 0.74, 0.6, 0.6], c.deep, 0.14)
+    shape(g, [0.5, -0.4, -0.4, -0.46, -0.9, sway, -0.4, 0.46, 0.5, 0.4], c.dark, 0)
+    shell(g, 0.42, 0, 0.56, 0.54, c.base)
+    oval(g, 0.58, 0, 0.36, 0.36, '#0d0a18')
+    eyes(g, 0.7, 0.15, 0.1, '#e6d4ff')
+  },
+  // The Drowned Shore: a crab under a house it did not build.
+  shellback(g, cycle, c) {
+    legs(g, cycle, '#b4553c', [[0.35, 1.18], [-0.05, 1.28], [-0.45, 1.16]], 0.2, 0.22)
+    const snap = Math.sin(cycle) * 0.1
+    for (const side of [-1, 1]) {
+      shell(g, 0.82, side * 0.62, 0.34, 0.24, '#d8694a', side * (0.4 + snap))
+      shape(g, [1.02, side * 0.56, 1.42, side * (0.42 + snap), 1.12, side * 0.74], '#f0896a', 0.1)
+    }
+    shell(g, 0.5, 0, 0.36, 0.42, '#d8694a')
+    eyes(g, 0.78, 0.15, 0.1)
+    shell(g, -0.2, 0, 0.86, 0.82, c.base)
+    g.strokeStyle = c.dark
+    g.lineWidth = 0.13
+    g.beginPath()
+    for (let a = 0; a < 11; a += 0.3) {
+      const d = 0.76 - a * 0.065
+      g.lineTo(-0.24 + Math.cos(a) * d, Math.sin(a) * d * 0.95)
+    }
+    g.stroke()
+    oval(g, -0.05, -0.42, 0.34, 0.12, c.light, -0.3)
+  },
 }
 
 const POSES = 10

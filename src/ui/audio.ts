@@ -456,6 +456,10 @@ const KILL_BY_ENEMY: Partial<Record<EnemyType, SoundKind>> = {
   wraith: 'kill_spirit',
   healer: 'kill_spirit',
   goldback: 'treasure',
+  rimestrider: 'kill_shell',
+  shellback: 'kill_shell',
+  slagback: 'kill_shell',
+  riftshade: 'kill_spirit',
 }
 
 /** What a tower sounds like: its specialization's voice, else its type's. */

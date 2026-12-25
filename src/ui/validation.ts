@@ -35,7 +35,7 @@ export function validRun(value: unknown): value is RunState {
     if (s.schemaVersion !== 1 || typeof s.seed !== 'string' || s.seed.length > 512 || typeof s.mapSeed !== 'string') return false
     if (!BIOME_IDS.includes(s.biome) || !nat(s.mapId) || !nat(s.tick) || s.mapSeed.length > 512 || (s.mapSeed === '' && s.mapId >= MAPS.length)) return false
     if (s.layoutVersion !== undefined && ![1,2,3].includes(s.layoutVersion)) return false
-    if (s.rulesVersion !== undefined && ![4, 5, 6, 7, 8, 9, 10, 11, 12].includes(s.rulesVersion)) return false
+    if (s.rulesVersion !== undefined && ![4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(s.rulesVersion)) return false
     if (s.frontierWave !== undefined && !nat(s.frontierWave)) return false
     if (s.sealedRelics !== undefined && (!Array.isArray(s.sealedRelics) || !s.sealedRelics.every(r => known(RELICS, r)))) return false
     if (s.relicSpoils !== undefined && typeof s.relicSpoils !== 'boolean') return false
@@ -67,7 +67,7 @@ export function validRun(value: unknown): value is RunState {
     if (!Object.keys(s.damageByTower).every(t => known(TOWERS, t)) || !Object.keys(s.killsByEnemy).every(e => known(ENEMIES, e))) return false
     if (!s.availableTowers.every(t => known(TOWERS, t)) || !s.relics.every(r => known(RELICS, r))) return false
     if (!s.towers.every(t => known(TOWERS, t.type) && nat(t.id) && cell(t.cell) && (t.jamTicks === undefined || nat(t.jamTicks)) && (t.sworn === undefined || typeof t.sworn === 'boolean') && targeting.includes(t.targeting) && (t.spec === null || (t.tier >= ((s.rulesVersion ?? 4) >= 5 ? 2 : 3) && TOWER_SPECS[t.type]?.some(sp => sp.id === t.spec))))) return false
-    if (!s.enemies.every(e => known(ENEMIES, e.type) && nat(e.id) && typeof e.phased === 'boolean' && (e.jamCooldown === undefined || nat(e.jamCooldown)) && (e.litTick === undefined || nat(e.litTick)) && (e.champion === undefined || known(CHAMPION_TRAITS, e.champion)) && ['hp','maxHp','speed','bounty','damage','shield','burnTicks','burnPerTick','overcharge','mechCooldown','mechActiveTicks','brittleTicks'].every(k => nat((e as unknown as Record<string,unknown>)[k])) && (e.targetCell === null || cell(e.targetCell))) || !s.pendingSpawns.every(e => known(ENEMIES, e.type) && nat(e.tick) && (e.champion === undefined || known(CHAMPION_TRAITS, e.champion)))) return false
+    if (!s.enemies.every(e => known(ENEMIES, e.type) && nat(e.id) && typeof e.phased === 'boolean' && (e.jamCooldown === undefined || nat(e.jamCooldown)) && (e.litTick === undefined || nat(e.litTick)) && (e.stride === undefined || nat(e.stride)) && (e.plates === undefined || nat(e.plates)) && (e.crossed === undefined || typeof e.crossed === 'boolean') && (e.champion === undefined || known(CHAMPION_TRAITS, e.champion)) && ['hp','maxHp','speed','bounty','damage','shield','burnTicks','burnPerTick','overcharge','mechCooldown','mechActiveTicks','brittleTicks'].every(k => nat((e as unknown as Record<string,unknown>)[k])) && (e.targetCell === null || cell(e.targetCell))) || !s.pendingSpawns.every(e => known(ENEMIES, e.type) && nat(e.tick) && (e.champion === undefined || known(CHAMPION_TRAITS, e.champion)))) return false
     if (s.standard !== undefined && !(object(s.standard) && nat(s.standard.ticks) && cell(s.standard.cell))) return false
     if (!Object.keys(s.abilities).every(a => known(ABILITIES, a))) return false
     assertInvariants(s)
@@ -107,7 +107,7 @@ export function parseRecording(text: string): Recording | null {
     const legacy = (d as {v: number}).v === 2 && RULES_VERSION === 1
     // Rules 5 snapshots new mechanics in initial.rulesVersion. Absent markers
     // preserve all rules-3/4 command semantics and RNG consumption.
-    if ((!legacy && (d.v !== 3 || ![3, 4, 5, 6, 7, 8, 9, 10, 11, RULES_VERSION].includes(d.rules))) || !validRun(d.initial) || !Array.isArray(d.log) || d.log.length > 120000) return null
+    if ((!legacy && (d.v !== 3 || ![3, 4, 5, 6, 7, 8, 9, 10, 11, 12, RULES_VERSION].includes(d.rules))) || !validRun(d.initial) || !Array.isArray(d.log) || d.log.length > 120000) return null
     let previous = d.initial.tick
     for (const c of d.log) {
       if (!object(c) || !nat(c.tick) || c.tick < previous || !validCommand(c.command)) return null

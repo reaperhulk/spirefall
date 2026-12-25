@@ -518,19 +518,24 @@ describe('build fuzzer', () => {
   // Held as a rate since rules 11: five more relics in the pool moved the one
   // lucky seed. Over 48 runs at 4000 it won 1 before and 1 after, both at a
   // mean of 17.3 waves, so the depth is pinned beside the wins.
+  //
+  // Rules 13's natives moved the luck again: 1 win in 48 before, 3 after, on a
+  // mean of 17.1 waves both times. Sixteen runs cannot tell those apart, so the
+  // pin now plays all 48. The rate it allows is the same one in sixteen, and
+  // the depth bound is a wave tighter.
   it('the cannon comp cannot reach below its rebalanced floor', () => {
     const wins: string[] = []
     let waves = 0
     for (const biome of ['verdant', 'frostfen', 'emberwaste', 'highlands'] as const) {
-      for (const seed of ['alpha', 'beta', 'gamma', 'delta']) {
+      for (const seed of ['alpha', 'beta', 'gamma', 'delta', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9', 'w10', 'w11']) {
         const meta = spendSparks(seasonedMeta(4000), CANNON_TEN_K.metaPriority)
         const { state } = autoplay(createRun(meta, seed, biome), makePolicyBot(CANNON_TEN_K), 120_000)
         if (state.phase !== 'defeat') wins.push(`${biome}/${seed}`)
         waves += state.wavesCleared
       }
     }
-    expect(wins.length, `cannon comp won at 4000 on ${wins.join(', ')}`).toBeLessThanOrEqual(1)
-    expect(waves / 16).toBeLessThan(19)
+    expect(wins.length, `cannon comp won at 4000 on ${wins.join(', ')}`).toBeLessThanOrEqual(3)
+    expect(waves / 48).toBeLessThan(18)
   }, 600_000)
 
   // The eight-seed biome hunt's winner (2026-07): a beacon-and-cannon comp

@@ -1,3 +1,5 @@
+import { NATIVES } from '../engine/natives'
+import { NATIVE_TRICKS } from './nativeTricks'
 import { VOWS } from '../engine/vows'
 import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
@@ -82,6 +84,7 @@ const cells = (millicells: number): string => {
 // cells per second, from millicells per tick
 const speedCps = (mcPerTick: number): string => ((mcPerTick * 30) / 1000).toFixed(1)
 
+const home = (type: EnemyType): string => BIOMES[(Object.keys(NATIVES) as BiomeId[]).find((b) => NATIVES[b] === type)!].name
 function enemyTraits(type: EnemyType, def: EnemyDef): string[] {
   const traits: string[] = []
   if (def.flying) traits.push(`Flying — walks over the maze; only ${AA_TOWER_LIST} can target it`)
@@ -115,6 +118,7 @@ function enemyTraits(type: EnemyType, def: EnemyDef): string[] {
     )
   if (def.mech?.kind === 'gale')
     traits.push('Gale Surge — periodically hastens the whole horde. Slows override the haste: frost coverage cancels the storm')
+  if (NATIVE_TRICKS[type]) traits.push(NATIVE_TRICKS[type]!)
   if (type === 'goldback') traits.push('Treasure. Runs with some waves and harms nothing: it only wants out. Fell it before it reaches the Spire and it pays 2 gold for every wave you have reached')
   if (type === 'splitling') traits.push('Only appears when an Amalgam dies')
   if (type.startsWith('boss')) traits.push(`Boss — act guardians at 6/12/18/24; the endless roster rotates every ${BOSS_WAVE_INTERVAL} waves`)
@@ -352,7 +356,7 @@ export function CodexModal({
                   {(def.armor ?? 0) > 0 && <span className="armor-mark">▣</span>}
                   {def.elite && <span className="codex-elite">⚔ elite</span>}
                   <span className="codex-unlock">
-                    {type === 'splitling' ? 'from Amalgams' : type.startsWith('boss') ? 'boss' : `wave ${def.unlockWave}+`}
+                    {type === 'splitling' ? 'from Amalgams' : type.startsWith('boss') ? 'boss' : NATIVE_TRICKS[type] ? `${home(type)}, wave ${def.unlockWave}+` : `wave ${def.unlockWave}+`}
                   </span>
                 </div>
                 <div className="codex-stats">

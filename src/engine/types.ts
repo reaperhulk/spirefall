@@ -25,6 +25,12 @@ export type EnemyType =
   | 'sapper'
   | 'herald'
   | 'goldback'
+  | 'thornhog'
+  | 'rimestrider'
+  | 'slagback'
+  | 'cliff_ram'
+  | 'riftshade'
+  | 'shellback'
   | 'boss'
   | 'boss2'
   | 'boss3'
@@ -164,6 +170,9 @@ export interface Enemy {
   heldTicks?: number // caught by a Mantrap; past the hold it counts out the immunity
   brittleTicks: number // Permafrost: +25% damage taken while > 0
   champion?: ChampionTrait // rules 10: a named elite, see champions.ts
+  stride?: number // Cliff Ram: cells run since its last corner
+  plates?: number // Shellback: hits its shell will still take
+  crossed?: boolean // Riftshade: it has set foot on a bridge and lost its veil
   jamCooldown?: number // sappers: ticks until the next charge is thrown
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)
 }

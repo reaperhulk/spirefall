@@ -73,6 +73,13 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   // Never part of the wave's budget: fieldWave slips one in now and then. It
   // cannot hurt anything, only leave. Its bounty is per wave survived.
   goldback: { name: 'Goldback', hp: 64, speed: 112, cost: 0, pack: 1, spacing: 0, bounty: 2, damage: 0, shield: 0, unlockWave: 4 },
+  // One creature to a battlefield (natives.ts). Brute-weight, each with a trick.
+  thornhog: { name: 'Thornhog', hp: 128, speed: 54, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, armor: 1, unlockWave: 7, elite: true },
+  rimestrider: { name: 'Rimestrider', hp: 128, speed: 58, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, armor: 1, unlockWave: 7, elite: true },
+  slagback: { name: 'Slagback', hp: 128, speed: 54, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, armor: 1, unlockWave: 7, elite: true },
+  cliff_ram: { name: 'Cliff Ram', hp: 128, speed: 52, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, armor: 1, unlockWave: 7, elite: true },
+  riftshade: { name: 'Riftshade', hp: 100, speed: 58, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, unlockWave: 7, elite: true },
+  shellback: { name: 'Shellback', hp: 114, speed: 54, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, armor: 1, unlockWave: 7, elite: true },
   splitter: { name: 'Amalgam', hp: 92, speed: 72, cost: 30, pack: 1, spacing: 14, bounty: 6, damage: 1, shield: 0, armor: 1, unlockWave: 13, elite: true, splitInto: { type: 'splitling', count: 2 } },
   splitling: { name: 'Shard', hp: 13, speed: 115, cost: 0, pack: 1, spacing: 0, bounty: 1, damage: 1, shield: 0, unlockWave: 99 },
   wraith: { name: 'Wraith', hp: 77, speed: 76, cost: 26, pack: 1, spacing: 12, bounty: 6, damage: 2, shield: 0, unlockWave: 12, phasing: { visibleTicks: 60, hiddenTicks: 45 } },

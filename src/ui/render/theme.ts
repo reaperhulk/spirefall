@@ -23,6 +23,12 @@ export const ENEMY_COLORS: Record<string, string> = {
   sapper: '#e8b04a',
   herald: '#ff8f5a',
   goldback: '#ffd34d',
+  thornhog: '#8a9a4a',
+  rimestrider: '#9fdcff',
+  slagback: '#ff8a3c',
+  cliff_ram: '#c79a5e',
+  riftshade: '#a98bff',
+  shellback: '#e8c9a0',
   boss: '#ff007c',
   boss2: '#c53b53',
   boss3: '#ffc777',
@@ -59,6 +65,12 @@ export const ENEMY_COLORS_ASSIST: Record<string, string> = {
   sapper: '#ddaa33', // ochre
   herald: '#ff7755', // coral
   goldback: '#ffe94d', // bright gold
+  thornhog: '#aabb44', // olive
+  rimestrider: '#bbeeff', // ice
+  slagback: '#ee7733', // orange
+  cliff_ram: '#ccaa77', // sand
+  riftshade: '#bb99ff', // violet
+  shellback: '#eeddbb', // cream
   boss: '#ee3377', // magenta
   boss2: '#0077bb', // strong blue
   boss3: '#eecc66', // pale gold

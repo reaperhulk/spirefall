@@ -7,6 +7,7 @@ import { RULES_VERSION, type Recording } from './validation'
 import { BIOMES, highTide } from '../data/biomes'
 import { AFFIXES, CATACLYSMS, ENEMIES, RELICS, specForTower, type TowerSpecId } from '../data/content'
 import { ASSAULTS } from '../engine/campaign'
+import { NATIVE_TELLS } from './nativeTricks'
 import { VOWS } from '../engine/vows'
 import { cellCenter } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
@@ -77,6 +78,7 @@ let nextRenderId = 1
 
 export class GameSession {
   renderId = nextRenderId++ // rematches and spectators own fresh visual caches
+  private greeted = -1 // the run that has already been told about its native
   state: RunState
   prev: RunState // one tick behind, for render interpolation
   // The run's tick-0 state, kept so the run can be REPLAYED: determinism
@@ -402,6 +404,9 @@ export class GameSession {
             const spawn = cellCenter(getRunMap(this.state).spawn)
             this.effects.push({ kind: 'nova', at: spawn, t0: now, dur: 700 })
             this.banner(ENEMIES[e.enemy].name, BOSS_TELLS[e.enemy], enemyColor(e.enemy), 2600)
+          } else if (NATIVE_TELLS[e.enemy] && this.greeted !== this.renderId && !this.state.killsByEnemy[e.enemy]) {
+            this.greeted = this.renderId
+            this.banner(ENEMIES[e.enemy].name, NATIVE_TELLS[e.enemy], enemyColor(e.enemy), 2400)
           } else if (e.enemy === 'goldback') {
             this.banner('A Goldback!', 'Fell it before it gets away', enemyColor(e.enemy), 1500)
           }

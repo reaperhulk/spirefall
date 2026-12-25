@@ -4,6 +4,7 @@
 
 import { getRunMap } from '../../engine/mapgen'
 import { ENEMIES, MANTRAP_IMMUNE_TICKS, EXECUTE_THRESHOLD_PCT } from '../../data/content'
+import { nativePacePct } from '../../engine/natives'
 import type { Enemy, EnemyType, Vec } from '../../engine/types'
 import { drawBossBody } from './bosses'
 import { drawCreatureBody } from './creatures'
@@ -14,7 +15,7 @@ import { MAP_HEIGHT, MAP_WIDTH } from '../../data/maps'
 import { CELL_PX, CHAMPION_COLORS, COLORS, enemyColor } from './theme'
 // Walk cycles per unit of gait: small things scurry, heavy things tread.
 const PACE: Partial<Record<EnemyType, number>> = {
-  runner: 2, swarmling: 2.3, splitling: 2.3, brute: 0.9, flier: 3.1, wraith: 1.4, carrier: 1.3, sapper: 2, herald: 1.6,
+  runner: 2, swarmling: 2.3, splitling: 2.3, brute: 0.9, flier: 3.1, wraith: 1.4, carrier: 1.3, sapper: 2, herald: 1.6, rimestrider: 1.5, cliff_ram: 1.3, shellback: 1.6,
 }
 const ENEMY_RADIUS: Record<string, number> = {
   runner: 10,
@@ -29,6 +30,12 @@ const ENEMY_RADIUS: Record<string, number> = {
   carrier: 17,
   sapper: 11.5,
   herald: 12.5,
+  thornhog: 11.5,
+  rimestrider: 10.5,
+  slagback: 12,
+  cliff_ram: 12,
+  riftshade: 11.5,
+  shellback: 11.5,
   goldback: 12,
   boss: 24,
   boss2: 24,
@@ -331,7 +338,7 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
 
 // One creature around the origin, with no board, health or status around it —
 // the battlefield, the Codex and the scouting report all draw this.
-type Creature = Pick<Enemy, 'id' | 'type' | 'phased' | 'broodCooldown' | 'mechActiveTicks' | 'mechCooldown' | 'jamCooldown'>
+type Creature = Pick<Enemy, 'id' | 'type' | 'phased' | 'broodCooldown' | 'mechActiveTicks' | 'mechCooldown' | 'jamCooldown' | 'hp' | 'maxHp' | 'slowTicks' | 'stride' | 'plates' | 'crossed'>
 function drawCreature(
   ctx: CanvasRenderingContext2D,
   e: Creature,
@@ -393,6 +400,96 @@ function drawCreature(
       ctx.arc(-r * 0.6, 0, r * 0.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ready)
       ctx.stroke()
       ctx.lineWidth = 1
+      break
+    }
+    case 'thornhog': {
+      ctx.rotate(heading)
+      if (nativePacePct(e) <= 100) {
+        drawCreatureBody(ctx, e.type, r, color, cycle)
+        break
+      }
+      // Curled up and coming: a wheel of thorns over its own dust.
+      for (let i = 0; i < 3; i++) {
+        const age = (t0 * 0.05 + i / 3) % 1
+        ctx.globalAlpha = 0.35 * (1 - age)
+        ctx.fillStyle = '#cdbf93'
+        circle(ctx, -r * (0.9 + age * 1.3), (i - 1) * r * 0.45, r * (0.18 + age * 0.3))
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      ctx.fillStyle = '#12101a'
+      ctx.beginPath()
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2 + t0 * 0.35
+        const d = r * (i % 2 ? 0.86 : 1.25)
+        ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d)
+      }
+      ctx.fill()
+      ctx.fillStyle = color
+      circle(ctx, 0, 0, r * 0.84)
+      ctx.fill()
+      ctx.strokeStyle = '#d7e08a'
+      ctx.lineWidth = 1.4
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath()
+        ctx.arc(0, 0, r * 0.52, t0 * 0.35 + i * 2.1, t0 * 0.35 + i * 2.1 + 1)
+        ctx.stroke()
+      }
+      ctx.lineWidth = 1
+      break
+    }
+    case 'cliff_ram': {
+      ctx.rotate(heading)
+      // Speed lines, longer with every cell it has run straight.
+      const run = Math.max(0, nativePacePct(e) - 115) / 75
+      if (run > 0) {
+        ctx.strokeStyle = '#fff0cf'
+        ctx.lineWidth = 1.4
+        ctx.globalAlpha = 0.25 + 0.45 * run
+        ctx.beginPath()
+        for (const y of [-0.7, 0, 0.7]) {
+          ctx.moveTo(-r * 1.3, y * r)
+          ctx.lineTo(-r * (1.5 + run * 1.7 + 0.3 * Math.sin(t0 * 0.6 + y * 5)), y * r)
+        }
+        ctx.stroke()
+        ctx.globalAlpha = 1
+        ctx.lineWidth = 1
+      }
+      drawCreatureBody(ctx, e.type, r, color, cycle * (1 + run))
+      break
+    }
+    case 'riftshade': {
+      ctx.rotate(heading)
+      if (!e.crossed) {
+        // The veil: whole until it sets foot on a bridge.
+        glow(ctx, 0, 0, r * 2.1, '#5b3fb0', 0.55)
+        ctx.strokeStyle = '#cdb6ff'
+        ctx.lineWidth = 1.3
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath()
+          ctx.arc(0, 0, r * 1.35, t0 * 0.04 + i * 1.57, t0 * 0.04 + i * 1.57 + 1.05)
+          ctx.stroke()
+        }
+        ctx.lineWidth = 1
+      }
+      drawCreatureBody(ctx, e.type, r, color, cycle)
+      break
+    }
+    case 'shellback': {
+      ctx.save()
+      ctx.rotate(heading)
+      drawCreatureBody(ctx, e.type, r, color, cycle)
+      ctx.restore()
+      // One bead for each hit the shell will still take.
+      const plates = e.plates ?? 0
+      for (let i = 0; i < plates; i++) {
+        const a = -Math.PI / 2 + (i - (plates - 1) / 2) * 0.42
+        for (const [size, fill] of [[2.6, '#12101a'], [1.7, '#ffe9c4']] as const) {
+          ctx.fillStyle = fill
+          circle(ctx, Math.cos(a) * r * 1.45, Math.sin(a) * r * 1.45, size)
+          ctx.fill()
+        }
+      }
       break
     }
     case 'goldback': {
@@ -514,7 +611,7 @@ export function drawEnemyPortrait(ctx: CanvasRenderingContext2D, type: EnemyType
   ctx.scale(size / 2 / reach, size / 2 / reach)
   drawCreature(
     ctx,
-    { id: 0, type, phased: false, broodCooldown: 0, mechActiveTicks: 0, mechCooldown: 0 },
+    { id: 0, type, hp: 1, maxHp: 1, slowTicks: 0, plates: 0, crossed: true, phased: false, broodCooldown: 0, mechActiveTicks: 0, mechCooldown: 0 },
     { heading: 0, r, phase: 0.6, t: 8, color: enemyColor(type) },
   )
   ctx.restore()

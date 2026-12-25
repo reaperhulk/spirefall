@@ -70,6 +70,7 @@ import { VENT_DAMAGE_BASE, VENT_PERIOD_TICKS, VENT_RADIUS } from '../data/biomes
 import { guardShrine, settleShrine } from './shrine'
 import { canPlaceTower, cellCenter, distSq, inBounds } from './grid'
 import { getRunMap } from './mapgen'
+import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
 import type { MapDef } from '../data/maps'
 import type { AbilityId, AffixId, CataclysmId, ChampionTrait, Command, EnemyType, GameEvent, PendingSpawn, RelicId, RunState, StepResult, Targeting, Tower } from './types'
@@ -549,6 +550,7 @@ function nextWaveBudget(s: RunState): { wave: number; waveBudget: number; fielde
 // comes in behind the vanguard on its own clock.
 function fieldWave(s: RunState, wave: number, fielded: number): GeneratedWave {
   const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
+  generated.spawns = recastNatives(s, generated.spawns, wave)
   if (goldbackDue(s, wave)) {
     // In the thick of it, where a good eye earns something.
     const middle = Math.floor(generated.spawns.length / 2)
@@ -713,6 +715,7 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
       burnPerTick: 0,
       overcharge: 0,
       ...(spawn.champion ? { champion: spawn.champion } : {}),
+      ...(spawn.type === 'shellback' ? { plates: SHELL_PLATES } : {}),
       ...(def.jam ? { jamCooldown: Math.floor(def.jam.everyTicks / 2) } : {}),
       mechCooldown: def.mech ? def.mech.everyTicks : 0,
       mechActiveTicks: 0,
@@ -740,6 +743,11 @@ function ventsErupt(s: RunState, map: MapDef, events: GameEvent[]): void {
     for (const e of s.enemies) {
       if (e.hp <= 0 || ENEMIES[e.type].flying) continue
       if (distSq(center, e.pos) <= radiusSq) {
+        // The fissures made a Slagback; they mend it.
+        if (e.type === 'slagback') {
+          e.hp = Math.min(e.maxHp, e.hp + Math.floor((damage * VENT_MEND_PCT) / 100))
+          continue
+        }
         e.hp -= Math.min(e.hp, damage)
         seared += 1
       }
