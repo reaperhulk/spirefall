@@ -90,8 +90,8 @@ async function lateRun(page: Page) {
     const h = window.__harness as GameHarness, s = h.getState()
     s.phase = 'build'; s.wave = 29; s.enemies = []; s.pendingSpawns = []
     s.gold = 123456; s.spireHp = 50; s.spireMaxHp = 100; s.doctrine = 'siege'
-    s.availableTowers = ['arrow', 'cannon', 'frost', 'tesla', 'sniper', 'mint', 'beacon', 'lance']
-    s.abilities = {meteor: 0, frost_nova: 0, gold_rush: 0, bulwark: 0}
+    s.availableTowers = ['arrow', 'cannon', 'frost', 'tesla', 'sniper', 'mint', 'beacon', 'lance', 'spikes']
+    s.abilities = {meteor: 0, frost_nova: 0, gold_rush: 0, bulwark: 0, battle_standard: 0, rampart: 0}
     s.shrine = {cell: {cx: 4, cy: 4}, status: 'offered', wave: 29}
     s.crucible = 3; s.trials = ['iron_horde', 'swift_horde']; s.cataclysms = ['surge', 'swarm']
     s.relicOffer = null; s.cataclysmOffer = null

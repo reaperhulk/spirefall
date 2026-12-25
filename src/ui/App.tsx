@@ -64,6 +64,7 @@ import { gunzipBase64Url, gzipBase64Url } from './codec'
 import { settings, updateSettings } from './settings'
 import { DailyPanel } from './DailyPanel'
 import { saveDailyResult } from './daily'
+import { roadRunsLow } from './roadRunsLow'
 import { firstSpots } from './firstSpots'
 import { boardPortrait, type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
@@ -865,7 +866,7 @@ export default function App() {
             setHoveredTowerId((cur) => (tower ? tower.id : null) === cur ? cur : (tower ? tower.id : null))
           }}
         />
-        {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
+        {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}${roadRunsLow(state) ? ' high' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
         {vowOpen(state) && meta.runs > 0 && !watching && !shopSelection && !abilitySelection && <button className="wave-summary vow-offer" data-testid="vow-offer" onClick={() => setShowPlan(true)}>
           Take a vow for this run? A lasting gain, at a price →
         </button>}
@@ -1054,7 +1055,7 @@ export default function App() {
       {wideColumn && !selectedTower && !watching && <ContractBoard meta={meta} run={state} />}
       </div>
       {wideColumn && blessing}
-      <div className="combat-dock" aria-label="Combat action dock">
+      <div className={`combat-dock${Object.keys(state.abilities).length > 4 ? ' packed' : ''}`} aria-label="Combat action dock">
       <TacticalControls state={state} beamMode={beamMode} getTargetId={() => keyboardEnemyRef.current}
         onTarget={id => {
           const target = sessionRef.current.state.enemies.find(e => e.id === id)

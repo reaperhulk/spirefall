@@ -194,3 +194,12 @@
 @media (hover: none) and (pointer: coarse) {
   .combat-dock .key-hint, .tower-panel .key-hint, .command-dock .key-hint, .modal .primary-btn .key-hint { display: none; }
 }
+
+/* Five or six spells go three to a row, so the brief above keeps its room. */
+@media (min-width: 1000px) and (min-height: 540px) {
+  .combat-dock.packed { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .combat-dock.packed > *, .combat-dock.packed .tactical-buttons > * { grid-column: span 3; }
+  .combat-dock.packed .shop-abilities > * { grid-column: span 2; font-size: 11px; line-height: 1.2; }
+  .combat-dock.packed .key-hint { margin-left: 3px; padding: 0 4px; font-size: 10px; }
+  .combat-dock.packed > .command-pool, .combat-dock.packed .target-status { grid-column: 1 / -1; }
+}

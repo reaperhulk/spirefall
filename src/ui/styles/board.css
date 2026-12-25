@@ -105,6 +105,9 @@
   animation: notice-in 0.18s ease-out;
 }
 
+/* Where the road runs along the bottom, the fight is there: go above it. */
+.board-notice.high { bottom: auto; top: 56px; }
+
 @keyframes notice-in {
   from {
     opacity: 0;
