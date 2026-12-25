@@ -1,3 +1,4 @@
+import { Ambience } from './ambience'
 import { measure } from './performance'
 import { PHRASES, SCORE_BEAT, phraseDelay, phraseDuration, phraseFrequency, phraseGain, scoreVoice, type ScorePhase } from './score'
 import { BIOME_IDS, type BiomeId } from '../data/biomes'
@@ -133,6 +134,7 @@ export class Music {
   private biome: BiomeId = 'verdant'
   private ascensionFrom = -1
   private voiceEnds: number[] = []
+  private ambience = new Ambience()
   private lastRunSeed = '' // detects a fresh run for the crucible motif
 
   constructor(sfx: Sfx) {
@@ -147,7 +149,10 @@ export class Music {
     this.getState = getState
     if (this.timer === null) {
       // Lookahead scheduler: wake often, schedule a beat or two ahead.
-      this.timer = setInterval(() => this.tick(), 200)
+      this.timer = setInterval(() => {
+        this.tick()
+        this.tickPlace()
+      }, 200)
     }
   }
 
@@ -341,6 +346,18 @@ export class Music {
       this.nextNoteAt += BEAT
       this.totalStep += 1
     }
+  }
+
+  // The place under the score follows the effects volume, not the music's:
+  // muting the band leaves the wind.
+  private tickPlace(): void {
+    const ctx = this.boundCtx
+    const state = this.getState?.()
+    const out = this.sfx.musicDestination()
+    if (!ctx || ctx.state !== 'running' || !state || !out) return
+    const level = this.sfx.muted ? 0 : (settings.volume / 100) * (settings.quietAudio ? 0.5 : 1)
+    const biome: BiomeId = BIOME_IDS.includes(state.biome) ? state.biome : 'verdant'
+    this.ambience.update(ctx, out, biome, level, state.phase === 'wave')
   }
 
   private scheduleStep(
