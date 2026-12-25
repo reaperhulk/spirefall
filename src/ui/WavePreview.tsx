@@ -23,6 +23,8 @@ export function WavePreview({
   // Late waves field more kinds than the strip has room to name; the portraits
   // carry it, and each still names itself to touch and screen readers.
   const crowded = preview !== null && Object.keys(preview.counts).length > 5
+  const left = state.enemies.length + state.pendingSpawns.length
+  const felled = state.waveStats?.kills ?? 0
   return (
     <div className={`wave-preview${crowded ? ' crowded' : ''}`} data-testid="wave-preview">
       {/* Ashen Road's IOU, and it goes FIRST. The node pays back the relic
@@ -173,7 +175,12 @@ export function WavePreview({
       ) : (
         <>
           <span className="preview-label">Wave {state.wave}:</span>
-          <span className="preview-threat">{state.enemies.length + state.pendingSpawns.length} remaining</span>
+          <span className="preview-threat">{left} remaining</span>
+          {state.phase === 'wave' && felled + left > 0 && (
+            <span className="wave-progress" role="progressbar" aria-label="Wave felled" aria-valuemin={0} aria-valuemax={felled + left} aria-valuenow={felled} data-testid="wave-progress">
+              <i style={{ width: `${(felled * 100) / (felled + left)}%` }} />
+            </span>
+          )}
         </>
       )}
     </div>

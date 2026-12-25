@@ -154,6 +154,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     earned: (run) => run.towers.reduce((sum, t) => sum + (t.type === 'spikes' ? t.kills : 0), 0) >= 150,
   },
   {
+    id: 'oathkeeper',
+    name: 'Oathkeeper',
+    description: 'Clear wave 24 with a vow sworn.',
+    sparks: 250,
+    earned: (run) => run.victoryClaimed && run.vow !== undefined,
+  },
+  {
     id: 'unbroken',
     name: 'Unbroken',
     description: 'Win under the No Mercy trial — the Spire never repaired.',

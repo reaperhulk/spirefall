@@ -32,6 +32,10 @@
   .construction-panel > .contracts .contract-goal, .construction-panel > .contracts h3 { display: none; }
   .construction-panel > .contracts.started { display: none; }
 }
+/* Between the two, a running game trades the goals' wording for the field. */
+@media (min-width: 1000px) and (min-height: 900px) and (max-height: 1023px) {
+  .construction-panel > .contracts.started .contract-goal { display: none; }
+}
 
 /* On a tall phone they are one row in the band above the board: three names,
    three bars. The goals in full are a tap away in Plan. */

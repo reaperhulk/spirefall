@@ -10,7 +10,8 @@ import { drawCreatureBody } from './creatures'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
 import { animTime, circle, drawStar, easeOutBack, ellipse, glow, px } from './primitives'
-import { CHAMPION_COLORS, COLORS, enemyColor } from './theme'
+import { MAP_HEIGHT, MAP_WIDTH } from '../../data/maps'
+import { CELL_PX, CHAMPION_COLORS, COLORS, enemyColor } from './theme'
 // Walk cycles per unit of gait: small things scurry, heavy things tread.
 const PACE: Partial<Record<EnemyType, number>> = {
   runner: 2, swarmling: 2.3, splitling: 2.3, brute: 0.9, flier: 3.1, wraith: 1.4, carrier: 1.3, sapper: 2, herald: 1.6,
@@ -267,16 +268,19 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
       if (e.armor > 0) parts.push(`▣${e.armor}`)
       // Give the ice-stack diamonds their own row. Outline the lettering
       // so a shield value remains legible over pale terrain and other foes.
-      const baseline = y + r * (e.type.startsWith('boss') ? 1.35 : 1) + ((e.frostStacks ?? 0) > 0 ? 18 : 9)
+      // It stays on the board: the road often runs along the very edge.
       const label = parts.join(' ')
-      const covered = e.id !== focusedId && labelled.some((l) => Math.abs(l.x - x) < 12 + label.length * 3 && Math.abs(l.y - baseline) < 9)
-      if (!covered) labelled.push({ x, y: baseline })
+      const half = label.length * 3 + 3
+      const lx = Math.max(half, Math.min(MAP_WIDTH * CELL_PX - half, x))
+      const baseline = Math.min(MAP_HEIGHT * CELL_PX - 3, y + r * (e.type.startsWith('boss') ? 1.35 : 1) + ((e.frostStacks ?? 0) > 0 ? 18 : 9))
+      const covered = e.id !== focusedId && labelled.some((l) => Math.abs(l.x - lx) < 12 + label.length * 3 && Math.abs(l.y - baseline) < 9)
+      if (!covered) labelled.push({ x: lx, y: baseline })
       ctx.strokeStyle = '#101522'
       ctx.lineWidth = 2.5
-      if (!covered) ctx.strokeText(label, x, baseline)
+      if (!covered) ctx.strokeText(label, lx, baseline)
       ctx.lineWidth = 1
       ctx.fillStyle = e.shield > 0 ? '#c0caf5' : '#a8b0c8'
-      if (!covered) ctx.fillText(label, x, baseline)
+      if (!covered) ctx.fillText(label, lx, baseline)
       ctx.textAlign = 'left'
     }
     // HP bar: color tells the story at a glance — green, amber, then red.
