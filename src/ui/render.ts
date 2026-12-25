@@ -1,6 +1,7 @@
 import { drawLastEmbers, drawLastLight } from './render/last-light'
 import { drawRampart } from './render/rampart'
 import { drawDoomEdge, drawScars } from './render/scars'
+import { bannerOf, drawPennant } from './banners'
 import { drawCairns } from './render/cairns'
 import { drawShrine } from './render/shrine'
 import { measure } from './performance'
@@ -551,19 +552,9 @@ function drawGates(ctx: CanvasRenderingContext2D, map: MapDef, state: RunState, 
     ctx.fillStyle = '#18222f'; ctx.fillRect(cx - 14, cy - 7, 28, 25)
     ctx.strokeStyle = '#d0b66e'; ctx.lineWidth = 2
     ctx.beginPath(); ctx.moveTo(cx - 14, cy + 18); ctx.lineTo(cx - 14, cy - 7); ctx.lineTo(cx, cy - 18); ctx.lineTo(cx + 14, cy - 7); ctx.lineTo(cx + 14, cy + 18); ctx.stroke()
-    ctx.fillStyle = '#d0b66e'; ctx.fillRect(cx - 14, cy - 63, 2, 26)
+    ctx.fillStyle = '#d0b66e'; ctx.fillRect(cx - 14, cy - 65, 2, 28)
     const flutter = 2 * Math.sin(t0 * 0.14)
-    ctx.fillStyle = '#36a9b1'
-    ctx.beginPath()
-    ctx.moveTo(cx - 12, cy - 61)
-    ctx.lineTo(cx + 9, cy - 59 + flutter)
-    ctx.lineTo(cx + 3, cy - 54 + flutter)
-    ctx.lineTo(cx + 9, cy - 49 + flutter)
-    ctx.lineTo(cx - 12, cy - 50)
-    ctx.closePath()
-    ctx.fill()
-    ctx.lineWidth = 0.9
-    ctx.stroke()
+    drawPennant(ctx, bannerOf(settings.banner), cx - 12, cy - 63, 27, 17, flutter)
   }
   if (hpFrac < 0.65) {
     ctx.strokeStyle = '#111820'; ctx.lineWidth = 2

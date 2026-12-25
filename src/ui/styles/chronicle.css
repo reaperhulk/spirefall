@@ -7,7 +7,7 @@
 .chronicle-marks div { padding: 8px 10px; border: 1px solid #2c3448; border-radius: 8px; background: #10161f; }
 .chronicle-marks dt { font-size: 12px; color: #8a93ad; }
 .chronicle-marks dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: #e5c07b; }
-.chronicle-fields { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.chronicle-fields { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .chronicle-fields li { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid #2c3448; border-radius: 8px; background: #131a26; font-size: 14px; }
 .chronicle-fields li.held { border-color: #8a6a2a; background: #1f1b12; }
 .chronicle-fields .held b { color: #e5c07b; }
@@ -33,3 +33,13 @@
 .finest-tower b { color: #ffd67a; }
 .finest-tower em { margin-left: auto; font-style: normal; font-size: 13px; color: #c9b98c; }
 .finest-tower span { flex: 1 1 160px; }
+.banner-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.banner-pick { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 8px 6px; font: inherit; text-align: center; color: #d8dee9; background: #10161f; border: 1px solid #2c3448; border-radius: 8px; cursor: pointer; }
+.banner-pick canvas { width: 80px; height: 48px; }
+.banner-pick b { font-size: 13px; }
+.banner-pick small { font-size: 11px; line-height: 1.35; color: #8a93ad; }
+.banner-pick:hover:enabled { border-color: #5b6a86; }
+.banner-pick.on { border-color: #e5c07b; box-shadow: 0 0 0 1px #e5c07b; background: #1b1a18; }
+.banner-pick:disabled { cursor: default; color: #8a93ad; }
+.banner-pick:disabled canvas { filter: grayscale(1) brightness(0.5); }
+@media (max-width: 560px) { .banner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

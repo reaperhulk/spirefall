@@ -1,3 +1,4 @@
+import { cairnNear } from '../engine/cairns'
 import { graphicsState } from './graphics'
 import { measure } from './performance'
 import { settings } from './settings'
@@ -47,6 +48,7 @@ export interface VisualEffect {
     | 'ring' // construction: a ring settles around the tower
     | 'rise' // investment: sparks climb off the tower
     | 'gravefire' // a cairn wakes
+    | 'soul' // what fell, on its way to a cairn
     | 'dust' // a sale leaves a puff behind
     | 'collapse' // the Spire comes down
     | 'triumph' // the Spire stands
@@ -388,8 +390,11 @@ export class GameSession {
         case 'treasure_escaped':
           this.effects.push({ kind: 'float', at: { x: e.at.x - 900, y: e.at.y - 500 }, text: 'GOT AWAY', color: '#c9b27a', t0: now, dur: 1100 })
           break
-        case 'enemy_killed':
+        case 'enemy_killed': {
           felled.push(e.at)
+          const map = getRunMap(this.state)
+          const cairn = map.cairns && this.speed <= 5 ? map.cairns[cairnNear(map, e.at)] : undefined
+          if (cairn !== undefined) this.effects.push({ kind: 'soul', from: e.at, to: cellCenter({ cx: cairn % map.width, cy: Math.floor(cairn / map.width) }), t0: now, dur: 700 })
           if (e.enemy.startsWith('boss')) this.linger(e.enemy === 'boss_final' ? 1500 : 800)
           if (e.enemy === 'goldback') {
             this.effects.push({ kind: 'float', at: e.at, text: `+⛀${e.bounty}`, color: '#ffd34d', weight: 3, t0: now, dur: 1400 })
@@ -413,6 +418,7 @@ export class GameSession {
             }
           }
           break
+        }
         case 'spire_repaired':
           this.effects.push({
             kind: 'float',

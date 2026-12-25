@@ -14,12 +14,13 @@ export interface Settings {
   reducedMotion: boolean // no screen shake, no full-screen flashes
   autoStart: boolean // build phase auto-sends the next wave after a beat
   haptics: boolean // vibration feedback on devices that support it
+  banner: string // the pennant on the Spire, by id (banners.ts)
   colorAssist: boolean // colorblind-safe enemy palette (Okabe–Ito derived)
 }
 
 const KEY = 'spirefall-settings'
 
-const DEFAULTS: Settings = { graphicsQuality: 'auto', keyBindings: {}, holdBeam: false, quietEffects: false, quietAudio: false, volume: 100, musicVolume: 60, reducedMotion: false, autoStart: false, haptics: true, colorAssist: false }
+const DEFAULTS: Settings = { graphicsQuality: 'auto', keyBindings: {}, holdBeam: false, quietEffects: false, quietAudio: false, volume: 100, musicVolume: 60, reducedMotion: false, autoStart: false, haptics: true, banner: 'watch', colorAssist: false }
 
 export const ACTION_KEYS = ['b','v','g','o','r','u','x'] as const
 export const validBinding = (key: string): boolean => /^[a-z]$/.test(key) && !'qwefdactsm'.includes(key)
@@ -61,6 +62,7 @@ function load(): Settings {
       reducedMotion: typeof parsed.reducedMotion === 'boolean' ? parsed.reducedMotion : prefersReducedMotion(),
       autoStart: parsed.autoStart === true,
       haptics: parsed.haptics !== false, // default on — only an explicit off sticks
+      banner: typeof parsed.banner === 'string' ? parsed.banner : DEFAULTS.banner,
       colorAssist: parsed.colorAssist === true,
     }
   } catch {

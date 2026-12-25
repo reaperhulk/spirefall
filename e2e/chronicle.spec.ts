@@ -63,3 +63,31 @@ test('a tower that earns a name is announced, named on its card, and kept in the
   await expect(page.getByTestId('chronicle').getByTestId('finest-tower')).toContainText(name)
   expect(errors).toEqual([])
 })
+
+test('a banner is locked until its achievement is earned, then flies and stays up', async ({ page }) => {
+  const errors = await boot(page, 'e2e-banner')
+  await page.keyboard.press('h')
+  await expect(page.getByTestId('banner-watch')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('banner-cycle')).toBeDisabled()
+  await expect(page.getByTestId('banner-cycle')).toContainText('Win a run')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    window.__harness.dispatch({ type: 'abandon_run' })
+    window.__harness.fastForward(0.1)
+  })
+  await page.addInitScript(() => {
+    const save = JSON.parse(localStorage.getItem('spirefall-save')!)
+    save.meta.achievements = ['first_victory']
+    localStorage.setItem('spirefall-save', JSON.stringify(save))
+  })
+  await page.reload()
+  await page.getByTestId('playfield').waitFor()
+  await page.keyboard.press('h')
+  await page.getByTestId('banner-cycle').click()
+  await expect(page.getByTestId('banner-cycle')).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await page.getByTestId('playfield').waitFor()
+  await page.keyboard.press('h')
+  await expect(page.getByTestId('banner-cycle')).toHaveAttribute('aria-pressed', 'true')
+  expect(errors).toEqual([])
+})

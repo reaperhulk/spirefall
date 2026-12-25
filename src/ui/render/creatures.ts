@@ -337,12 +337,12 @@ const BODIES: Partial<Record<EnemyType, Body>> = {
   // The Barrows: what is left of somebody, in what is left of their mail.
   wight(g, cycle, c) {
     const drag = Math.sin(cycle) * 0.14
-    shape(g, [0.3, -0.7, -0.7, -0.62, -1.35, -0.34 + drag, -0.95, -0.06, -1.5, 0.12 - drag, -0.9, 0.26, -1.2, 0.56 + drag, -0.6, 0.66, 0.3, 0.7], '#3d3947', 0.12)
+    shape(g, [0.3, -0.7, -0.7, -0.62, -1.35, -0.34 + drag, -0.95, -0.06, -1.5, 0.12 - drag, -0.9, 0.26, -1.2, 0.56 + drag, -0.6, 0.66, 0.3, 0.7], '#575069', 0.12)
     for (const side of [-1, 1]) shape(g, [0.3, side * 0.52, 0.98, side * (0.52 + drag * side), 1.16, side * (0.36 + drag * side), 0.42, side * 0.3], c.dark, 0.08)
-    shell(g, 0, 0, 0.62, 0.62, '#6a6f7c')
-    oval(g, -0.08, 0, 0.4, 0.44, '#4a4e5a')
+    shell(g, 0, 0, 0.62, 0.62, '#8d94a3')
+    oval(g, -0.08, 0, 0.4, 0.44, '#666c7b')
     shell(g, 0.58, 0, 0.44, 0.4, c.base)
-    shape(g, [0.2, -0.42, 0.5, -0.5, 0.56, -0.16, 0.56, 0.16, 0.5, 0.5, 0.2, 0.42], '#8a7440', 0.08)
+    shape(g, [0.2, -0.42, 0.5, -0.5, 0.56, -0.16, 0.56, 0.16, 0.5, 0.5, 0.2, 0.42], '#b3954f', 0.08)
     oval(g, 0.82, 0, 0.16, 0.3, '#1a1720')
     eyes(g, 0.8, 0.16, 0.1, '#9ff5cf')
   },

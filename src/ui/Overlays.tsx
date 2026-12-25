@@ -35,6 +35,7 @@ import { computeSparks } from '../engine/step'
 import type { CataclysmId, EnemyType, MetaState, RelicId, RunState, RunSummary, Tower, TowerType, VowId } from '../engine/types'
 import type { MetaUpgradeId } from '../data/metaTree'
 import { EnemyPortrait } from './EnemyPortrait'
+import { BANNERS } from './banners'
 import { TowerPortrait } from './TowerPortrait'
 import { enemyColor } from './render'
 import { RAMPART_CONTRACTS } from '../engine/rampart'
@@ -555,6 +556,9 @@ export function RunOverOverlay({
                 🏅 {a.name}
                 {a.sparks > 0 && ` +✦${a.sparks}`}
               </span>
+            ))}
+            {BANNERS.filter((b) => summary.unlocked.some((a) => a.id === b.earnedBy)).map((b) => (
+              <span key={b.id} className="unlock-chip standard">⚑ Banner won: {b.name}. Raise it in the Chronicle</span>
             ))}
           </div>
         )}

@@ -1,7 +1,10 @@
+import { useEffect, useRef, useState } from 'react'
 import { ACHIEVEMENTS } from '../data/achievements'
 import { BIOME_IDS, BIOMES, biomeUnlocked } from '../data/biomes'
 import { TOWERS, VICTORY_WAVE } from '../data/content'
 import type { MetaState } from '../engine/types'
+import { BANNERS, bannerOf, bannerOpen, drawPennant, type Banner } from './banners'
+import { settings, updateSettings } from './settings'
 import { FieldPortrait } from './FieldPortrait'
 import { TowerPortrait } from './TowerPortrait'
 
@@ -54,6 +57,41 @@ function Runs({ history }: { history: PastRun[] }) {
         ))}
       </ol>
       <p className="chronicle-key">Waves cleared, oldest to newest. Gold is a victory.</p>
+    </>
+  )
+}
+
+function Swatch({ banner }: { banner: Banner }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const g = ref.current!.getContext('2d')!
+    g.setTransform(2, 0, 0, 2, 0, 0)
+    g.clearRect(0, 0, 80, 48)
+    g.fillStyle = '#d0b66e'
+    g.fillRect(6, 3, 3, 44)
+    drawPennant(g, banner, 9, 6, 62, 34, 2)
+  }, [banner])
+  return <canvas ref={ref} width={160} height={96} aria-hidden="true" />
+}
+
+function Banners({ meta }: { meta: MetaState }) {
+  const [worn, setWorn] = useState(bannerOf(settings.banner).id)
+  return (
+    <>
+      <h3>The Spire’s banner</h3>
+      <div className="banner-grid" data-testid="banners">
+        {BANNERS.map((b) => {
+          const open = bannerOpen(b, meta.achievements)
+          return (
+            <button key={b.id} className={`banner-pick${worn === b.id ? ' on' : ''}`} data-testid={`banner-${b.id}`} aria-pressed={worn === b.id} disabled={!open}
+              onClick={() => { updateSettings({ banner: b.id }); setWorn(b.id) }}>
+              <Swatch banner={b} />
+              <b>{b.name}</b>
+              <small>{open ? (worn === b.id ? 'Flying' : 'Raise it') : ACHIEVEMENTS.find((a) => a.id === b.earnedBy)?.description}</small>
+            </button>
+          )
+        })}
+      </div>
     </>
   )
 }
@@ -116,6 +154,7 @@ export function Chronicle({ meta, onClose }: { meta: MetaState; onClose: () => v
         )}
         <Fields meta={meta} />
         {meta.history.length > 0 && <Runs history={meta.history} />}
+        <Banners meta={meta} />
         <Achievements meta={meta} />
       </section>
     </div>

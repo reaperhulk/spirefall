@@ -352,6 +352,20 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
         }
         break
       }
+      case 'soul': {
+        if (!fx.from || !fx.to) break
+        // Rises off the body, then goes home the long way round.
+        const go = age * age
+        const x = px(fx.from.x + (fx.to.x - fx.from.x) * go) + Math.sin(age * 9) * 4 * fade
+        const y = px(fx.from.y + (fx.to.y - fx.from.y) * go) - Math.sin(age * Math.PI) * 14
+        glow(ctx, x, y, 8, GRAVE_LIGHT, 0.7)
+        ctx.fillStyle = '#eafff6'
+        ctx.globalAlpha = 0.9
+        ellipse(ctx, x, y, 1.6, 2.6)
+        ctx.fill()
+        ctx.globalAlpha = 1
+        break
+      }
       case 'gravefire': {
         if (!fx.at) break
         const x = px(fx.at.x), y = px(fx.at.y)
