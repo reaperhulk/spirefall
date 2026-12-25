@@ -1,3 +1,4 @@
+import { towerName } from '../data/towerNames'
 import { bankGuardianMilestones, bankRelicSeals, RULES_VERSION, sealedRelics } from './campaign'
 import { COMMAND_CHARGES } from '../data/doctrines'
 import {
@@ -476,7 +477,11 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
   )
   const contracts = fulfilledContracts(meta, run)
   const bounty = [...unlocked, ...contracts].reduce((sum, a) => sum + a.sparks, 0)
+  const storied = run.towers.map((t) => ({ type: t.type, name: towerName(run.seed, t) ?? '', kills: t.kills, biome: run.biome }))
+    .filter((t) => t.name !== '' && t.kills > 0)
+  const finest = storied.length > 0 ? storied.reduce((a, b) => (b.kills > a.kills ? b : a)) : undefined
   const summary: RunSummary = {
+    ...(finest ? { finest } : {}),
     outcome: run.phase,
     seed: run.seed,
     biome: run.biome,
@@ -520,6 +525,7 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
         : meta.bestWaveByMap,
     achievements: [...meta.achievements, ...unlocked.map((a) => a.id)],
     lifetimeKills: meta.lifetimeKills + summary.kills,
+    ...(finest && finest.kills > (meta.finestTower?.kills ?? 0) ? { finestTower: finest } : {}),
     history: [
       {
         outcome: summary.outcome,

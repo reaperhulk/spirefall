@@ -26,3 +26,40 @@ test('the Chronicle opens from the menu and from the keyboard, and keeps the rec
   await expect(chronicle).toHaveCount(0)
   expect(errors).toEqual([])
 })
+
+test('a tower that earns a name is announced, named on its card, and kept in the Chronicle', async ({ page }) => {
+  const errors = await boot(page, 'e2e-named')
+  const box = (await page.getByTestId('playfield').boundingBox())!
+  // An Arrow set down beside the first walker makes a kill; the next one after
+  // its count is brought to 149 is the one that names it.
+  const cell = await page.evaluate(() => {
+    const h = window.__harness
+    h.dispatch({ type: 'start_wave' })
+    h.fastForward(2)
+    const { x, y } = h.getState().enemies[0]!.pos
+    const [cx, cy] = [Math.floor(x / 1000), Math.floor(y / 1000)]
+    for (const [dx, dy] of [[1, 1], [1, -1], [2, 1], [2, -1], [3, 1], [3, -1]] as const) {
+      if (h.getState().towers.length > 0) break
+      h.dispatch({ type: 'place_tower', tower: 'arrow', cell: { cx: cx + dx, cy: cy + dy } })
+      h.fastForward(1 / 30)
+    }
+    for (let i = 0; i < 100 && h.getState().kills === 0; i++) h.fastForward(0.1)
+    h.getState().towers[0]!.kills = 149
+    for (let i = 0; i < 100 && h.getState().towers[0]!.kills === 149; i++) h.fastForward(0.1)
+    return h.getState().towers[0]!.cell
+  })
+  await expect(page.locator('.board-notice')).toContainText('has earned a name')
+  await page.mouse.click(box.x + ((cell.cx + 0.5) * box.width) / 24, box.y + ((cell.cy + 0.5) * box.height) / 14)
+  const title = page.getByTestId('tower-panel').getByRole('heading')
+  await expect(title).not.toHaveText('Arrow')
+  const name = (await title.textContent())!
+  await page.evaluate(() => {
+    window.__harness.dispatch({ type: 'abandon_run' })
+    window.__harness.fastForward(0.1)
+  })
+  await expect(page.getByTestId('finest-tower')).toContainText(name)
+  await page.getByTestId('next-run').first().click()
+  await page.keyboard.press('h')
+  await expect(page.getByTestId('chronicle').getByTestId('finest-tower')).toContainText(name)
+  expect(errors).toEqual([])
+})

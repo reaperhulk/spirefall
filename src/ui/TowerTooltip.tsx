@@ -1,4 +1,5 @@
 import { MAP_HEIGHT, MAP_WIDTH } from '../data/maps'
+import { towerName } from '../data/towerNames'
 import { TOWERS, towerTier } from '../data/content'
 import { effectiveCritChancePct, effectiveCritDamagePct } from '../engine/combat'
 import type { RunState, Tower } from '../engine/types'
@@ -7,6 +8,7 @@ import { towerStats } from './towerStats'
 
 // The hover card over a tower on the battlefield.
 export function TowerTooltip({ state, tower }: { state: RunState; tower: Tower }) {
+  const name = towerName(state.seed, tower)
   const critChance = effectiveCritChancePct(state)
   return (
     <div
@@ -18,7 +20,7 @@ export function TowerTooltip({ state, tower }: { state: RunState; tower: Tower }
       }}
     >
       <strong>
-        {TOWERS[tower.type].name} · T{tower.tier}
+        {name ? `${name}, ` : ''}{TOWERS[tower.type].name} · T{tower.tier}
         {tower.enhance > 0 && ` +${tower.enhance}`}
       </strong>
       {TOWERS[tower.type].support ? (

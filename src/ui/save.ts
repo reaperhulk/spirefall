@@ -4,7 +4,7 @@ import { EMBER_TREE } from '../data/emberTree'
 import { BIOME_IDS } from '../data/biomes'
 import { measure } from './performance'
 import { MAX_TRANSFER_BYTES, throughStream } from './boundedStream'
-import { COLLECT_RADIUS_BASE, CRUCIBLE_MAX_RANK, RELIC_SEALS } from '../data/content'
+import { COLLECT_RADIUS_BASE, CRUCIBLE_MAX_RANK, RELIC_SEALS, TOWERS } from '../data/content'
 import { finiteTree, parseRecording, validRun, type Recording } from './validation'
 import { deriveStream } from '../engine/rng'
 import type { MetaState, RunState } from '../engine/types'
@@ -234,6 +234,8 @@ function migrate(parsed: { version?: number }): SaveData | null {
       if (data.meta.guardianMilestones !== undefined && (!Array.isArray(data.meta.guardianMilestones) || !data.meta.guardianMilestones.every(id => ['boss','boss2','boss3'].includes(id)))) return null
       // A board this version cannot read is redrawn, never a lost account.
       if (data.meta.contractsKept !== undefined && !nat(data.meta.contractsKept)) delete data.meta.contractsKept
+      const finest: unknown = data.meta.finestTower
+      if (finest !== undefined && !(data.meta.finestTower && Object.hasOwn(TOWERS, data.meta.finestTower.type) && BIOME_IDS.includes(data.meta.finestTower.biome) && typeof data.meta.finestTower.name === 'string' && data.meta.finestTower.name.length < 40 && nat(data.meta.finestTower.kills))) delete data.meta.finestTower
       const board: unknown = data.meta.contracts
       if (board !== undefined && !(Array.isArray(board) && board.every((c) => contractDef(c?.id) && nat(c.target) && c.target > 0 && nat(c.sparks) && c.sparks < 1000))) delete data.meta.contracts
       if (!Object.values(data.meta.bestWaveByMap).every(nat) || !Array.isArray(data.meta.achievements) || !data.meta.achievements.every(a => typeof a === 'string')) return null

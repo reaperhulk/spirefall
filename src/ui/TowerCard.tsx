@@ -6,6 +6,7 @@ import {
 } from '../data/content'
 import { canSpecialize, specializationCost } from '../engine/campaign'
 import { towerCritChancePct } from '../engine/combat'
+import { towerName } from '../data/towerNames'
 import type { RunState, Tower } from '../engine/types'
 import { TowerPortrait } from './TowerPortrait'
 import { towerRole } from './towerCopy'
@@ -22,6 +23,7 @@ export function TowerCard({ state, tower, onSpecialize }: { state: RunState; tow
   const def = TOWERS[tower.type]
   const spec = tower.spec !== null ? specForTower(tower.type, tower.spec) : null
   const mint = tower.type === 'mint'
+  const name = towerName(state.seed, tower)
   const earned = tower.earned ?? 0
   const stars = mint ? mintStars(earned) : veterancyStars(tower.kills)
   const ladder = mint ? MINT_VETERANCY_TIERS : VETERANCY_TIERS
@@ -36,12 +38,12 @@ export function TowerCard({ state, tower, onSpecialize }: { state: RunState; tow
         <TowerPortrait type={tower.type} tier={tower.tier} spec={tower.spec} />
         <div>
           <h3>
-            {def.name}
+            {name ?? def.name}
             {tower.enhance > 0 && <em> +{tower.enhance}</em>}
           </h3>
           <span className="tower-card-rank" aria-label={`Tier ${tower.tier}`}>
             {[1, 2, 3].map((t) => <i key={t} className={t <= tower.tier ? 'on' : ''} />)}
-            {spec ? spec.name : `Tier ${tower.tier}`}
+            {name && `${def.name} · `}{spec ? spec.name : `Tier ${tower.tier}`}
           </span>
         </div>
       </header>

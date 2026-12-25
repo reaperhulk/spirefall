@@ -304,6 +304,16 @@ export class GameSession {
     this.effects.push({ kind: 'banner', text, ...(sub === undefined ? {} : { sub }), color, t0: performance.now(), dur })
   }
 
+  /** A word over the field, unless the same one is still up beside it: a dozen
+   *  guns on one shield say BLOCK once, not in a smear. */
+  private callOut(at: Vec, text: string, color: string, dur: number): void {
+    const now = performance.now()
+    const NEAR = 2000 // two cells
+    const said = this.effects.some((fx) => fx.kind === 'float' && fx.at && fx.text === text && now - fx.t0 < fx.dur &&
+      Math.abs(fx.at.x - at.x) < NEAR && Math.abs(fx.at.y - at.y) < NEAR)
+    if (!said) this.effects.push({ kind: 'float', at, text, color, t0: now, dur })
+  }
+
   private collectEffects(events: GameEvent[]): void {
     const now = performance.now()
     const felled: Vec[] = []
@@ -313,12 +323,12 @@ export class GameSession {
           const color = e.doctrine === 'shatter' ? '#b5f0ff' : e.doctrine === 'storm' ? '#d6b5ff' : '#ffe1a1'
           if (this.speed <= 3) {
             this.effects.push({kind:'burst',at:e.at,color,t0:now,dur:260})
-            this.effects.push({kind:'float',at:e.at,color,text:e.doctrine === 'shatter' ? 'SHATTER' : e.doctrine === 'storm' ? 'DISCHARGE' : e.doctrine === 'siege' ? 'AIMED' : 'SUPPLIED',t0:now,dur:500})
+            this.callOut(e.at, e.doctrine === 'shatter' ? 'SHATTER' : e.doctrine === 'storm' ? 'DISCHARGE' : e.doctrine === 'siege' ? 'AIMED' : 'SUPPLIED', color, 500)
           }
           break
         }
         case 'tower_fired': {
-          if (e.blocked && this.speed <= 3) this.effects.push({ kind: 'float', at: e.to, text: 'BLOCK', color: '#c8d8f0', t0: now, dur: 400 })
+          if (e.blocked && this.speed <= 3) this.callOut(e.to, 'BLOCK', '#c8d8f0', 400)
           this.aim[e.id] = Math.atan2(e.to.y - e.from.y, e.to.x - e.from.x)
           this.firedAt.set(e.id, now)
           if (this.firedAt.size > 400) this.firedAt.clear()
@@ -398,7 +408,7 @@ export class GameSession {
             // The bounty DROPS as a coin now — the +N float moved to the
             // moment of collection. Lucky rolls still announce themselves.
             if (e.lucky) {
-              this.effects.push({ kind: 'float', at: e.at, text: 'LUCKY!', color: '#ffd700', t0: now, dur: 1000 })
+              this.callOut(e.at, 'LUCKY!', '#ffd700', 1000)
             }
           }
           break

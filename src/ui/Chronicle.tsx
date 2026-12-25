@@ -1,8 +1,9 @@
 import { ACHIEVEMENTS } from '../data/achievements'
 import { BIOME_IDS, BIOMES, biomeUnlocked } from '../data/biomes'
-import { VICTORY_WAVE } from '../data/content'
+import { TOWERS, VICTORY_WAVE } from '../data/content'
 import type { MetaState } from '../engine/types'
 import { FieldPortrait } from './FieldPortrait'
+import { TowerPortrait } from './TowerPortrait'
 
 const RUNS_SHOWN = 20
 
@@ -106,6 +107,13 @@ export function Chronicle({ meta, onClose }: { meta: MetaState; onClose: () => v
         <dl className="chronicle-marks" data-testid="records">
           {marks.map(([name, n]) => <div key={name}><dt>{name}</dt><dd>{n.toLocaleString()}</dd></div>)}
         </dl>
+        {meta.finestTower && (
+          <p className="finest-tower" data-testid="finest-tower">
+            <TowerPortrait type={meta.finestTower.type} tier={3} />
+            <span><b>{meta.finestTower.name}</b> · {TOWERS[meta.finestTower.type].name}, {BIOMES[meta.finestTower.biome].name}</span>
+            <em>{meta.finestTower.kills.toLocaleString()} kills, the most of any tower</em>
+          </p>
+        )}
         <Fields meta={meta} />
         {meta.history.length > 0 && <Runs history={meta.history} />}
         <Achievements meta={meta} />

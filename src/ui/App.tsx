@@ -44,6 +44,7 @@ import {
 } from '../engine/combat'
 import { getRunMap } from '../engine/mapgen'
 import { SideBrief } from './SideBrief'
+import { towerName } from '../data/towerNames'
 import { TowerTooltip } from './TowerTooltip'
 import { respecKeystone, ascend, ascensionSparksKept, buyEmberUpgrade, buyMetaUpgrade, canAscend, createMeta, createRun, emberGainAfterVictory, emberGainOnAscend, setCrucibleRank, settleRun } from '../engine/meta'
 import type { EmberUpgradeId } from '../data/emberTree'
@@ -187,6 +188,7 @@ export default function App() {
   // Why the last command was refused, shown over the board for a moment.
   const jamTaught = useRef('')
   const contractsMet = useRef<{ seed: string; ids: string[] }>({ seed: '', ids: [] })
+  const namedTowers = useRef<{ seed: string; ids: number[] }>({ seed: '', ids: [] })
   const [metFoes, setMetFoes] = useState(() => loadMet(meta.runs))
   const metFoesRef = useRef(metFoes)
   const [newFoes, setNewFoes] = useState<EnemyType[]>([])
@@ -332,6 +334,18 @@ export default function App() {
         setMetFoes(metFoesRef.current)
         saveMet(metFoesRef.current)
         setNewFoes((queue) => [...queue, e.enemy])
+      }
+      // A tower's third star earns it a name, announced once.
+      if (events.some(e => e.type === 'enemy_killed' || e.type === 'wave_cleared')) {
+        const names = s.towers.flatMap(t => { const name = towerName(s.seed, t); return name ? [[t.id, `Your ${TOWERS[t.type].name} has earned a name: ${name}`] as const] : [] })
+        const seen = namedTowers.current
+        const fresh = seen.seed === s.seed ? names.find(([id]) => !seen.ids.includes(id)) : undefined
+        namedTowers.current = { seed: s.seed, ids: names.map(([id]) => id) }
+        if (fresh) {
+          setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: fresh[1], good: true }))
+          setSrMessage(fresh[1])
+          sfx.contractMet()
+        }
       }
       // A contract met mid-run is worth a word the moment it happens.
       if (!s.seed.startsWith('daily-') && events.some(e => CONTRACT_EVENTS.has(e.type))) {

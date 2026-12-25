@@ -129,7 +129,21 @@
   gap: 6px;
 }
 
+/* Short of room, the last kinds wrap out of sight whole: never half a row. */
+.side-brief:has(.brief-field) {
+  flex-direction: column;
+  overflow: hidden;
+}
+.brief-field {
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  min-height: 0;
+  overflow: hidden;
+}
 .brief-field li {
+  width: 100%;
+  flex: none;
   display: grid;
   grid-template-columns: 1fr 96px;
   align-items: center;
@@ -186,3 +200,11 @@
 .preview-unit.champion { color: #ffd67a; border-color: #a87c30; background: #2a2010; font-weight: 700; }
 .side-brief .brief-formation { margin: 2px 0 6px; padding: 5px 8px; color: #c9d6ee; background: #162033; border-left: 3px solid #7aa2f7; }
 .formation-badge { padding: 2px 8px; border: 1px solid #3d5a8f; border-radius: 4px; background: #162033; color: #b7ccf5; font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+/* The list lays itself out as a column of whole rows wherever it shows. */
+@media (min-width: 1000px) and (min-height: 700px) {
+  .side-brief.at-side:has(.brief-field) { display: flex; }
+}
+@media (max-width: 999px) and (min-height: 700px) and (orientation: portrait) {
+  .side-brief.at-board:has(.brief-field) { display: flex; }
+}

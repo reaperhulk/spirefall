@@ -576,6 +576,13 @@ export function RunOverOverlay({
         {/* Why it ended comes before the numbers. */}
         <RunLessons summary={summary} owns={(tower) => metaLevel(meta, `unlock_${tower}`) > 0} />
         {summary.hpByWave.length >= 2 && <HpSparkline hp={summary.hpByWave} />}
+        {summary.finest && (
+          <p className="finest-tower" data-testid="finest-tower">
+            <TowerPortrait type={summary.finest.type} tier={3} />
+            <span><b>{summary.finest.name}</b>, your finest {TOWERS[summary.finest.type].name}: {summary.finest.kills.toLocaleString()} kills</span>
+            {meta.finestTower?.kills === summary.finest.kills && <em>★ best of any run</em>}
+          </p>
+        )}
         <div className="run-analytics" data-testid="run-analytics">
           <ShareBars
             title="Damage by tower"

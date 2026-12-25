@@ -377,7 +377,16 @@ export interface Contract {
   sparks: number
 }
 
+/** The named tower with the most kills when a run ended. */
+export interface FinestTower {
+  type: TowerType
+  name: string
+  kills: number
+  biome: BiomeId
+}
+
 export interface RunSummary {
+  finest?: FinestTower // absent = no tower earned a name
   contracts?: Contract[] // standing contracts this run fulfilled
   leaks?: { tick: number; wave: number; enemy: EnemyType; damage: number }[]
   outcome: 'defeat' | 'victory'
@@ -422,6 +431,7 @@ export interface MetaState {
   bestWave: number // furthest wave ever cleared
   bestWaveByMap: Record<string, number> // mapId (as string key) -> furthest wave cleared there
   lifetimeKills: number
+  finestTower?: FinestTower // the best of every run; absent = none yet
   achievements: string[] // earned achievement ids, in earn order
   // Recent runs, newest first. biome/crucible are optional: entries from
   // before they were recorded simply don't have them (no save migration).

@@ -227,7 +227,7 @@ const MECHANICS: MechanicEntry[] = [
   },
   {
     title: 'Veterancy',
-    body: `Kills earn a tower its stars — ${VETERANCY_TIERS.join(', then ')} kills for the first, second, and third. Stars are recognition alone until you buy Battle-Hardened on the Spire Tree, which turns each one into damage.`,
+    body: `Kills earn a tower its stars — ${VETERANCY_TIERS.join(', then ')} kills for the first, second, and third. Stars are recognition alone until you buy Battle-Hardened on the Spire Tree, which turns each one into damage. The third star also earns the tower a name, and the Chronicle keeps the finest you have ever raised.`,
   },
   {
     title: 'Tower specialization',
