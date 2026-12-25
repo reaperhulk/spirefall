@@ -75,6 +75,7 @@ import { breachCell, breachPath, gateFor } from './breach'
 import { getRunMap } from './mapgen'
 import { rampartRefusal, tickRampart } from './rampart'
 import { FORMATION_GOLD_PCT, formationDue, formUp, type FormationId } from './formations'
+import { applyWare, peddlerArrives } from './peddler'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
 import type { MapDef } from '../data/maps'
@@ -206,6 +207,20 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       s.shrine.wave = s.wave + 1
       return
     }
+    case 'buy_ware': {
+      const offer = s.phase === 'build' ? s.peddler?.wares[command.index] : undefined
+      if (!offer) return reject(command, 'no such ware', events)
+      if (offer.sold) return reject(command, 'already bought', events)
+      if (s.relicOffer !== null) return reject(command, 'a relic must be chosen first', events)
+      if (s.gold < offer.price) return reject(command, 'not enough gold', events)
+      s.gold -= offer.price
+      offer.sold = true
+      s.waresBought = (s.waresBought ?? 0) + 1
+      events.push({ type: 'ware_bought', ware: offer.ware, price: offer.price })
+      if (offer.relic && !s.relics.includes(offer.relic)) gainRelic(s, offer.relic, events)
+      else applyWare(s, offer.ware)
+      return
+    }
     case 'take_vow': {
       if (!vowOpen(s)) return reject(command, 'vows are taken before the first wave', events)
       if (!vowOptions(s).includes(command.vow)) return reject(command, 'vow not offered', events)
@@ -246,6 +261,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
         for (const t of s.towers) { t.waveShots = 0; t.waveDamage = 0; t.waveBlocked = 0 }
       }
       s.repairsThisWave = 0
+      delete s.peddler // the cart does not wait for the horde
       s.boonOffer = null // starting unchosen forfeits the offer — skipping is free
       // A streak carried across the break gets a fresh window — the build
       // pause froze it, and the opening spawns need time to reach the guns.
@@ -528,15 +544,9 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
         return
       }
       if (!s.relicOffer.includes(command.relic)) return reject(command, 'relic not in the offer', events)
-      for (const bond of bondsCompletedBy(s, command.relic)) events.push({ type: 'bond_formed', bond })
-      s.relics.push(command.relic)
+      gainRelic(s, command.relic, events)
       s.relicOffer = null
       if (s.relicSpoils) s.relicSpoils = false
-      if (command.relic === 'golden_touch') reduceSpireMax(s, 90)
-      // 60: the 2026-07 deep hunt won at 5k AND 8k sparks with Glass Cannon
-      // as the linchpin — at −20% the downside never bound, and even −35%
-      // left an 8k win standing. Truly glass: −40% max HP.
-      if (command.relic === 'glass_cannon') reduceSpireMax(s, 60)
       events.push({ type: 'relic_chosen', relic: command.relic, goldAwarded: 0 })
       return
     }
@@ -654,6 +664,17 @@ export function wavesUntilCataclysm(s: RunState): number | null {
   if (since < 0) return null
   const rem = since % CATACLYSM_WAVE_INTERVAL
   return rem === 0 ? 1 : CATACLYSM_WAVE_INTERVAL - rem + 1
+}
+
+// A relic taken from an offer or bought: its bonds, and any price it asks.
+function gainRelic(s: RunState, relic: RelicId, events: GameEvent[]): void {
+  for (const bond of bondsCompletedBy(s, relic)) events.push({ type: 'bond_formed', bond })
+  s.relics.push(relic)
+  if (relic === 'golden_touch') reduceSpireMax(s, 90)
+  // 60: the 2026-07 deep hunt won at 5k AND 8k sparks with Glass Cannon
+  // as the linchpin — at −20% the downside never bound, and even −35%
+  // left an 8k win standing. Truly glass: −40% max HP.
+  if (relic === 'glass_cannon') reduceSpireMax(s, 60)
 }
 
 // Scale current HP proportionally with a max-HP reduction: losing max HP must
@@ -810,6 +831,7 @@ function checkWaveEnd(s: RunState, events: GameEvent[]): void {
   delete s.formation
   settleShrine(s, events)
   offerWaveRelics(s, events)
+  peddlerArrives(s, events)
 }
 
 // Everything a cleared wave pays, in order: clear gold, the Spire's knit,

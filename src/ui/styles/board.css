@@ -120,3 +120,6 @@
     animation: none;
   }
 }
+
+/* The clock is stopped, the player is not. */
+.paused-chip { position: absolute; top: 10px; left: 50%; z-index: 3; transform: translateX(-50%); width: max-content; max-width: 90%; margin: 0; padding: 5px 14px; border: 1px solid #56658a; border-radius: 99px; background: #0e1422e8; color: #cfd8ee; font-size: 13px; pointer-events: none; }

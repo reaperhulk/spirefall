@@ -104,6 +104,10 @@ and the release profile for current measurements.
 > - **Vows** (rules 12, `src/engine/vows.ts`): before the first wave a run may
 >   take one of three seeded trades, a gain and a price that last to its end.
 >   Offered from the second run; `RunState.vow` is absent when none is taken.
+> - **The peddler** (rules 17, `src/engine/peddler.ts`): after waves 8, 13, 23
+>   and every fifth wave beyond, a cart sells three wares that last the run.
+>   Priced against what passing on a relic pays, so buying everything is about
+>   even with spending the same gold on towers.
 > - **Relic bonds** (rules 16, `src/engine/bonds.ts`): thirteen named pairs of
 >   relics. Holding both halves adds an effect neither has alone, and +8% damage
 >   to every tower per bond. One offer in three that could not complete a bond

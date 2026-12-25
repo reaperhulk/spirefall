@@ -30,7 +30,7 @@ interface KeyboardOptions {
   setShowDaily: Setter<boolean>
   setShowChronicle: Setter<boolean>
   armed: boolean // a tower or ability is in hand
-  setShowPlan: Setter<boolean | 'shrine'>
+  setShowPlan: Setter<boolean | 'shrine' | 'peddler'>
   setShowMenu: Setter<boolean>
   setShowReview: Setter<boolean>
   setCodexFocus: Setter<EnemyType | null>

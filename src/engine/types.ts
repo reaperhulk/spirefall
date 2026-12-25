@@ -180,6 +180,13 @@ export interface Enemy {
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)
 }
 
+export type WareId = 'relic' | 'blessed_oil' | 'mortar' | 'hourglass' | 'loaded_dice' | 'weighted_scales' | 'signal_horn'
+
+export interface Peddler {
+  cell: CellPos // where the cart stands
+  wares: { ware: WareId; price: number; relic?: RelicId; sold?: boolean }[]
+}
+
 export type BondId = 'splinterstorm' | 'wildfire' | 'deep_winter' | 'avalanche' | 'rolling_thunder' | 'red_thread' | 'midas' | 'old_money' | 'bedrock' | 'the_brink' | 'hermitage' | 'high_noon' | 'axe_and_hourglass'
 
 export type VowId = 'borrowed_gold' | 'forced_march' | 'chosen_few' | 'long_watch' | 'open_hand' | 'bare_walls'
@@ -272,6 +279,8 @@ export interface RunState {
   availableTowers: TowerType[]
   mods: RunMods
   activeAffix: AffixId | null // wave modifier for the current/last wave
+  peddler?: Peddler // here until the next wave is sent
+  waresBought?: number
   bedrockWave?: number // the last wave whose first blow the Bedrock bond turned
   cairns?: number[] // the Barrows: what each cairn has gathered; absent = nothing yet
   assaultsOutlasted?: AssaultId[] // in order; absent = none yet
@@ -299,6 +308,7 @@ export type Command =
   | { type: 'choose_assault'; assault: AssaultId }
   | { type: 'requisition'; id: number }
   | { type: 'defend_shrine' }
+  | { type: 'buy_ware'; index: number }
   | { type: 'take_vow'; vow: VowId }
   | { type: 'choose_doctrine'; doctrine: DoctrineId }
   | { type: 'start_wave' }
@@ -368,6 +378,8 @@ export type GameEvent =
   | { type: 'coin_collected'; from: Vec; to: Vec; gold: number; auto: boolean }
   | { type: 'coin_expired'; at: Vec; gold: number }
   | { type: 'relic_offered'; options: RelicId[]; spoils?: boolean }
+  | { type: 'peddler_arrived'; at: Vec }
+  | { type: 'ware_bought'; ware: WareId; price: number }
   | { type: 'bond_formed'; bond: BondId }
   | { type: 'fire_spread'; at: Vec }
   | { type: 'relic_chosen'; relic: RelicId | null; goldAwarded: number }

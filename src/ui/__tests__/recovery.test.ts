@@ -68,6 +68,20 @@ it('pauses the simulation while a planning dialog owns the session', () => {
   expect(session.state.tick).toBeGreaterThan(0)
 })
 
+it('carries out an order on a stopped clock in one tick, but does not follow the pointer', () => {
+  const session = new GameSession(createRun(createMeta(), 'active-pause', 'verdant'))
+  session.setSpeed(0)
+  session.dispatch({ type: 'set_beam', target: { x: 1000, y: 1000 } })
+  session.advance(1000)
+  expect(session.state.tick).toBe(0)
+  session.dispatch({ type: 'start_wave' })
+  session.advance(1000)
+  session.advance(1000)
+  expect(session.state.tick).toBe(1)
+  expect(session.state.phase).toBe('wave')
+  expect(session.speed).toBe(0)
+})
+
 it('seeks backward and forward through resumed recordings with identical states', async () => {
   const live = new GameSession(createRun(createMeta(), 'seek'))
   live.dispatch({ type: 'start_wave' })

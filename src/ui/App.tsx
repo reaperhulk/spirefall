@@ -70,6 +70,7 @@ import { isNew, loadMet, saveMet } from './firstSight'
 import { NewFoe } from './NewFoe'
 import { DoomSigil } from './DoomSigil'
 import { Chronicle } from './Chronicle'
+import { Peddler } from './Peddler'
 import { BoardStrip } from './BoardStrip'
 import { lastWaveNext } from './lastWave'
 import { firstSpots } from './firstSpots'
@@ -156,7 +157,7 @@ export default function App() {
   const [showTree, setShowTree] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showStats, setShowStats] = useState(false)
-  const [showPlan, setShowPlan] = useState<boolean | 'shrine'>(false)
+  const [showPlan, setShowPlan] = useState<boolean | 'shrine' | 'peddler'>(false)
   const compactLandscape = useCompactLandscape()
   const wideColumn = useWideColumn()
   const touch = useTouch()
@@ -187,7 +188,8 @@ export default function App() {
   const [srMessage, setSrMessage] = useState('')
   // Why the last command was refused, shown over the board for a moment.
   const jamTaught = useRef('')
-  const contractsMet = useRef<{ seed: string; ids: string[] }>({ seed: '', ids: [] })
+  // A resumed run has already been told about the ones it met.
+  const contractsMet = useRef<{ seed: string; ids: string[] }>({ seed: boot.run.seed, ids: fulfilledContracts(boot.meta, boot.run).map((c) => c.id) })
   const namedTowers = useRef<{ seed: string; ids: number[] }>({ seed: '', ids: [] })
   const [metFoes, setMetFoes] = useState(() => loadMet(meta.runs))
   const metFoesRef = useRef(metFoes)
@@ -297,6 +299,8 @@ export default function App() {
           setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: 'A Sapper jammed a tower. Select the tower and overcharge it.' }))
         } else if (e.type === 'shrine_offered' && !session.replaying) {
           setNotice((last) => ({ id: (last?.id ?? 0) + 1, text: `${SHRINE_GIFTS[e.gift].name}: select it on the field to hear its terms.` }))
+        } else if (e.type === 'peddler_arrived' && !session.replaying) {
+          setSrMessage('A peddler has drawn up beside the road.')
         } else if (e.type === 'shrine_resolved') {
           const shrine = s.shrine
           const terms = shrine ? SHRINE_GIFTS[shrine.gift ?? 'coffer'].gift(shrine.wave) : ''
@@ -667,6 +671,7 @@ export default function App() {
     }
     // The shrine answers for itself: its terms are in the plan.
     if (!tower && live.phase === 'build' && live.shrine?.status === 'offered' && sameCell(live.shrine.cell, cell)) setShowPlan('shrine')
+    if (!tower && live.peddler && sameCell(live.peddler.cell, cell)) setShowPlan('peddler')
     setSelectedTowerId(tower ? tower.id : null)
   }
 
@@ -905,8 +910,9 @@ export default function App() {
         />
         {newFoes[0] && !summary && !watching && <NewFoe key={newFoes[0]} type={newFoes[0]} low={!roadRunsLow(state)} onDone={nextFoe} />}
         {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}${roadRunsLow(state) ? ' high' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
+        {session.speed === 0 && !watching && !summary && <p className="paused-chip" data-testid="paused-chip">Paused. You can still build and give orders.</p>}
         {!shopSelection && !abilitySelection && <BoardStrip state={state} vow={vowOpen(state) && meta.runs > 0 && !watching} watching={watching}
-          onPlan={() => setShowPlan(true)} onReview={() => setShowReview(true)} />}
+          onPlan={() => setShowPlan(true)} onPeddler={() => setShowPlan('peddler')} onReview={() => setShowReview(true)} />}
         {hoveredTower && !shopSelection && hoveredTower.id !== selectedTowerId && (
           <TowerTooltip state={state} tower={hoveredTower} />
         )}
@@ -1465,7 +1471,8 @@ export default function App() {
         setShowReview(false); setReviewFocus(finding.cell); hoverRef.current = finding.cell
         setSelectedTowerId(finding.towerId ?? null); setShopSelection(null)
       }} />}
-      {showPlan && !summary && <RunPlanning state={state} meta={meta} atShrine={showPlan === 'shrine'} watching={watching}
+      {showPlan === 'peddler' && !summary && <Peddler state={state} watching={watching} onBuy={(index) => session.dispatch({ type: 'buy_ware', index })} onClose={() => setShowPlan(false)} />}
+      {showPlan && showPlan !== 'peddler' && !summary && <RunPlanning state={state} meta={meta} atShrine={showPlan === 'shrine'} watching={watching}
         onChoose={doctrine => { session.dispatch({type:'choose_doctrine', doctrine}); setShowPlan(false) }}
         onAssault={assault => { session.dispatch({type:'choose_assault', assault}); setShowPlan(false) }}
         onVow={vow => { session.dispatch({type:'take_vow', vow}); setShowPlan(false) }}

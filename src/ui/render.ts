@@ -3,6 +3,7 @@ import { drawRampart } from './render/rampart'
 import { drawDoomEdge, drawScars } from './render/scars'
 import { bannerOf, drawPennant } from './banners'
 import { drawCairns } from './render/cairns'
+import { drawPeddler } from './render/peddler'
 import { drawShrine } from './render/shrine'
 import { measure } from './performance'
 import { graphicsState } from './graphics'
@@ -125,6 +126,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   drawGates(ctx, map, state, settings.reducedMotion ? 0 : animTime(session))
   drawCairns(ctx, state, map, settings.reducedMotion ? 0 : animTime(session), ui.shopSelection !== null || ui.selectedTowerId !== null)
   drawShrine(ctx, state, settings.reducedMotion ? 0 : animTime(session))
+  drawPeddler(ctx, state, settings.reducedMotion ? 0 : animTime(session))
   const towerStart = performance.now()
   drawTowers(ctx, session, ui)
   drawStandard(ctx, session)

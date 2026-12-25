@@ -69,6 +69,7 @@ type SoundKind = TacticalCue
   | 'contract'
   | 'jam'
   | 'gravefire'
+  | 'peddler'
   | 'rise'
   | 'rout'
   | 'sell'
@@ -146,6 +147,14 @@ const SOUNDS: Record<SoundKind, Note[]> = {
     { freq: 98, dur: 0.9, type: 'fm', gain: 0.075, ratio: 1.41, index: 2.4, at: 0 },
     { freq: 420, dur: 0.7, type: 'noise', gain: 0.045, q: 1.6, sweep: 3.2, at: 0.03, attack: 0.12 },
     { freq: 392, dur: 0.8, type: 'fm', gain: 0.022, ratio: 2.4, index: 1.1, at: 0.1 },
+  ],
+  // The peddler: harness bells coming up the road, and a latch let down.
+  peddler: [
+    { freq: 1568, dur: 0.22, type: 'fm', gain: 0.02, ratio: 2.76, index: 0.8, at: 0 },
+    { freq: 1760, dur: 0.2, type: 'fm', gain: 0.018, ratio: 2.76, index: 0.8, at: 0.13 },
+    { freq: 1568, dur: 0.22, type: 'fm', gain: 0.022, ratio: 2.76, index: 0.8, at: 0.34 },
+    { freq: 2093, dur: 0.4, type: 'fm', gain: 0.02, ratio: 2.76, index: 0.7, at: 0.47 },
+    { freq: 196, dur: 0.12, type: 'pluck', gain: 0.05, at: 0.72 },
   ],
   // A Wight gets up: the same figure as its fall, the wrong way round.
   rise: [
@@ -814,6 +823,12 @@ export class Sfx {
           break
         case 'tower_jammed':
           this.play('jam', panFromX(e.to.x))
+          break
+        case 'peddler_arrived':
+          this.play('peddler', panFromX(e.at.x))
+          break
+        case 'ware_bought':
+          this.play('sell')
           break
         case 'cairn_woke':
           this.play('gravefire', panFromX(e.at.x))

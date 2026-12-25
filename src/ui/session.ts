@@ -222,7 +222,15 @@ export class GameSession {
 
   // Called once per animation frame with real elapsed milliseconds.
   advance(dtMs: number): void {
-    if (this.seeking || this.suspended || this.speed <= 0 || this.terminal) {
+    if (this.seeking || this.terminal) return
+    if (this.suspended || this.speed <= 0) {
+      // Orders given on a stopped clock are carried out at once, for the one
+      // tick they take. Aiming and gathering are not orders: they follow the
+      // pointer, and would walk the clock forward with it.
+      if (this.queue.some((c) => c.type !== 'set_beam' && c.type !== 'set_collect')) {
+        this.stepOnce()
+        this.notify()
+      }
       return
     }
     const pace = performance.now() < this.lingerUntil ? LINGER_SPEED : this.speed
@@ -575,6 +583,9 @@ export class GameSession {
           }
           break
         }
+        case 'peddler_arrived':
+          if (this.speed <= 5) this.callOut(e.at, 'WARES', '#ffcf5c', 1600)
+          break
         case 'bond_formed':
           this.banner(BONDS[e.bond].name, BONDS[e.bond].effect, '#ffd98a', 2800)
           break

@@ -94,6 +94,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     earned: (run) => bondsHeld(run).length >= 2,
   },
   {
+    id: 'good_customer',
+    name: 'Good Customer',
+    description: 'Buy five wares from the peddler in one run.',
+    sparks: 200,
+    earned: (run) => (run.waresBought ?? 0) >= 5,
+  },
+  {
     id: 'both_ways',
     name: 'Both Ways at Once',
     description: 'Outlast the Second Front.',

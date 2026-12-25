@@ -18,6 +18,8 @@ function priceOf(s: RunState, c: Command): number | null {
     }
     case 'repair_spire':
       return repairCostPerHp(s.wave)
+    case 'buy_ware':
+      return s.peddler?.wares[c.index]?.price ?? null
     case 'reroll_relic':
       return c.focus ? Math.ceil((relicSkipGold(s.wave) * 3) / 2) : relicSkipGold(s.wave)
     default:

@@ -12,6 +12,7 @@ import { MAX_TRANSFER_BYTES } from './boundedStream'
 import { RULES_VERSION } from '../engine/campaign'
 import { FORMATIONS } from '../engine/formations'
 import { VOWS } from '../engine/vows'
+import { WARES } from '../engine/peddler'
 import { SHRINE_GIFTS } from '../engine/shrine'
 import { CHAMPION_TRAITS } from '../engine/champions'
 export { RULES_VERSION }
@@ -36,11 +37,13 @@ export function validRun(value: unknown): value is RunState {
     if (s.schemaVersion !== 1 || typeof s.seed !== 'string' || s.seed.length > 512 || typeof s.mapSeed !== 'string') return false
     if (!BIOME_IDS.includes(s.biome) || !nat(s.mapId) || !nat(s.tick) || s.mapSeed.length > 512 || (s.mapSeed === '' && s.mapId >= MAPS.length)) return false
     if (s.layoutVersion !== undefined && ![1,2,3].includes(s.layoutVersion)) return false
-    if (s.rulesVersion !== undefined && ![4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(s.rulesVersion)) return false
+    if (s.rulesVersion !== undefined && ![4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(s.rulesVersion)) return false
     if (s.frontierWave !== undefined && !nat(s.frontierWave)) return false
     if (s.sealedRelics !== undefined && (!Array.isArray(s.sealedRelics) || !s.sealedRelics.every(r => known(RELICS, r)))) return false
     if (s.relicSpoils !== undefined && typeof s.relicSpoils !== 'boolean') return false
     if (s.commissionUsed !== undefined && typeof s.commissionUsed !== 'boolean') return false
+    if (s.waresBought !== undefined && !nat(s.waresBought)) return false
+    if (s.peddler !== undefined && !(object(s.peddler) && cell(s.peddler.cell) && Array.isArray(s.peddler.wares) && s.peddler.wares.length <= 3 && s.peddler.wares.every(w => object(w) && known(WARES, w.ware) && nat(w.price) && (w.sold === undefined || typeof w.sold === 'boolean') && (w.ware === 'relic' ? known(RELICS, w.relic!) : w.relic === undefined)))) return false
     if (s.bedrockWave !== undefined && !nat(s.bedrockWave)) return false
     if (s.cairns !== undefined && !(Array.isArray(s.cairns) && s.cairns.every(nat))) return false
     if (s.assaultsOutlasted !== undefined && (!Array.isArray(s.assaultsOutlasted) || !s.assaultsOutlasted.every((a) => known(ASSAULTS, a)))) return false
@@ -56,7 +59,7 @@ export function validRun(value: unknown): value is RunState {
     if (!['victoryClaimed','relicRerolled','beamOverheated'].every(k => typeof value[k] === 'boolean')) return false
     if (!object(s.mods) || !(['damagePct','goldPct','sparkPct','critChancePct','abilityCdPct','repairCasts','collectRadius','autoCollectRadius','executeCdPct','overchargeCdPct'] as const).every(k => Number.isSafeInteger(s.mods[k]))) return false
     if (!(['veteranDamagePct','relicChoices','bonusCharges'] as const).every(k => s.mods[k] === undefined || nat(s.mods[k]))) return false
-    if ((s.mods.relicChoices ?? 0) > 1 || (s.mods.bonusCharges ?? 0) > 2 || (s.commandCharges ?? 0) > commandChargeCap(s.mods)) return false
+    if ((s.mods.relicChoices ?? 0) > 1 || (s.mods.bonusCharges ?? 0) > 2 + (s.waresBought ?? 0) || (s.commandCharges ?? 0) > commandChargeCap(s.mods)) return false
     if (s.doctrine != null && !(known(DOCTRINES, s.doctrine))) return false
     if (s.commandCharges !== undefined && (!nat(s.commandCharges) || s.commandCharges > 5)) return false
     if (s.commandRecharge !== undefined && !nat(s.commandRecharge)) return false
@@ -90,6 +93,7 @@ function validCommand(value: unknown): value is Command {
     case 'choose_assault': return known(ASSAULTS, c.assault)
     case 'requisition': return nat(c.id)
     case 'choose_doctrine': return typeof c.doctrine === 'string' && known(DOCTRINES, c.doctrine)
+    case 'buy_ware': return nat(c.index) && c.index < 3
     case 'take_vow': return known(VOWS, c.vow)
     case 'defend_shrine': case 'start_wave': case 'abandon_run': case 'repair_spire': return true
     case 'reroll_relic': return c.focus === undefined || (typeof c.focus === 'string' && known(DOCTRINES, c.focus))
@@ -114,7 +118,7 @@ export function parseRecording(text: string): Recording | null {
     const legacy = (d as {v: number}).v === 2 && RULES_VERSION === 1
     // Rules 5 snapshots new mechanics in initial.rulesVersion. Absent markers
     // preserve all rules-3/4 command semantics and RNG consumption.
-    if ((!legacy && (d.v !== 3 || ![3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, RULES_VERSION].includes(d.rules))) || !validRun(d.initial) || !Array.isArray(d.log) || d.log.length > 120000) return null
+    if ((!legacy && (d.v !== 3 || ![3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, RULES_VERSION].includes(d.rules))) || !validRun(d.initial) || !Array.isArray(d.log) || d.log.length > 120000) return null
     let previous = d.initial.tick
     for (const c of d.log) {
       if (!object(c) || !nat(c.tick) || c.tick < previous || !validCommand(c.command)) return null

@@ -2,24 +2,31 @@ import type { RunState } from '../engine/types'
 
 // Under the board between waves: how the last one went, and any choice that is
 // waiting. The choices live in Plan; this is where a player finds out.
-export function BoardStrip({ state, vow, watching, onPlan, onReview }: {
+export function BoardStrip({ state, vow, watching, onPlan, onPeddler, onReview }: {
   state: RunState
   vow: boolean
   watching: boolean
   onPlan: () => void
+  onPeddler: () => void
   onReview: () => void
 }) {
   if (state.phase !== 'build') return null
   const doctrine = !watching && !state.doctrine && state.wave >= 2
   const assault = !watching && state.assaultOffer === true
   const stats = state.waveStats
-  if (!vow && !doctrine && !assault && !stats) return null
+  const wares = state.peddler?.wares.filter((w) => !w.sold).length ?? 0
+  if (!vow && !doctrine && !assault && !stats && !wares) return null
   return (
     <div className="board-strip">
       {stats && (
         <button className="wave-summary" data-testid="wave-debrief" onClick={onReview}>
           Wave {state.wave}: {stats.damageTaken ? `${stats.damageTaken} HP lost` : 'Spire held'}
           <span className="strip-extra"> · {stats.bankedGold} bounty banked · Review</span> →
+        </button>
+      )}
+      {wares > 0 && !watching && (
+        <button className="wave-summary peddler-here" data-testid="peddler-here" onClick={onPeddler}>
+          A peddler<span className="strip-extra"> waits by the road</span> →
         </button>
       )}
       {assault && (
