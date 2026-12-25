@@ -20,7 +20,7 @@ import { drawDecals, drawBridges, drawTurningTide, terrainLayer } from './render
 import { CELL_PX, COLORS, enemyColor, mapTheme } from './render/theme'
 import type { MapTheme } from './render/theme'
 import { drawSwell } from './render/shore'
-import { drawPlacementGhost, drawStandard, drawTowers } from './render/towers'
+import { drawGuideCells, drawPlacementGhost, drawStandard, drawTowers } from './render/towers'
 import type { RenderUiState } from './render/types'
 
 // The frame: draw() runs the passes in order, and the scene layers that only
@@ -122,6 +122,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   drawEffects(ctx, session)
   measure('renderEffects', performance.now()-effectStart)
   drawAtmosphere(ctx, session, map, theme)
+  if (ui.guideCells) drawGuideCells(ctx, ui.guideCells, settings.reducedMotion ? 0 : animTime(session))
   drawPlacementGhost(ctx, session, ui, map)
   if (ui.reviewCell && state.phase === 'build') {
     const at = cellCenter(ui.reviewCell)

@@ -248,7 +248,7 @@ test('give up ends the run, zero-progress abandons pay zero sparks, and high spe
 
 test('first-run hints guide placement, then retire forever', async ({ page }) => {
   const errors = await boot(page, 'e2e-hints')
-  await expect(page.getByTestId('hint')).toContainText('Build beside the lit path')
+  await expect(page.getByTestId('hint')).toContainText('Build on the marked cells')
   await chooseTower(page, 'shop-arrow')
   await clickCell(page, 7, 5)
   await clickCell(page, 8, 5)

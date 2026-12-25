@@ -62,6 +62,7 @@ import { installHarness } from './harness'
 import { CataclysmModal, ConfirmModal, RelicModal, RunOverOverlay, RunStatsModal, SettingsModal, SpireTreeModal } from './Overlays'
 import { gunzipBase64Url, gzipBase64Url } from './codec'
 import { settings, updateSettings } from './settings'
+import { firstSpots } from './firstSpots'
 import { boardPortrait, type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
 import { useDialogFocus } from './useDialogFocus'
@@ -649,6 +650,7 @@ export default function App() {
     shopSelection,
     abilitySelection,
     focusedEnemyId,
+    guideCells: !hintsDismissed && meta.runs === 0 && !summary && !abilitySelection && state.wave === 0 && state.towers.length < 2 ? firstSpots(state) : undefined,
   }
 
   const selectedTower = selectedTowerId !== null ? state.towers.find((t) => t.id === selectedTowerId) : undefined
@@ -676,7 +678,7 @@ export default function App() {
   let hint: string | null = null
   if (!hintsDismissed && meta.runs === 0 && !summary) {
     if (state.wave === 0 && state.towers.length < 2) {
-      hint = 'Build beside the lit path. Start with Arrow + Cannon, then add Frost.'
+      hint = 'Build on the marked cells beside the road. Start with Arrow + Cannon, then add Frost.'
     } else if (state.wave === 1 && state.phase === 'wave' && state.towers.length === 0) {
       hint = 'Nothing guards the road. You can still build while they march: pick Arrow, then a cell beside the path.'
     } else if (state.wave === 0 && state.phase === 'build') {

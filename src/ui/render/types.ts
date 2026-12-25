@@ -8,5 +8,6 @@ export interface RenderUiState {
   selectedTowerId: number | null
   shopSelection: TowerType | null
   abilitySelection: AbilityId | null
+  guideCells?: CellPos[] | undefined // first-run help: good places for a first tower
   focusedEnemyId?: number | null // the creature the brief describes
 }

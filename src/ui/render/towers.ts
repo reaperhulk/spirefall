@@ -11,6 +11,7 @@ import type { MapDef } from '../../data/maps'
 import { towerRangeOnBoard } from '../../engine/combat'
 import { cellCenter, distSq } from '../../engine/grid'
 import { getRunMap } from '../../engine/mapgen'
+import type { CellPos } from '../../engine/types'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
 import { animTime, circle, drawStar, glow, px, roundRect } from './primitives'
@@ -377,4 +378,35 @@ export function drawPlacementGhost(
     ctx.fill()
     ctx.stroke()
   }
+}
+
+/** First-run help: corner brackets and a falling pointer on good ground. */
+export function drawGuideCells(ctx: CanvasRenderingContext2D, cells: readonly CellPos[], t: number): void {
+  ctx.save()
+  ctx.lineCap = 'round'
+  cells.forEach((c, i) => {
+    const x = (c.cx + 0.5) * CELL_PX
+    const y = (c.cy + 0.5) * CELL_PX
+    const beat = 0.5 + 0.5 * Math.sin(t / 380 - i * 0.9)
+    const half = CELL_PX * (0.4 + 0.05 * beat)
+    const arm = CELL_PX * 0.16
+    ctx.fillStyle = `rgba(152, 212, 107, ${0.1 + 0.12 * beat})`
+    ctx.fillRect(x - half, y - half, half * 2, half * 2)
+    for (const [color, width] of [['#0b1016', 5], ['#c5ef8f', 2.4]] as const) {
+      ctx.strokeStyle = color
+      ctx.lineWidth = width
+      ctx.beginPath()
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+        ctx.moveTo(x + sx * half, y + sy * (half - arm))
+        ctx.lineTo(x + sx * half, y + sy * half)
+        ctx.lineTo(x + sx * (half - arm), y + sy * half)
+      }
+      const tip = y + 5 - 6 * beat
+      ctx.moveTo(x - 6, tip - 6)
+      ctx.lineTo(x, tip)
+      ctx.lineTo(x + 6, tip - 6)
+      ctx.stroke()
+    }
+  })
+  ctx.restore()
 }

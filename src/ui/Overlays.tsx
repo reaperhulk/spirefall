@@ -565,7 +565,7 @@ export function RunOverOverlay({
           </div>
         )}
         {/* Why it ended comes before the numbers. */}
-        <RunLessons summary={summary} />
+        <RunLessons summary={summary} owns={(tower) => metaLevel(meta, `unlock_${tower}`) > 0} />
         {summary.hpByWave.length >= 2 && <HpSparkline hp={summary.hpByWave} />}
         <div className="run-analytics" data-testid="run-analytics">
           <ShareBars

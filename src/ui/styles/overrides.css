@@ -48,7 +48,7 @@
 .replay-banner label { display:flex; gap:10px; align-items:center; }
 .replay-checkpoints { display:flex; gap:6px; max-width:100%; overflow:auto; }
 .replay-checkpoints button { white-space:nowrap; }
-.run-lessons { text-align:left; border-top:1px solid #455065; margin-top:16px; padding:12px 0; }
+.run-lessons { text-align:left; margin-top:10px; padding:0 0 12px; }
 .run-lessons ol { max-height:180px; overflow:auto; }
 .reward-fit { color:#d4bd88; font-size:12px; }
 
