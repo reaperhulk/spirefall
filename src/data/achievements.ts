@@ -147,6 +147,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     earned: (run) => run.towers.filter((t) => t.spec !== null).length >= 3,
   },
   {
+    id: 'underfoot',
+    name: 'Underfoot',
+    description: 'Finish a run with 150 kills on your Spikes.',
+    sparks: 150,
+    earned: (run) => run.towers.reduce((sum, t) => sum + (t.type === 'spikes' ? t.kills : 0), 0) >= 150,
+  },
+  {
     id: 'unbroken',
     name: 'Unbroken',
     description: 'Win under the No Mercy trial — the Spire never repaired.',

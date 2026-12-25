@@ -113,6 +113,15 @@ export const CONTRACTS: ContractDef[] = [
     payPct: 80,
   },
   {
+    id: 'underfoot',
+    name: 'Mind Your Step',
+    goal: (n) => `Fell ${n} enemies with Spikes in one run`,
+    available: always,
+    target: (meta) => Math.max(20, reach(meta) * 5),
+    progress: (run) => run.towers.reduce((sum, t) => sum + (t.type === 'spikes' ? t.kills : 0), 0),
+    payPct: 90,
+  },
+  {
     id: 'specialists',
     name: 'Specialists',
     goal: (n) => `Field ${n} specialized towers at once`,

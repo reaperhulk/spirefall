@@ -9,6 +9,7 @@
 // fighting visibly scars the ground where it happened. Keyed by map+seed —
 // a new run starts on clean earth.
 
+import type { BiomeId } from '../../data/biomes'
 import { MAP_HEIGHT, MAP_WIDTH } from '../../data/maps'
 import type { MapDef } from '../../data/maps'
 import type { Vec } from '../../engine/types'
@@ -72,6 +73,14 @@ export function drawDecals(ctx: CanvasRenderingContext2D, runId: number): void {
 // with shadows, vignette — is rendered ONCE per map to an offscreen canvas
 // and blitted per frame. Richer than the old per-cell loop, and cheaper.
 // Everything is seeded by integer hashes: same map, same ground, no RNG.
+
+// What grows, settles or cools on high ground: [top, patches]. The Highlands
+// keep bare sandstone.
+const MESA_TOPS: Partial<Record<BiomeId, readonly [string, string]>> = {
+  verdant: ['#3f7048', '#5b9358'],
+  frostfen: ['#a9cbd9', '#d8edf4'],
+  emberwaste: ['#5b3a3a', '#3b2429'],
+}
 
 const TERRAIN_CACHE = { was: null as HTMLCanvasElement | null, turnedAt: -1e9, map: null as MapDef | null, theme: null as MapTheme | null, dpr: 0, canvas: null as HTMLCanvasElement | null }
 
@@ -432,11 +441,26 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
           g.fillRect(x + 3 + 7 * i + 5 * hash01(cx, cy, i), y + CELL_PX - cliff + 1, 2, cliff - 2)
         }
       }
-      g.fillStyle = theme.rockEdge
-      g.globalAlpha = 0.42
+      const top = MESA_TOPS[map.biome ?? 'highlands']
+      g.fillStyle = top?.[0] ?? theme.rockEdge
+      g.globalAlpha = top ? 1 : 0.42
       g.beginPath()
       g.roundRect(x, y, CELL_PX, CELL_PX - cliff, round(6))
       g.fill()
+      if (top) {
+        // Broad soft patches, and a ragged lip hanging over the face.
+        g.fillStyle = top[1]
+        for (let i = 0; i < 3; i++) {
+          ellipse(g, x + 6 + hash01(cx, cy, 151 + i) * 22, y + 4 + hash01(cx, cy, 154 + i) * (CELL_PX - cliff - 9), 6, 2.6)
+          g.fill()
+        }
+        g.fillStyle = top[0]
+        if (cliff) for (let i = 0; i < 4; i++) {
+          ellipse(g, x + 5 + i * 8, y + CELL_PX - cliff, 5, 1.6 + hash01(cx, cy, 157 + i) * 3)
+          g.fill()
+        }
+        g.fillStyle = theme.rockEdge
+      }
       g.globalAlpha = 0.9
       if (!above) g.fillRect(x + (left ? 0 : 5), y, CELL_PX - (left ? 0 : 5) - (right ? 0 : 5), 2)
       if (!left) g.fillRect(x, y + (above ? 0 : 5), 1.6, CELL_PX - cliff - (above ? 0 : 5))
