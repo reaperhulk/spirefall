@@ -3,6 +3,10 @@ import { DoomSigil } from './DoomSigil'
 import { NATIVES } from '../engine/natives'
 import { NATIVE_TRICKS } from './nativeTricks'
 import { VOWS } from '../engine/vows'
+import type { VowId } from '../engine/types'
+import { ASSAULTS, type AssaultId } from '../engine/campaign'
+import { DOCTRINES, type DoctrineId } from '../data/doctrines'
+import { ChoiceSigil } from './ChoiceSigil'
 import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
 import { FieldPortrait } from './FieldPortrait'
@@ -526,9 +530,34 @@ export function CodexModal({
                   <strong>Vows</strong>
                 </div>
                 <p className="codex-trait">From your second run on, one of three vows may be taken before the first wave. Each is a trade that lasts the whole run.</p>
-                {Object.values(VOWS).map((v) => (
-                  <p key={v.name} className="codex-trait">
-                    <strong>{v.name}</strong> — {v.gain} {v.price}
+                {(Object.keys(VOWS) as VowId[]).map((id) => (
+                  <p key={id} className="codex-trait codex-doom">
+                    <ChoiceSigil kind="vow" id={id} />
+                    <span><strong>{VOWS[id].name}.</strong> {VOWS[id].gain} {VOWS[id].price}</span>
+                  </p>
+                ))}
+              </div>
+              <div className="codex-entry" data-testid="codex-mechanic-doctrines">
+                <div className="codex-entry-head">
+                  <strong>Doctrines</strong>
+                </div>
+                <p className="codex-trait">From wave 2, one doctrine may be chosen in Plan. It holds for the rest of the run.</p>
+                {(Object.keys(DOCTRINES) as DoctrineId[]).map((id) => (
+                  <p key={id} className="codex-trait codex-doom">
+                    <ChoiceSigil kind="doctrine" id={id} />
+                    <span><strong>{DOCTRINES[id].name}.</strong> {DOCTRINES[id].description}</span>
+                  </p>
+                ))}
+              </div>
+              <div className="codex-entry" data-testid="codex-mechanic-assaults">
+                <div className="codex-entry-head">
+                  <strong>Assaults</strong>
+                </div>
+                <p className="codex-trait">After waves 6, 12 and 18, three assaults are put forward. Taking one makes the next three waves harder, and outlasting them pays. Sending the next wave without one is always allowed.</p>
+                {(Object.keys(ASSAULTS) as AssaultId[]).map((id) => (
+                  <p key={id} className="codex-trait codex-doom">
+                    <ChoiceSigil kind="assault" id={id} />
+                    <span><strong>{ASSAULTS[id].name}.</strong> {ASSAULTS[id].danger} <em>Outlast it: {ASSAULTS[id].reward}</em></span>
                   </p>
                 ))}
               </div>

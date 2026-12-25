@@ -186,6 +186,9 @@ test('codex: opens from the HUD, focuses an enemy from a preview chip, Escape cl
   await expect(page.getByTestId('codex-tower-arrow')).toBeVisible()
   // Tower data comes straight from the data file: arrow tier-1 cost.
   await expect(page.getByTestId('codex-tower-arrow')).toContainText('⛀ 50')
+  await page.getByTestId('codex-tab-mechanics').click()
+  await expect(page.getByTestId('codex-mechanic-assaults').locator('.choice-sigil')).toHaveCount(6)
+  await expect(page.getByTestId('codex-mechanic-doctrines').locator('.choice-sigil')).toHaveCount(4)
   await page.getByTestId('codex-tab-relics').click()
   await expect(page.getByTestId('codex-relic-colossus')).toBeVisible()
   await expect(page.getByTestId('codex-relic-colossus')).toContainText('+25%')
