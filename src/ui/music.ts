@@ -1,6 +1,6 @@
 import { Ambience } from './ambience'
 import { measure } from './performance'
-import { PHRASES, SCORE_BEAT, phraseDelay, phraseDuration, phraseFrequency, phraseGain, scoreVoice, type ScorePhase } from './score'
+import { PHRASES, SCORE_BEAT, drumGain, phraseDelay, phraseDuration, phraseFrequency, phraseGain, scoreVoice, type ScorePhase } from './score'
 import { BIOME_IDS, type BiomeId } from '../data/biomes'
 import type { GameEvent, RunState } from '../engine/types'
 import type { Sfx } from './audio'
@@ -137,6 +137,7 @@ export class Music {
   private cruciblePulses = 0 // rank-scaled pulse count for the motif
   private phrasePhase: ScorePhase = 'preparation'
   private phraseFrom = 0
+  private drumWave = 0 // the wave being fought; 0 between waves
   private biome: BiomeId = 'verdant'
   private ascensionFrom = -1
   private voiceEnds: number[] = []
@@ -339,8 +340,9 @@ export class Music {
     // Key: biome mode + seed transpose; seed also salts the rhythm rotation.
     const biome: BiomeId = BIOME_IDS.includes(state.biome) ? state.biome : 'verdant'
     this.biome = biome
-    const phase = bossAlive ? 'boss' : state.phase === 'wave' ? 'pressure' : 'preparation'
+    const phase = bossAlive ? (state.enemies.some((e) => e.type === 'boss_final' && e.hp > 0) ? 'sovereign' : 'boss') : state.phase === 'wave' ? 'pressure' : 'preparation'
     if (phase !== this.phrasePhase) { this.phrasePhase = phase; this.phraseFrom = this.totalStep }
+    this.drumWave = state.phase === 'wave' ? state.wave : 0
     const seedHash = hashSeed(state.seed)
     const root = BIOME_ROOT[biome] + (seedHash % 12) - 5
     const scale = BIOME_SCALE[biome]
@@ -515,6 +517,9 @@ export class Music {
       if (entranceAge % 4 === 1) this.kick(ctx, at, 0.28, 132)
     } else if (!bossEntrance && ((bossAlive && step % 4 === 0) || (this.intensity > 0.7 && step === 0))) {
       this.kick(ctx, at)
+    } else if (!settings.quietAudio && !dropped && !bossEntrance) {
+      const drum = drumGain(this.drumWave, step)
+      if (drum > 0) this.kick(ctx, at, drum, 84)
     }
     // Hat: offbeat air at high intensity — or whenever kills are streaming.
     if (!settings.quietAudio && !dropped && (this.intensity > 0.55 || this.killHeat > 5) && step % 2 === 1 && Math.random() < 0.8) {

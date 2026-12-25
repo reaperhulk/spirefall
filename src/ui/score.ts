@@ -1,6 +1,6 @@
 import type { BiomeId } from '../data/biomes'
 
-export type ScorePhase = 'preparation' | 'pressure' | 'boss' | 'victory' | 'ascension'
+export type ScorePhase = 'preparation' | 'pressure' | 'boss' | 'sovereign' | 'victory' | 'ascension'
 export const SCORE_BEAT = 60 / 88 / 2
 // Scale degrees: the opening leap, falling answer and return to the Spire
 // survive every variation. -1 is a deliberate rest, not a missing note.
@@ -27,6 +27,14 @@ export const PHRASES: Record<ScorePhase, readonly number[]> = {
     0,-1,-1,3,5,-1,4,-1,6,-1,5,4,-1,3,2,-1,
     1,-1,0,1,-1,3,2,1,0,-1,-1,-1,-1,-1,-1,-1,
   ],
+  // The run's own theme, thrown back at the last boss and climbing before it
+  // comes home.
+  sovereign: [
+    0,-1,0,2,3,-1,-1,2,4,-1,3,-1,2,-1,1,-1,
+    0,-1,0,2,3,-1,5,-1,7,-1,-1,6,5,-1,4,-1,
+    7,-1,7,6,5,-1,-1,4,5,-1,4,-1,3,-1,2,-1,
+    3,-1,2,1,0,-1,-1,1,0,-1,-1,-1,-1,-1,-1,-1,
+  ],
   victory: [
     0,-1,-1,2,3,-1,5,-1,7,-1,-1,-1,6,-1,5,-1,
     4,-1,3,2,-1,3,4,-1,5,-1,-1,-1,-1,-1,-1,-1,
@@ -37,13 +45,25 @@ export const PHRASES: Record<ScorePhase, readonly number[]> = {
   ],
 }
 
+// War drums under a wave, by how deep into the run it is: none while the road
+// is young, a tread by the middle, a march by the end. Gains per eighth.
+const DRUMS: readonly (readonly number[])[] = [
+  [0, 0, 0, 0, 0, 0, 0, 0],
+  [0.24, 0, 0, 0, 0, 0.13, 0, 0],
+  [0.3, 0, 0, 0.14, 0, 0.2, 0.12, 0],
+]
+export function drumGain(wave: number, step: number): number {
+  return DRUMS[wave < 9 ? 0 : wave < 17 ? 1 : 2]![step % 8]!
+}
+
 // Leave space before the next attack and let isolated notes sing into rests.
 export function phraseDuration(phase: ScorePhase, step: number): number {
   const phrase = PHRASES[phase]
   let spacing = 1
   while (spacing < 4 && phrase[step + spacing] === -1) spacing++
-  const gate = phase === 'boss' ? 0.72 : 0.9
-  return SCORE_BEAT * Math.min(spacing * gate, phase === 'boss' ? 1.55 : 3.4)
+  const driven = phase === 'boss' || phase === 'sovereign'
+  const gate = driven ? 0.72 : 0.9
+  return SCORE_BEAT * Math.min(spacing * gate, driven ? 1.55 : 3.4)
 }
 
 // A downbeat anchors each bar. Offbeats sit behind the beat to give the

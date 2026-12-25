@@ -69,6 +69,7 @@ import { isNew, loadMet, saveMet } from './firstSight'
 import { NewFoe } from './NewFoe'
 import { DoomSigil } from './DoomSigil'
 import { BoardStrip } from './BoardStrip'
+import { lastWaveNext } from './lastWave'
 import { firstSpots } from './firstSpots'
 import { boardPortrait, type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
@@ -907,7 +908,7 @@ export default function App() {
                 : 'The wave is live — the next one starts once it clears'
             }
           >
-            {state.phase === 'wave' ? 'Wave live' : `Send wave ${state.wave + 1}`}
+            {state.phase === 'wave' ? 'Wave live' : lastWaveNext(state) ? 'Send last wave' : `Send wave ${state.wave + 1}`}
           </button>        <button className="ghost-btn" data-testid="pause-game" aria-label={session.speed === 0 ? 'Resume' : 'Pause'} onClick={() => session.setSpeed(session.speed === 0 ? 1 : 0)}>{session.speed === 0 ? '▶' : 'Ⅱ'}</button>
         <select data-testid="game-speed" aria-label="Game speed" value={session.speed} onChange={e => session.setSpeed(Number(e.target.value))}>{SPEEDS.map(n => <option key={n} value={n}>{n ? `${n}×` : 'Paused'}</option>)}</select>
         <button className="ghost-btn build-toggle" data-testid="toggle-build" aria-expanded={buildOpen} onClick={() => { setBuildOpen(v => !v); setSelectedTowerId(null); setShopSelection(null) }}>Build</button>

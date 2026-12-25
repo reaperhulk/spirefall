@@ -1,3 +1,4 @@
+import { drawLastLight } from './render/last-light'
 import { drawRampart } from './render/rampart'
 import { drawDoomEdge, drawScars } from './render/scars'
 import { drawShrine } from './render/shrine'
@@ -243,6 +244,7 @@ function drawAtmosphere(ctx: CanvasRenderingContext2D, session: GameSession, map
   }
 
   drawDoomEdge(ctx, session, w, h)
+  drawLastLight(ctx, session, w, h)
 }
 
 // While a boss walks, it owns a marquee health bar across the top of the

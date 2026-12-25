@@ -8,6 +8,7 @@ import { BIOMES, highTide } from '../data/biomes'
 import { AFFIXES, CATACLYSMS, ENEMIES, RELICS, specForTower, type TowerSpecId } from '../data/content'
 import { ASSAULTS } from '../engine/campaign'
 import { NATIVE_TELLS } from './nativeTricks'
+import { onLastWave } from './lastWave'
 import { VOWS } from '../engine/vows'
 import { cellCenter } from '../engine/grid'
 import { getRunMap } from '../engine/mapgen'
@@ -71,6 +72,7 @@ export interface LoggedCommand {
 /** How long a win plays out on the board before the prompt. */
 export const TRIUMPH_MS = 2800
 
+const LINGER_SPEED = 0.25
 const TICK_MS = 1000 / TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME = 24
 
@@ -218,7 +220,8 @@ export class GameSession {
     if (this.seeking || this.suspended || this.speed <= 0 || this.terminal) {
       return
     }
-    this.accumulator += Math.min(dtMs, 1000) * this.speed
+    const pace = performance.now() < this.lingerUntil ? LINGER_SPEED : this.speed
+    this.accumulator += Math.min(dtMs, 1000) * pace
     let steps = 0
     while (this.accumulator >= TICK_MS && steps < MAX_STEPS_PER_FRAME) {
       this.stepOnce()
@@ -284,6 +287,14 @@ export class GameSession {
       if (this.onEvents) this.onEvents(result.events, this.state)
       else this.pendingEvents.push({ events: result.events, state: this.state })
     }
+  }
+
+  // A boss's fall is worth a breath: the board runs slow for a moment. Only
+  // how fast real time is spent changes, never what the ticks contain.
+  private lingerUntil = 0
+  private linger(ms: number): void {
+    if (this.instant || this.seeking || settings.reducedMotion || this.speed > 3) return
+    this.lingerUntil = performance.now() + ms
   }
 
   // One title card at a time: the newest beat owns the middle of the board.
@@ -367,6 +378,7 @@ export class GameSession {
           break
         case 'enemy_killed':
           felled.push(e.at)
+          if (e.enemy.startsWith('boss')) this.linger(e.enemy === 'boss_final' ? 1500 : 800)
           if (e.enemy === 'goldback') {
             this.effects.push({ kind: 'float', at: e.at, text: `+⛀${e.bounty}`, color: '#ffd34d', weight: 3, t0: now, dur: 1400 })
             for (let i = 0; i < 9; i++) this.effects.push({ kind: 'coin', from: e.at, to: { x: 900, y: 600 }, t0: now + i * 55, dur: 750 })
@@ -403,7 +415,9 @@ export class GameSession {
           if (e.enemy.startsWith('boss')) {
             const spawn = cellCenter(getRunMap(this.state).spawn)
             this.effects.push({ kind: 'nova', at: spawn, t0: now, dur: 700 })
-            this.banner(ENEMIES[e.enemy].name, BOSS_TELLS[e.enemy], enemyColor(e.enemy), 2600)
+            const tell = BOSS_TELLS[e.enemy]
+            const last = onLastWave(this.state)
+            this.banner(ENEMIES[e.enemy].name, last ? `The last wave. ${tell}` : tell, enemyColor(e.enemy), last ? 3400 : 2600)
           } else if (NATIVE_TELLS[e.enemy] && this.greeted !== this.renderId && !this.state.killsByEnemy[e.enemy]) {
             this.greeted = this.renderId
             this.banner(ENEMIES[e.enemy].name, NATIVE_TELLS[e.enemy], enemyColor(e.enemy), 2400)
@@ -412,7 +426,8 @@ export class GameSession {
           }
           break
         case 'wave_started':
-          if (this.speed <= 3) this.banner(`Wave ${e.wave}`, e.affix ? `${AFFIXES[e.affix].name} — ${AFFIXES[e.affix].description}` : undefined, '#d8dee9', e.affix ? 1900 : 1100)
+          // The Sovereign walks in with the last wave and names it.
+          if (this.speed <= 3 && !onLastWave(this.state)) this.banner(`Wave ${e.wave}`, e.affix ? `${AFFIXES[e.affix].name} — ${AFFIXES[e.affix].description}` : undefined, '#d8dee9', e.affix ? 1900 : 1100)
           break
         case 'wave_cleared':
           if (this.speed <= 3) {
