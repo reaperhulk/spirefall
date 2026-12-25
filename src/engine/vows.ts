@@ -40,7 +40,7 @@ export const vowOf = (s: RunState): VowDef | null => (s.vow ? VOWS[s.vow] : null
 
 /** May this run still take a vow? Only before its first wave. */
 export function vowOpen(s: RunState): boolean {
-  return rules12(s) && !s.vow && s.phase === 'build' && s.wave === s.startWave
+  return rules12(s) && !s.stand && !s.vow && s.phase === 'build' && s.wave === s.startWave
 }
 
 export function vowOptions(s: RunState): VowId[] {

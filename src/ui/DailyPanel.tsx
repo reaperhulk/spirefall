@@ -13,8 +13,8 @@ const weekday = (date: string, form: 'narrow' | 'long') => new Date(`${date}T00:
 const longDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 // One field a day, the same for everyone: what it is, and how you have done.
-export function DailyPanel({ ends, playing, onStart, onClose }: {
-  ends: boolean // starting ends a run in progress
+export function DailyPanel({ waits, playing, onStart, onClose }: {
+  waits: boolean // starting sets a run in progress aside
   playing: boolean // that run is today's
   onStart: () => void
   onClose: () => void
@@ -65,7 +65,7 @@ export function DailyPanel({ ends, playing, onStart, onClose }: {
           ))}
         </ol>
         {streak > 0 && !mine && <p className="daily-keep">Finish today&rsquo;s to keep your streak.</p>}
-        {ends && <p className="daily-ends">{playing ? 'You are playing it now. Starting over ends this attempt.' : 'Starting ends your current run. It pays the Sparks it has earned so far.'}</p>}
+        {(playing || waits) && <p className="daily-ends">{playing ? 'You are playing it now. Starting over ends this attempt.' : 'Your run will wait exactly as it is until you come back.'}</p>}
         <div className="daily-actions">
           <button className="primary-btn" data-testid="daily-start" onClick={onStart}>{mine || playing ? 'Try again' : 'Start the siege'}</button>
           {mine && <button className="ghost-btn" data-testid="daily-share" onClick={share}>Copy result</button>}

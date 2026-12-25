@@ -6,6 +6,7 @@ import { measure } from './performance'
 import { MAX_TRANSFER_BYTES, throughStream } from './boundedStream'
 import { COLLECT_RADIUS_BASE, CRUCIBLE_MAX_RANK, RELIC_SEALS, TOWERS } from '../data/content'
 import { finiteTree, parseRecording, validRun, type Recording } from './validation'
+import { STANDS } from '../engine/stands'
 import { deriveStream } from '../engine/rng'
 import type { MetaState, RunState } from '../engine/types'
 
@@ -103,6 +104,30 @@ export function persistSave(data: SaveData): boolean {
     return false
   }
 }
+// A run set aside while a daily siege or a last stand is played. It is read
+// back through the same checks as any save.
+const PARKED = `${KEY}-parked`
+export function parkRun(meta: MetaState, run: RunState, recording?: Recording): boolean {
+  const keep = (data: SaveData) => localStorage.setItem(PARKED, JSON.stringify(data))
+  try {
+    try { keep({ version: 1, meta, run, ...(recording ? { recording } : {}) }) } catch { keep({ version: 1, meta, run }) }
+    return true
+  } catch {
+    return false
+  }
+}
+export function parkedRun(): { run: RunState; recording?: Recording } | null {
+  try {
+    const raw = localStorage.getItem(PARKED)
+    const data = raw ? migrate(JSON.parse(raw) as { version?: number }) : null
+    return data?.run ? { run: data.run, ...(data.recording ? { recording: data.recording } : {}) } : null
+  } catch {
+    return null
+  }
+}
+export function forgetParked(): void {
+  try { localStorage.removeItem(PARKED) } catch { /* blocked storage */ }
+}
 // Test isolation: forget this module's session state (not the storage).
 export function resetSaveSession(): void {
   reloadPending = false
@@ -113,7 +138,7 @@ export function resetSaveSession(): void {
 export function clearSave(): void {
   reloadPending = true
   latest = null
-  try { localStorage.removeItem(KEY); localStorage.removeItem(BACKUP); lastGoodRaw = null } catch { /* blocked storage */ }
+  try { localStorage.removeItem(KEY); localStorage.removeItem(BACKUP); localStorage.removeItem(PARKED); lastGoodRaw = null } catch { /* blocked storage */ }
 }
 
 // --- transfer codes ---------------------------------------------------------
@@ -234,6 +259,8 @@ function migrate(parsed: { version?: number }): SaveData | null {
       if (data.meta.guardianMilestones !== undefined && (!Array.isArray(data.meta.guardianMilestones) || !data.meta.guardianMilestones.every(id => ['boss','boss2','boss3'].includes(id)))) return null
       // A board this version cannot read is redrawn, never a lost account.
       if (data.meta.contractsKept !== undefined && !nat(data.meta.contractsKept)) delete data.meta.contractsKept
+      const stands: unknown = data.meta.stands
+      if (stands !== undefined && !(stands !== null && typeof stands === 'object' && Object.entries(stands).every(([id, n]) => Object.hasOwn(STANDS, id) && nat(n) && n < 8))) delete data.meta.stands
       const byTower: unknown = data.meta.towerWaves
       if (byTower !== undefined && !(byTower !== null && typeof byTower === 'object' && Object.entries(byTower).every(([t, n]) => Object.hasOwn(TOWERS, t) && nat(n)))) delete data.meta.towerWaves
       const finest: unknown = data.meta.finestTower

@@ -2,6 +2,7 @@ import { RAMPART_CONTRACTS } from '../engine/rampart'
 import { DoomSigil } from './DoomSigil'
 import { NATIVES } from '../engine/natives'
 import { NATIVE_TRICKS } from './nativeTricks'
+import { STAR_SPARKS } from '../engine/stands'
 import { FORMATION_FIRST_WAVE, FORMATION_GOLD_PCT, FORMATIONS } from '../engine/formations'
 import { VOWS } from '../engine/vows'
 import type { MetaState, VowId } from '../engine/types'
@@ -268,6 +269,10 @@ const MECHANICS: MechanicEntry[] = [
   {
     title: 'Contracts',
     body: 'Three goals stand from your second run on, each naming a target and its pay. Meet one during a run and it pays when that run ends, win or lose, then a new one takes its place. Unmet contracts wait for you. Between runs you may swap one on the Next run tab. Daily runs pay none.',
+  },
+  {
+    title: 'Last stands',
+    body: `Eight short battles with fixed ground, gold, towers and enemies, found in the menu. Each has three stars, for holding, for letting nothing through and for doing it with few towers. Stars can come from separate attempts and pay ✦${STAR_SPARKS} each, once. Your own run waits while you play one, as it does for the daily siege.`,
   },
   {
     title: 'The Crucible',

@@ -104,6 +104,10 @@ and the release profile for current measurements.
 > - **Vows** (rules 12, `src/engine/vows.ts`): before the first wave a run may
 >   take one of three seeded trades, a gain and a price that last to its end.
 >   Offered from the second run; `RunState.vow` is absent when none is taken.
+> - **Last stands** (`src/engine/stands.ts`): eight authored battles on the seeds
+>   `stand-<id>`. `RunState.stand` fixes ground, purse, towers and waves; they
+>   settle through `settleStand` (stars in `MetaState.stands`) and touch no other
+>   record. A run in progress is parked in storage (`parkRun`) and resumed.
 > - **Daily decrees** (rules 19, `src/engine/decrees.ts`): each `daily-` seed is
 >   fought under one of eleven rules, picked by the date in a fixed order so no
 >   two days running are alike. Only dailies carry `RunState.decree`.

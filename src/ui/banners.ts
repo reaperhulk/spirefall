@@ -22,6 +22,7 @@ export const BANNERS: readonly Banner[] = [
   { id: 'wanderer', name: 'Worldwalker', earnedBy: 'worldwalker', field: '#2f7a4d', charge: '#f2ead0', cut: 'cross' },
   { id: 'phoenix', name: 'Ascendant', earnedBy: 'ascendant', field: '#e07a2f', charge: '#fff0c0', cut: 'sun' },
   { id: 'dark', name: 'Eyes Shut', earnedBy: 'in_the_dark', field: '#111319', charge: '#f0f2f8', cut: 'eye' },
+  { id: 'stars', name: 'Constellation', earnedBy: 'constellation', field: '#1c2a5e', charge: '#f7e6a1', cut: 'sun' },
   { id: 'unbroken', name: 'Unbroken', earnedBy: 'unbroken', field: '#f2efe4', charge: '#c9a24a', cut: 'cross' },
 ]
 

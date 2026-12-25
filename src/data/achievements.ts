@@ -1,5 +1,6 @@
 import { bondsHeld } from '../engine/bonds'
 import { GUARDIAN_MILESTONES, modernRules } from '../engine/campaign'
+import { STAND_IDS, STAR_HELD, starCount } from '../engine/stands'
 import { BIOME_IDS } from './biomes'
 import { LANCE_MAX_STACKS, TOWER_SPECS } from './content'
 import type { MetaState, RunState } from '../engine/types'
@@ -242,6 +243,20 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Win at Crucible rank 3 or higher.',
     sparks: 350,
     earned: (run) => run.victoryClaimed && run.crucible >= 3,
+  },
+  {
+    id: 'stand_fast',
+    name: 'Stand Fast',
+    description: 'Hold all eight last stands.',
+    sparks: 300,
+    earned: (_, meta) => STAND_IDS.every((id) => ((meta.stands?.[id] ?? 0) & STAR_HELD) !== 0),
+  },
+  {
+    id: 'constellation',
+    name: 'Constellation',
+    description: 'Earn every star of every last stand.',
+    sparks: 500,
+    earned: (_, meta) => STAND_IDS.every((id) => starCount(meta.stands?.[id] ?? 0) === 3),
   },
   {
     id: 'perfect_cycle',

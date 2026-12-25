@@ -313,7 +313,7 @@ test('daily run: shared date seed, best-of-today recorded', async ({ page }) => 
   expect(errors).toEqual([])
 })
 
-test('starting the daily over a live run pays that run out', async ({ page }) => {
+test('starting the daily over a live run sets that run aside, neither ended nor paid', async ({ page }) => {
   const errors = await boot(page, 'e2e-daily-over')
   await page.evaluate(() => {
     const h = window.__harness
@@ -329,8 +329,8 @@ test('starting the daily over a live run pays that run out', async ({ page }) =>
   await page.getByTestId('daily-start').click()
   await expect.poll(() => page.evaluate(() => window.__harness.getState().seed)).toMatch(/^daily-/)
   const meta = await page.evaluate(() => (JSON.parse(localStorage.getItem('spirefall-save')!) as { meta: { runs: number; sparks: number } }).meta)
-  expect(meta.runs).toBe(1)
-  expect(meta.sparks).toBeGreaterThan(0)
+  expect(meta.runs).toBe(0)
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('spirefall-save-parked')!) as { run: { wave: number } }).run.wave)).toBeGreaterThan(0)
   // Escape puts the panel away without starting anything.
   await clickMenu(page, 'daily-run')
   await page.keyboard.press('Escape')

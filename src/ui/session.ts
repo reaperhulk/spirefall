@@ -15,6 +15,7 @@ import { FORMATIONS } from '../engine/formations'
 import { VOWS } from '../engine/vows'
 import { cellCenter } from '../engine/grid'
 import { DECREES } from '../engine/decrees'
+import { STANDS } from '../engine/stands'
 import { getRunMap } from '../engine/mapgen'
 import { enemyColor, stampDecal } from './render'
 import { COLORS, towerBeamColor } from './render/theme'
@@ -139,7 +140,7 @@ export class GameSession {
     this.initial = JSON.parse(JSON.stringify(recording?.initial ?? initial)) as RunState
     this.commandLog = recording?.log.slice() ?? []
     // A run opens on the name of its ground.
-    if (!recording && initial.tick === 0) this.banner(BIOMES[initial.biome].name, initial.decree ? `Today: ${DECREES[initial.decree].name}` : getRunMap(initial).situation, '#e5c07b', 2800)
+    if (!recording && initial.tick === 0) this.banner(initial.stand ? STANDS[initial.stand].name : BIOMES[initial.biome].name, initial.decree ? `Today: ${DECREES[initial.decree].name}` : getRunMap(initial).situation, '#e5c07b', 2800)
     this.checkpoints = [{ tick: this.initial.tick, wave: this.initial.wave, state: this.initial }]
   }
 

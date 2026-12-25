@@ -11,6 +11,7 @@ import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
 import { ContractBoard } from './ContractBoard'
 import { DECREES } from '../engine/decrees'
+import { settleStand, STANDS, standSeed } from '../engine/stands'
 import { SHRINE_GIFTS } from '../engine/shrine'
 import { vowOpen } from '../engine/vows'
 import { contractDef, fulfilledContracts, swapContract } from '../engine/contracts'
@@ -53,7 +54,7 @@ import { step, computeSparks, previewNextWave, wavesUntilCataclysm, sellRefundPc
 import { cellCenter, sameCell } from '../engine/grid'
 import { BIOME_IDS, BIOMES, type BiomeId } from '../data/biomes'
 import type { MetaUpgradeId } from '../data/metaTree'
-import type { AbilityId, CataclysmId, CellPos, Enemy, EnemyType, MetaState, RunState, RunSummary, Targeting, TowerType, TrialId } from '../engine/types'
+import type { AbilityId, CataclysmId, CellPos, Enemy, EnemyType, MetaState, RunState, RunSummary, StandId, Targeting, TowerType, TrialId } from '../engine/types'
 import { Sfx } from './audio'
 import { Music } from './music'
 import { CodexModal } from './Codex'
@@ -64,6 +65,7 @@ import { installHarness } from './harness'
 import { CataclysmModal, ConfirmModal, RelicModal, RunOverOverlay, RunStatsModal, SettingsModal, SpireTreeModal } from './Overlays'
 import { gunzipBase64Url, gzipBase64Url } from './codec'
 import { settings, updateSettings } from './settings'
+import { StandResult, StandsPanel, type StandOutcome } from './StandsPanel'
 import { DailyPanel } from './DailyPanel'
 import { saveDailyResult } from './daily'
 import { roadRunsLow } from './roadRunsLow'
@@ -76,9 +78,9 @@ import { BoardStrip } from './BoardStrip'
 import { lastWaveNext } from './lastWave'
 import { firstSpots } from './firstSpots'
 import { boardPortrait, type RenderUiState } from './render'
-import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
+import { clearSave, forgetParked, loadSave, parkedRun, parkRun, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
 import { useDialogFocus } from './useDialogFocus'
-import { parseRecording } from './validation'
+import { parseRecording, type Recording } from './validation'
 import { GameSession, TRIUMPH_MS } from './session'
 import { explainRejection } from './rejections'
 import { dailySeed, loadDailyBest, loadDailyRaw, loadMapPref, loadTrialPref, MAP_PREF_KEY, newSeed, TRIAL_PREF_KEY, type DailyBest } from './prefs'
@@ -99,6 +101,10 @@ function enemyNear(state: RunState, at: { x: number; y: number }): Enemy | undef
 
 // The events that can move a contract; checking on every shot would be waste.
 const CONTRACT_EVENTS: ReadonlySet<string> = new Set(['enemy_killed', 'wave_cleared', 'shrine_resolved', 'tower_specialized', 'relic_chosen'])
+
+// A run worth setting aside: begun, and one of your own.
+const canWait = (run: RunState): boolean =>
+  !run.stand && !run.seed.startsWith('daily-') && (run.wave > 0 || run.towers.length > 0) && run.phase !== 'defeat' && run.phase !== 'victory'
 
 export default function App() {
   useDialogFocus()
@@ -133,9 +139,12 @@ export default function App() {
       linkSeed = null
       linkReplay = null
     }
+    // A link never costs a run in progress: it waits until the link's is over.
+    if (linkSeed !== null && save?.run && canWait(save.run)) parkRun(meta, save.run, save.recording)
+    const back = linkSeed === null && !save?.run ? parkedRun() : null
     const run =
-      linkSeed !== null ? createRun(meta, linkSeed, linkBiome, linkTrials) : (save?.run ?? createRun(meta, newSeed(meta.runs)))
-    return { meta, run, linkReplay, recording: linkSeed === null ? save?.recording : undefined }
+      linkSeed !== null ? createRun(meta, linkSeed, linkBiome, linkTrials) : (save?.run ?? back?.run ?? createRun(meta, newSeed(meta.runs)))
+    return { meta, run, linkReplay, back: back !== null, recording: linkSeed === null ? (save?.recording ?? back?.recording) : undefined }
   })
   const [meta, setMeta] = useState(boot.meta)
   const [session, setSession] = useState(() => new GameSession(boot.run, boot.recording))
@@ -168,6 +177,11 @@ export default function App() {
   const [reviewFocus, setReviewFocus] = useState<CellPos | null>(null)
   const [showCodex, setShowCodex] = useState(false)
   const [showDaily, setShowDaily] = useState(false)
+  const [showStands, setShowStands] = useState<boolean | StandId>(false)
+  const [standResult, setStandResult] = useState<StandOutcome | null>(null)
+  const [waiting, setWaiting] = useState(() => !boot.back && parkedRun() !== null)
+  // The run picked up at boot is the live one again.
+  useEffect(() => { if (boot.back) forgetParked() }, [boot])
   const [showChronicle, setShowChronicle] = useState(false)
   const [codexFocus, setCodexFocus] = useState<EnemyType | null>(null)
   const [uiSettings, setUiSettings] = useState(() => ({ ...settings }))
@@ -248,9 +262,9 @@ export default function App() {
 
   useSyncExternalStore(session.subscribe, session.getVersion)
   useEffect(() => {
-    session.setSuspended(showTree || showSettings || showStats || showCodex || showDaily || showChronicle || showPlan !== false || showMenu || showReview || confirm !== null)
+    session.setSuspended(showTree || showSettings || showStats || showCodex || showDaily || showStands !== false || showChronicle || showPlan !== false || showMenu || showReview || confirm !== null)
     return () => { session.setSuspended(false) }
-  }, [session, showTree, showSettings, showStats, showCodex, showDaily, showChronicle, showPlan, showMenu, showReview, confirm, victoryPrompt])
+  }, [session, showTree, showSettings, showStats, showCodex, showDaily, showStands, showChronicle, showPlan, showMenu, showReview, confirm, victoryPrompt])
   const state = session.state
   const saveStatus = useSyncExternalStore(subscribeSaveStatus, getSaveStatus)
 
@@ -367,7 +381,13 @@ export default function App() {
       }
       for (const e of events) {
         if (e.type === 'run_ended') {
-          const settled = bankRunRef.current(s)
+          if (s.stand) {
+            const { meta: next, ...result } = settleStand(metaRef.current, s)
+            metaRef.current = next
+            setMeta(next)
+            setStandResult({ id: s.stand, waves: s.wavesCleared, ...result })
+          }
+          const settled = s.stand ? settleRun(metaRef.current, s) : bankRunRef.current(s)
           setSummary(settled.summary)
           // Only a real defeat, watched live, gets the moment: giving up is
           // a decision already made.
@@ -491,16 +511,27 @@ export default function App() {
   }
   const bankRunRef = useRef(bankRun)
 
-  // The daily can be started over a live run, which ends there and is paid.
-  const startDaily = () => {
+  // The daily and the stands are played while your own run waits. An earlier
+  // attempt at the daily ends there and is paid.
+  const setAside = () => {
     const live = liveSessionRef.current ?? sessionRef.current
-    if (!live.replaying && !live.terminal && live.state.wave > 0) bankRun(step(live.state, [{ type: 'abandon_run' }]).state)
+    if (live.replaying || live.terminal) return
+    if (canWait(live.state)) setWaiting(parkRun(metaRef.current, live.state, live.recording()))
+    else if (!live.state.stand && live.state.wave > 0) bankRun(step(live.state, [{ type: 'abandon_run' }]).state)
+  }
+  const startStand = (id: StandId) => {
+    setAside()
+    setShowStands(false)
+    launchRun(createRun(metaRef.current, standSeed(id)))
+  }
+  const startDaily = () => {
+    setAside()
     setShowDaily(false)
     beginNextRun(dailySeed())
   }
 
-  const launchRun = (run: RunState) => {
-    const next = new GameSession(run)
+  const launchRun = (run: RunState, recording?: Recording) => {
+    const next = new GameSession(run, recording)
     // Update the ref synchronously: the dev harness (window.__harness) reads
     // sessionRef and may be driven immediately after newRun() returns —
     // waiting for React's post-commit effect would race it onto the old session.
@@ -511,6 +542,7 @@ export default function App() {
     liveSessionRef.current = null
     setWatching(false)
     setSummary(null)
+    setStandResult(null)
     setCollapsing(false)
     setNewFoes([])
     setVictoryPrompt(false)
@@ -526,6 +558,14 @@ export default function App() {
   }
 
   const beginNextRun = (seed?: string) => {
+    // A run set aside is picked up before a new one is begun.
+    const back = seed === undefined ? parkedRun() : null
+    if (back) {
+      launchRun(back.run, back.recording)
+      forgetParked()
+      setWaiting(false)
+      return
+    }
     // Daily runs always play the seed's rolled map — the whole point is that
     // everyone faces the same battlefield.
     const isDaily = seed === dailySeed()
@@ -713,7 +753,7 @@ export default function App() {
     shopSelection,
     abilitySelection,
     focusedEnemyId,
-    guideCells: !hintsDismissed && meta.runs === 0 && !summary && !abilitySelection && state.wave === 0 && state.towers.length < 2 ? firstSpots(state) : undefined,
+    guideCells: !hintsDismissed && !state.stand && meta.runs === 0 && !summary && !abilitySelection && state.wave === 0 && state.towers.length < 2 ? firstSpots(state) : undefined,
   }
 
   const selectedTower = selectedTowerId !== null ? state.towers.find((t) => t.id === selectedTowerId) : undefined
@@ -790,13 +830,13 @@ export default function App() {
           ✦ {BOONS[state.activeBoon].name} — {BOONS[state.activeBoon].description}
         </span>
       ) : (
-        <span className="boon-skip">{state.phase === 'wave' ? 'no blessing this wave' : ' '}</span>
+        <span className="boon-skip">{state.phase === 'wave' && !state.stand ? 'no blessing this wave' : ' '}</span>
       )}
     </div>
   )
 
   const scouting = <>
-      {!hintsDismissed && meta.runs === 0 && (
+      {!hintsDismissed && !state.stand && meta.runs === 0 && (
         <div className="hint-banner" data-testid="hint">
           <span>{hint ?? (`${(state.rulesVersion ?? 4) >= 5 ? 'Bounty banks automatically.' : 'Sweep coins for gold.'} ${touch ? 'Tap Beam, then the board, to aim it; tap a tower to overcharge it.' : 'B aims the beam; O overcharges a tower.'}`)}</span>
           <button className="panel-close hint-close" aria-label="Dismiss hints" onClick={dismissHints}>
@@ -841,9 +881,9 @@ export default function App() {
         <div className="hud-title">
           SPIREFALL
           <span className="hud-wave" data-testid="wave-label">
-            {state.victoryClaimed ? `Wave ${state.wave} · ENDLESS` : `Wave ${state.wave}/${VICTORY_WAVE}`}
+            {state.victoryClaimed && !state.stand ? `Wave ${state.wave} · ENDLESS` : `Wave ${state.wave}/${state.stand ? STANDS[state.stand].waves.length : VICTORY_WAVE}`}
             {' · '}
-            {BIOMES[state.biome].name}
+            {state.stand ? STANDS[state.stand].name : BIOMES[state.biome].name}
             {state.decree && <span className="head-decree" title={DECREES[state.decree].rule}> · {DECREES[state.decree].name}</span>}
           </span>
         </div>
@@ -937,8 +977,8 @@ export default function App() {
           </button>        <button className="ghost-btn" data-testid="pause-game" aria-label={session.speed === 0 ? 'Resume' : 'Pause'} onClick={() => session.setSpeed(session.speed === 0 ? 1 : 0)}>{session.speed === 0 ? '▶' : 'Ⅱ'}</button>
         <select data-testid="game-speed" aria-label="Game speed" value={session.speed} onChange={e => session.setSpeed(Number(e.target.value))}>{SPEEDS.map(n => <option key={n} value={n}>{n ? `${n}×` : 'Paused'}</option>)}</select>
         <button className="ghost-btn build-toggle" data-testid="toggle-build" aria-expanded={buildOpen} onClick={() => { setBuildOpen(v => !v); setSelectedTowerId(null); setShopSelection(null) }}>Build</button>
-        <button className={`ghost-btn${(state.phase === 'build' && !state.doctrine && state.wave >= 2) || state.assaultOffer ? ' primary-btn' : ''}`} data-testid="open-plan" onClick={() => setShowPlan(true)}
-          aria-label={state.assaultOffer ? 'Choose the next assault' : !state.doctrine && state.wave >= 2 && state.phase === 'build' ? 'Choose a build doctrine' : 'Build and objectives'}>Plan{state.assaultOffer || (!state.doctrine && state.wave >= 2 && state.phase === 'build') ? ' !' : ''}</button>
+        <button className={`ghost-btn${(state.phase === 'build' && !state.doctrine && !state.stand && state.wave >= 2) || state.assaultOffer ? ' primary-btn' : ''}`} data-testid="open-plan" onClick={() => { if (state.stand) setShowStands(true); else setShowPlan(true) }}
+          aria-label={state.stand ? 'The stars of this stand' : state.assaultOffer ? 'Choose the next assault' : !state.doctrine && !state.stand && state.wave >= 2 && state.phase === 'build' ? 'Choose a build doctrine' : 'Build and objectives'}>{state.stand ? 'Stars' : 'Plan'}{state.assaultOffer || (!state.doctrine && !state.stand && state.wave >= 2 && state.phase === 'build') ? ' !' : ''}</button>
       </div>
       </section>
       <section className="control-column" aria-label="Defense controls">
@@ -1219,8 +1259,13 @@ export default function App() {
           onChoose={(cataclysm) => session.dispatch({ type: 'choose_cataclysm', cataclysm })}
         />
       )}
-      {summary && !collapsing && !watching && (
+      {standResult && !collapsing && !watching && (
+        <StandResult result={standResult} waits={waiting}
+          onAgain={() => startStand(standResult.id)} onMore={(id) => setShowStands(id)} onLeave={() => beginNextRun()} />
+      )}
+      {summary && !standResult && !collapsing && !watching && (
         <RunOverOverlay
+          waits={waiting}
           towers={state.towers}
           board={() => boardPortrait(session)}
           summary={summary}
@@ -1291,7 +1336,7 @@ export default function App() {
       <div hidden={!showMenu} className="modal-backdrop" onClick={() => setShowMenu(false)}>
         <section className="modal run-menu" role="dialog" aria-modal={showMenu ? true : undefined} aria-label="Run menu" onClick={e => e.stopPropagation()}>
           <h2>Run menu</h2>
-          <p>{state.seed.startsWith('daily-') ? `Daily siege${state.decree ? ` · ${DECREES[state.decree].name}: ${DECREES[state.decree].rule}` : ''}` : BIOMES[state.biome].name}</p>
+          <p>{state.stand ? `Last stand · ${STANDS[state.stand].name}` : state.seed.startsWith('daily-') ? `Daily siege${state.decree ? ` · ${DECREES[state.decree].name}: ${DECREES[state.decree].rule}` : ''}` : BIOMES[state.biome].name}</p>
           <button className="primary-btn" onClick={() => setShowMenu(false)}>Resume game</button>
           <div className="run-records"><span data-testid="meta-sparks">✦ {meta.sparks} Sparks</span><span data-testid="meta-embers">❖ {meta.embers} Embers</span>
         {state.phase === 'wave' && state.activeAffix && (
@@ -1362,6 +1407,19 @@ export default function App() {
         )}
           </div>
           <div className="menu-actions">
+{state.stand && !summary && (
+            <button className="ghost-btn" data-testid="leave-stand" onClick={() => { setShowMenu(false); beginNextRun() }}>
+              <Icon name="flag" /> {waiting ? 'Return to your run' : 'Leave the stand'}
+            </button>
+          )}
+<button
+            className="ghost-btn"
+            data-testid="open-stands"
+            title="Short hand-made battles, three stars each"
+            onClick={() => { setShowMenu(false); setShowStands(true) }}
+          >
+            <Icon name="star" /> Last stands
+          </button>
 <button
             className="ghost-btn"
             data-testid="daily-run"
@@ -1453,7 +1511,7 @@ export default function App() {
           >
             <Icon name="advance" /> Auto waves{autoStart ? ' ✓' : ''}
           </button>
-          {!summary && (
+          {!summary && !state.stand && (
             <button
               className="ghost-btn danger btn-abandon"
               data-testid="abandon-run"
@@ -1485,10 +1543,13 @@ export default function App() {
         onClose={() => setShowPlan(false)} />}
       {showStats && !summary && <RunStatsModal state={state} onClose={() => setShowStats(false)} />}
       {showChronicle && <Chronicle meta={meta} onClose={() => setShowChronicle(false)} />}
+      {showStands !== false && (
+        <StandsPanel meta={meta} waits={!summary && canWait(state)} start={showStands === true ? state.stand : showStands} onStart={startStand} onClose={() => setShowStands(false)} />
+      )}
       {showDaily && (
         <DailyPanel
-          ends={!summary && (state.wave > 0 || state.towers.length > 0)}
-          playing={!summary && state.seed === dailySeed()}
+          waits={!summary && canWait(state)}
+          playing={!summary && state.seed === dailySeed() && (state.wave > 0 || state.towers.length > 0)}
           onStart={startDaily}
           onClose={() => setShowDaily(false)}
         />

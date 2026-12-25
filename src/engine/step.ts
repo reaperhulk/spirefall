@@ -78,6 +78,7 @@ import { formationDue, formationGold, formUp, type FormationId } from './formati
 import { applyWare, peddlerArrives } from './peddler'
 import { countWave, pathOpen } from './mastery'
 import { decreed, decreeOf, giantHealth, thinOut } from './decrees'
+import { standOf, standWave } from './stands'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
 import type { MapDef } from '../data/maps'
@@ -231,6 +232,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       return
     }
     case 'choose_doctrine': {
+      if (s.stand) return reject(command, 'a stand is fought without a doctrine', events)
       if (s.phase !== 'build' || s.wave < 2 || s.doctrine) return reject(command, 'choose one doctrine during planning after wave 2', events)
       if (!Object.hasOwn(DOCTRINES, command.doctrine)) return reject(command, 'unknown doctrine', events)
       s.doctrine = command.doctrine
@@ -250,7 +252,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       const { wave, waveBudget, fielded } = nextWaveBudget(s)
       s.wave = wave
       s.waveBudget = waveBudget
-      s.hpScalePct = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave, rules14(s))) / 100)
+      s.hpScalePct = hpScaleFor(s, wave)
       const generated = fieldWave(s, wave, fielded)
       s.rng.waves = generated.rng
       s.activeAffix = generated.affix
@@ -574,9 +576,18 @@ function nextWaveBudget(s: RunState): { wave: number; waveBudget: number; fielde
   return { wave, waveBudget, fielded: Math.floor((waveBudget * budgetPct * swarm) / 10_000) }
 }
 
+// How far enemy health has grown by a wave. A stand's is fixed.
+function hpScaleFor(s: RunState, wave: number): number {
+  const stand = standOf(s)
+  if (stand) return stand.hpPct
+  return wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave, rules14(s))) / 100)
+}
+
 // The wave as it will march: the drawn spawns, plus a Sky Raid's flight, which
 // comes in behind the vanguard on its own clock.
 function fieldWave(s: RunState, wave: number, fielded: number): GeneratedWave {
+  const stand = standOf(s)
+  if (stand) return { spawns: standWave(stand, wave), affix: null, rng: s.rng.waves }
   const generated = generateWave(s.rng.waves, wave, fielded, rules8(s))
   generated.spawns = thinOut(s, recastNatives(s, generated.spawns, wave))
   const formation = formationDue(s, wave, generated.affix, generated.spawns)
@@ -619,7 +630,7 @@ export function previewNextWave(s: RunState): WavePreview | null {
   const generated = fieldWave(s, wave, fielded)
   const counts: Partial<Record<EnemyType, number>> = {}
   // Mirror spawnDue's HP math exactly so the threat estimate can never lie.
-  const nextHpScale = wave === 1 ? 100 : Math.floor((s.hpScalePct * hpGrowthPct(wave, rules14(s))) / 100)
+  const nextHpScale = hpScaleFor(s, wave)
   const juggernaut = 100 + 30 * cataclysmCount(s, 'juggernaut')
   const iron = Math.floor((s.trials.includes('iron_horde') ? TRIAL_IRON_HP_PCT : 100) * (assaultOn(s, s.phase === 'build' ? s.wave + 1 : s.wave)?.hpPct ?? 100) / 100)
   const crucible = 100 + CRUCIBLE_HP_PCT_PER_RANK * s.crucible
@@ -808,6 +819,15 @@ function ventsErupt(s: RunState, map: MapDef, events: GameEvent[]): void {
 function checkWaveEnd(s: RunState, events: GameEvent[]): void {
   if (s.pendingSpawns.length > 0 || s.enemies.length > 0) return
   s.wavesCleared = s.wave
+  const stand = standOf(s)
+  if (stand) {
+    payWaveClear(s, events)
+    s.phase = 'build'
+    if (s.wave < stand.waves.length) return
+    s.victoryClaimed = true
+    endRun(s, events)
+    return
+  }
   // No sweep at wave end: coins left on the ground stay there through the
   // build phase, still flashing down their lifetime. Only the player's
   // collector or a spire magnet gathers them — collect-or-lose is real.
@@ -1009,6 +1029,7 @@ export function computeSparks(s: RunState): number {
   // zero-progress run pays zero, so instantly abandoning runs farms nothing.
   // kills/12 (not /6): horde waves double the body count, so the per-kill
   // rate halves to keep spark income on the same curve.
+  if (s.stand) return 0 // stands pay by the star (stands.ts)
   const cleared = Math.max(0, s.wavesCleared - s.startWave)
   const base = (rules6(s) ? depthSparks(s) : cleared * 15) + Math.floor(s.kills / 12) + (s.victoryClaimed ? 500 : 0)
   let pct = 100 + s.mods.sparkPct

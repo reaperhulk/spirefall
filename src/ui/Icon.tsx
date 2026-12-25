@@ -1,5 +1,6 @@
 // One stroked, engraved icon family for the HUD and combat controls.
 const paths = {
+  star: 'M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17.1 6.7 20l1.1-6-4.4-4.2 6-.8z',
   calendar: 'M4 5h16v16H4z M4 9h16 M8 3v4 M16 3v4 M8 13h2 M14 13h2 M8 17h2',
   stats: 'M4 20V4 M4 20h17 M8 17v-6 M13 17V7 M18 17v-9',
   book: 'M12 5v16 M12 5C8 2 4 3 3 4v15c4-1 7 0 9 2 M12 5c4-3 8-2 9-1v15c-4-1-7 0-9 2',

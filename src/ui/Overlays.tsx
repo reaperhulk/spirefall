@@ -390,6 +390,7 @@ export function RunOverOverlay({
   onBuyEmber,
   onAscend,
   onNextRun,
+  waits,
   onDaily,
   onChronicle,
   onRematch,
@@ -413,6 +414,7 @@ export function RunOverOverlay({
   onBuyEmber: (id: EmberUpgradeId) => void
   onAscend: () => void
   onNextRun: () => void
+  waits: boolean // a run was set aside for this one
   onDaily: () => void
   onChronicle: () => void
   onRematch: () => void
@@ -764,7 +766,7 @@ export function RunOverOverlay({
         {/* Always in reach: nobody should have to find a tab to play again. */}
         <div className="run-over-actions">
           <button className="primary-btn" onClick={onNextRun} data-testid="next-run">
-            Begin next run <kbd className="key-hint">Space</kbd>
+            {waits ? 'Return to your run' : 'Begin next run'} <kbd className="key-hint">Space</kbd>
           </button>
           <button
             className="ghost-btn"

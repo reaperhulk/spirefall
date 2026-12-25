@@ -1,0 +1,28 @@
+/* Last stands: the list, and how one went. */
+.stand-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+.stand-pick { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 58px; padding: 8px; border: 1px solid #2c3448; border-radius: 8px; background: #10161f; color: #d8dee9; font: inherit; font-size: 13px; line-height: 1.25; text-align: left; cursor: pointer; }
+.stand-pick:hover { border-color: #55637f; }
+.stand-pick[aria-pressed='true'] { border-color: #e5c07b; background: #1d1f26; }
+.stand-stars i { font-style: normal; color: #3a4359; }
+.stand-stars i.lit { color: #e5c07b; }
+.stand-kit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.stand-kit b { color: #e5c07b; }
+.stand-kit span { display: inline-flex; gap: 4px; }
+.stand-kit em { font-style: normal; color: #a9b5c6; }
+.stand-goals { list-style: none; margin: 8px 0; padding: 0; font-size: 14px; line-height: 1.7; color: #a9b5c6; }
+.stand-goals i { font-style: normal; color: #3a4359; }
+.stand-goals .met { color: #d8dee9; }
+.stand-goals .met i, .stand-goals b { color: #e5c07b; }
+.stand-verdict { margin: 10px 0; font-size: 44px; line-height: 1; letter-spacing: 6px; }
+.stand-verdict i.fresh { display: inline-block; animation: star-lands 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.stand-verdict i.fresh:nth-child(2) { animation-delay: 0.2s; }
+.stand-verdict i.fresh:nth-child(3) { animation-delay: 0.4s; }
+.daily .stand-pay { color: #e5c07b; font-weight: 700; }
+@keyframes star-lands { from { opacity: 0; transform: scale(2.2); } }
+@media (max-width: 560px) { .stand-list { grid-template-columns: repeat(2, 1fr); } .stand-pick { min-height: 48px; } }
+@media (prefers-reduced-motion: reduce) { .stand-verdict i.fresh { animation: none; } }
+@media (max-width: 560px) { .stands figure canvas { aspect-ratio: 7 / 2; } }
+/* The way in stays in reach however long the page above it. */
+.modal.stands { padding-bottom: 0; }
+.stands .daily-actions { position: sticky; bottom: 0; margin-top: 4px; padding: 10px 0 14px; background: inherit; }
+.stands .daily-ends { margin-top: 0; padding-bottom: 14px; }

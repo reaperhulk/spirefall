@@ -184,6 +184,8 @@ export interface Enemy {
 
 export type DecreeId = 'windfall' | 'long_night' | 'giants' | 'reliquary' | 'stampede' | 'paper_walls' | 'roll_call' | 'gilded' | 'market_day' | 'on_parade' | 'bond_day'
 
+export type StandId = 'narrow_road' | 'rookery' | 'shield_line' | 'flood' | 'fever_ward' | 'paupers' | 'lone_giant' | 'three_crowns'
+
 export type WareId = 'relic' | 'blessed_oil' | 'mortar' | 'hourglass' | 'loaded_dice' | 'weighted_scales' | 'signal_horn'
 
 export interface Peddler {
@@ -285,6 +287,7 @@ export interface RunState {
   activeAffix: AffixId | null // wave modifier for the current/last wave
   masteries?: TowerType[] // towers whose third path was open when the run began
   wavesByTower?: Partial<Record<TowerType, number>> // waves cleared with one standing
+  stand?: StandId // a hand-made battle (stands.ts) instead of a run
   decree?: DecreeId // the day's rule, on a daily siege
   peddler?: Peddler // here until the next wave is sent
   waresBought?: number
@@ -463,6 +466,7 @@ export interface MetaState {
   lifetimeKills: number
   towerWaves?: Partial<Record<TowerType, number>> // lifetime waves cleared with one standing; enough opens its third path
   finestTower?: FinestTower // the best of every run; absent = none yet
+  stands?: Partial<Record<StandId, number>> // stars earned on each last stand, as bits
   achievements: string[] // earned achievement ids, in earn order
   // Recent runs, newest first. biome/crucible are optional: entries from
   // before they were recorded simply don't have them (no save migration).

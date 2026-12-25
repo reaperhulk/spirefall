@@ -1,5 +1,6 @@
 import { countTowerWaves, mastered, MASTERY_TOWERS } from './mastery'
 import { decreeFor, layDown } from './decrees'
+import { standFor, takeStand } from './stands'
 import { towerName } from '../data/towerNames'
 import { bankGuardianMilestones, bankRelicSeals, RULES_VERSION, sealedRelics } from './campaign'
 import { COMMAND_CHARGES } from '../data/doctrines'
@@ -288,9 +289,15 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
   // Dailies are a shared ruleset: rank 0 for everyone. Otherwise the rank is
   // the requested one (rematch) or the account's chosen one, never above
   // what the ladder has unlocked.
-  const crucibleRank = seed.startsWith('daily-')
+  const crucibleRank = seed.startsWith('daily-') || standFor(seed)
     ? 0
     : Math.max(0, Math.min(crucible ?? chosenCrucible(meta), crucibleUnlocked(meta)))
+  // A stand is the same battle for every account: nothing brought in.
+  if (standFor(seed)) {
+    meta = createMeta()
+    trials = []
+    crucible = 0
+  }
   if (seed.startsWith('daily-')) {
     // One challenge ruleset across accounts. The saved personal meta is never mutated.
     meta = { ...createMeta(), upgrades: { tower_damage: 8, tower_damage_2: 8, spire_hp: 6, starting_gold: 4, gold_income: 4, crit_chance: 3, magnet_reach: 2, steady_aim: 2, quick_hands: 2, unlock_tesla: 1, unlock_lance: 1, unlock_mint: 1, unlock_beacon: 1, unlock_bulwark: 1, unlock_gold_rush: 1 } }
@@ -469,6 +476,8 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
     },
     sparksEarned: 0,
   }
+  const stand = standFor(seed)
+  if (stand) return takeStand(run, stand)
   const decree = decreeFor(seed)
   return decree ? layDown(run, decree) : run
 }

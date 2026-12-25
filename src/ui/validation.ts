@@ -13,6 +13,7 @@ import { RULES_VERSION } from '../engine/campaign'
 import { FORMATIONS } from '../engine/formations'
 import { VOWS } from '../engine/vows'
 import { DECREES } from '../engine/decrees'
+import { STANDS } from '../engine/stands'
 import { WARES } from '../engine/peddler'
 import { SHRINE_GIFTS } from '../engine/shrine'
 import { CHAMPION_TRAITS } from '../engine/champions'
@@ -45,6 +46,7 @@ export function validRun(value: unknown): value is RunState {
     if (s.commissionUsed !== undefined && typeof s.commissionUsed !== 'boolean') return false
     if (s.masteries !== undefined && !(Array.isArray(s.masteries) && s.masteries.every(t => known(TOWERS, t)))) return false
     if (s.wavesByTower !== undefined && !(object(s.wavesByTower) && Object.entries(s.wavesByTower).every(([t, n]) => known(TOWERS, t) && nat(n)))) return false
+    if (s.stand !== undefined && !known(STANDS, s.stand)) return false
     if (s.decree !== undefined && !known(DECREES, s.decree)) return false
     if (s.waresBought !== undefined && !nat(s.waresBought)) return false
     if (s.peddler !== undefined && !(object(s.peddler) && cell(s.peddler.cell) && Array.isArray(s.peddler.wares) && s.peddler.wares.length <= 3 && s.peddler.wares.every(w => object(w) && known(WARES, w.ware) && nat(w.price) && (w.sold === undefined || typeof w.sold === 'boolean') && (w.ware === 'relic' ? known(RELICS, w.relic!) : w.relic === undefined)))) return false

@@ -13,7 +13,7 @@ export function ContractBoard({ meta, run, onSwap }: { meta: MetaState; run?: Ru
   const board = standingContracts(meta)
   const kept = meta.contractsKept ?? 0
   const prize = PRIZES.find((p) => kept < p.at)
-  if (board.length === 0 || run?.seed.startsWith('daily-')) return null
+  if (board.length === 0 || run?.stand || run?.seed.startsWith('daily-')) return null
   return (
     <section className={`contracts${run && run.wave > 0 ? ' started' : ''}`} aria-label="Contracts" data-testid="contracts">
       <h3>

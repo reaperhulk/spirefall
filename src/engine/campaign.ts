@@ -87,7 +87,7 @@ export function assaultActive(s: RunState, wave = s.wave): boolean {
   return !!s.assault && wave > s.assault.fromWave && wave <= s.assault.untilWave
 }
 export function bankGuardianMilestones(meta: MetaState, run: RunState): MetaState {
-  if (run.seed.startsWith('daily-')) return meta
+  if (run.stand || run.seed.startsWith('daily-')) return meta
   const earned = GUARDIAN_MILESTONES.filter(m => (run.killsByEnemy[m.enemy] ?? 0) > 0).map(m => m.enemy)
   const previous = meta.guardianMilestones ?? []
   if (earned.every(id => previous.includes(id))) return meta

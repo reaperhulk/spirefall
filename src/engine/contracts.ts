@@ -47,7 +47,7 @@ export function contractProgress(contract: Contract, run: RunState): { now: numb
 
 // Dailies play a boosted preset account, so they cannot pay contracts.
 export function fulfilledContracts(meta: MetaState, run: RunState): Contract[] {
-  if (run.seed.startsWith('daily-')) return []
+  if (run.stand || run.seed.startsWith('daily-')) return []
   return standingContracts(meta).filter((c) => contractProgress(c, run).met)
 }
 
