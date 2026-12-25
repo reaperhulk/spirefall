@@ -4,6 +4,7 @@ import { settings } from './settings'
 import { CHAMPION_TRAITS } from '../engine/champions'
 import { CHAMPION_COLORS } from './render/theme'
 import { RULES_VERSION, type Recording } from './validation'
+import { BIOMES } from '../data/biomes'
 import { AFFIXES, CATACLYSMS, ENEMIES, RELICS, specForTower, type TowerSpecId } from '../data/content'
 import { ASSAULTS } from '../engine/campaign'
 import { cellCenter } from '../engine/grid'
@@ -126,6 +127,8 @@ export class GameSession {
     // pins tick 0 against later mutation-by-reference.
     this.initial = JSON.parse(JSON.stringify(recording?.initial ?? initial)) as RunState
     this.commandLog = recording?.log.slice() ?? []
+    // A run opens on the name of its ground.
+    if (!recording && initial.tick === 0) this.banner(BIOMES[initial.biome].name, getRunMap(initial).situation, '#e5c07b', 2800)
     this.checkpoints = [{ tick: this.initial.tick, wave: this.initial.wave, state: this.initial }]
   }
 

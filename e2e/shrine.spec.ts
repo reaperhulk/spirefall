@@ -16,6 +16,7 @@ test('a shrine is found on the field, accepted there, and says how it went', asy
   await expect(plan).toContainText('Losing it costs nothing')
   await expect(plan.getByTestId('accept-shrine')).toBeInViewport()
   await plan.getByTestId('accept-shrine').click()
+  await expect.poll(() => page.evaluate(() => window.__harness.getState().shrine!.status)).toBe('active')
   // Nobody stands guard: the wave passes and the shrine goes dark.
   await page.evaluate(() => {
     const h = window.__harness

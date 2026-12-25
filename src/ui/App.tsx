@@ -66,7 +66,7 @@ import { installHarness } from './harness'
 import { CataclysmModal, ConfirmModal, RelicModal, RunOverOverlay, RunStatsModal, SettingsModal, SpireTreeModal } from './Overlays'
 import { gunzipBase64Url, gzipBase64Url } from './codec'
 import { settings, updateSettings } from './settings'
-import { type RenderUiState } from './render'
+import { boardPortrait, type RenderUiState } from './render'
 import { clearSave, loadSave, persistSave, getSaveStatus, subscribeSaveStatus } from './save'
 import { useDialogFocus } from './useDialogFocus'
 import { parseRecording } from './validation'
@@ -682,6 +682,8 @@ export default function App() {
   if (!hintsDismissed && meta.runs === 0 && !summary) {
     if (state.wave === 0 && state.towers.length < 2) {
       hint = 'Build beside the lit path. Start with Arrow + Cannon, then add Frost.'
+    } else if (state.wave === 1 && state.phase === 'wave' && state.towers.length === 0) {
+      hint = 'Nothing guards the road. You can still build while they march: pick Arrow, then a cell beside the path.'
     } else if (state.wave === 0 && state.phase === 'build') {
       hint = 'Send the wave with Space. Guard the final approach: leaks damage the Spire.'
     } else if (state.wave === 1 && state.phase === 'build') {
@@ -1215,6 +1217,7 @@ export default function App() {
       {summary && !collapsing && !watching && (
         <RunOverOverlay
           towers={state.towers}
+          board={() => boardPortrait(session)}
           summary={summary}
           meta={meta}
           onWatchReplay={watchReplay}

@@ -351,6 +351,7 @@ export function RunStatsModal({ state, onClose }: { state: RunState; onClose: ()
 
 export function RunOverOverlay({
   towers,
+  board,
   summary,
   meta,
   replay,
@@ -371,6 +372,7 @@ export function RunOverOverlay({
   reducedMotion,
 }: {
   towers: Tower[]
+  board: () => HTMLCanvasElement // the finished defence, for the card
   summary: RunSummary
   meta: MetaState
   replay: () => string
@@ -412,9 +414,10 @@ export function RunOverOverlay({
   const [shared, setShared] = useState<'' | 'card' | 'link'>('')
   const copied = (what: 'card' | 'link') => { setShared(what); setCopyNote(null) }
   const cardHost = useRef<HTMLDivElement | null>(null)
+  const boardRef = useRef(board)
   useEffect(() => {
     // The run card doubles as the run-over hero visual.
-    const canvas = drawRunCard(summary)
+    const canvas = drawRunCard(summary, boardRef.current())
     canvas.style.width = '100%'
     canvas.style.height = 'auto'
     canvas.setAttribute('data-testid', 'run-card')
@@ -423,7 +426,7 @@ export function RunOverOverlay({
   // Both buttons claim ✓ only once the clipboard has accepted the copy.
   const copyCard = () => {
     const failed = () => setCopyNote('Could not copy the image — press and hold (or right-click) the card to save it.')
-    drawRunCard(summary).toBlob((blob) => {
+    drawRunCard(summary, board()).toBlob((blob) => {
       const clipboard = navigator.clipboard as Clipboard | undefined
       if (!blob || !clipboard || typeof ClipboardItem === 'undefined') { failed(); return }
       void clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => copied('card'), failed)

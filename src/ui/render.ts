@@ -36,6 +36,26 @@ export { LOUPE_D, LOUPE_GAP, renderLoupe, type TouchAim } from './render/loupe'
 
 
 
+// The finished defence without the battle: ground, road, towers. For the run
+// card, which outlives the run.
+export function boardPortrait(session: GameSession): HTMLCanvasElement {
+  const { state } = session
+  const map = getRunMap(state)
+  const theme = mapTheme(map)
+  const scale = 1.25
+  const canvas = document.createElement('canvas')
+  canvas.width = map.width * CELL_PX * scale
+  canvas.height = map.height * CELL_PX * scale
+  const ctx = canvas.getContext('2d')!
+  ctx.scale(scale, scale)
+  ctx.drawImage(terrainLayer(map, theme), 0, 0, map.width * CELL_PX, map.height * CELL_PX)
+  drawPathHighlight(ctx, state, map, 0, theme)
+  drawDecals(ctx, session.renderId)
+  drawGates(ctx, map, state, 0)
+  drawTowers(ctx, session, { hoverCell: null, selectedTowerId: null, shopSelection: null, abilitySelection: null })
+  return canvas
+}
+
 export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: RenderUiState, backingDpr?: number): void {
   const state = session.state
   const map = getRunMap(state)
