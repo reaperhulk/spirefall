@@ -1,6 +1,8 @@
 import { BIOME_IDS, BIOMES, biomeUnlocked } from './biomes'
-import { ENEMIES, TRIALS } from './content'
+import { ENEMIES, TOWER_SPECS, TRIALS } from './content'
 import { FORMATION_FIRST_WAVE } from '../engine/formations'
+import { bondsHeld } from '../engine/bonds'
+import { mastered } from '../engine/mastery'
 import { NATIVES } from '../engine/natives'
 import type { EnemyType, MetaState, RunState } from '../engine/types'
 
@@ -167,6 +169,60 @@ export const CONTRACTS: ContractDef[] = [
     target: (meta) => Math.max(1, Math.floor((reach(meta) - FORMATION_FIRST_WAVE + 1) / 2)),
     progress: (run) => run.formationsBroken ?? 0,
     payPct: 90,
+  },
+  {
+    id: 'rush',
+    name: 'No Time to Lose',
+    goal: (n) => `Call ${n} waves early in one run`,
+    available: (meta) => meta.bestWave >= 6,
+    target: (meta) => Math.max(2, Math.min(6, Math.floor(reach(meta) / 3))),
+    progress: (run) => run.wavesCalled ?? 0,
+    payPct: 90,
+  },
+  {
+    id: 'customer',
+    name: 'Good Customer',
+    goal: (n) => `Buy ${n} things from the Peddler in one run`,
+    available: (meta) => meta.bestWave >= 10,
+    target: () => 2,
+    progress: (run) => run.waresBought ?? 0,
+    payPct: 80,
+  },
+  {
+    id: 'vow',
+    name: 'A Promise Kept',
+    goal: (n) => `Take a vow and clear wave ${n} under it`,
+    available: (meta) => meta.bestWave >= 6,
+    target: reach,
+    progress: (run) => (run.vow ? run.wavesCleared : 0),
+    payPct: 110,
+  },
+  {
+    id: 'bond',
+    name: 'Better Together',
+    goal: () => 'Hold two relics that share a bond',
+    available: (meta) => meta.bestWave >= 12,
+    target: () => 1,
+    progress: (run) => bondsHeld(run).length,
+    payPct: 100,
+  },
+  {
+    id: 'score',
+    name: 'Settle the Score',
+    goal: () => 'Fell the enemy that broke your Spire',
+    available: (meta) => meta.nemesis !== undefined,
+    target: () => 1,
+    progress: (run) => Number(run.nemesis?.slain ?? false),
+    payPct: 110,
+  },
+  {
+    id: 'third_path',
+    name: 'The Long Way Round',
+    goal: () => 'Raise a tower down a third path',
+    available: (meta) => mastered(meta).length > 0,
+    target: () => 1,
+    progress: (run) => run.towers.filter((t) => TOWER_SPECS[t.type]?.find((sp) => sp.id === t.spec)?.mastery).length,
+    payPct: 80,
   },
   {
     id: 'trial',

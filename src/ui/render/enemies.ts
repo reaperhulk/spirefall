@@ -61,6 +61,13 @@ let previousFrame: import('../../engine/types').RunState | null = null
 const prevById = new Map<number, Enemy>()
 
 
+// A road often runs along the very edge of the board, and a guardian or a
+// champion is wider than it. Those lean in, so nothing big is ever cut off.
+export const onBoard = (x: number, y: number, r: number, above: number): { x: number; y: number } => ({
+  x: Math.max(r * 1.4, Math.min(MAP_WIDTH * CELL_PX - r * 1.4, x)),
+  y: Math.max(above, Math.min(MAP_HEIGHT * CELL_PX - r * 1.4, y)),
+})
+
 // Enemies are little creatures now: bodies orient along their movement
 // heading and animate with sim-time walk cycles (frozen on pause, faster on
 // fast-forward), each offset by id so packs don't march in lockstep.
@@ -82,7 +89,10 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
   // One number per spot: in a crush the labels under the first bodies speak
   // for the ones packed against them, instead of printing over each other.
   const labelled: { x: number; y: number; label: string; shielded: boolean }[] = []
-  for (const e of session.state.enemies) {
+  // Somebody stands in front of the crowd, never under it.
+  const all = session.state.enemies
+  const crowd = all.some((e) => e.champion) ? [...all.filter((e) => !e.champion), ...all.filter((e) => e.champion)] : all
+  for (const e of crowd) {
     const prev = prevById.get(e.id)
     const pos: Vec = prev
       ? { x: prev.pos.x + (e.pos.x - prev.pos.x) * alpha, y: prev.pos.y + (e.pos.y - prev.pos.y) * alpha }
@@ -93,9 +103,8 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
       if (dx !== 0 || dy !== 0) headings.set(e.id, Math.atan2(dy, dx))
     }
     const heading = headings.get(e.id) ?? 0
-    const x = px(pos.x)
-    const y = px(pos.y)
     const r = (ENEMY_RADIUS[e.type] ?? 8) * (e.champion ? 1.35 : 1)
+    const { x, y } = onBoard(px(pos.x), px(pos.y), r, r * 1.45 + (e.champion ? 14 : 9))
     const color = enemyColor(e.type)
     // Walk phase scales with the creature's own speed so slows visibly
     // drag the gait too.

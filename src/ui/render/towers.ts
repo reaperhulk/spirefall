@@ -1,5 +1,6 @@
 import { modernRules, stormNetwork } from '../../engine/campaign'
 import { placementPreview } from '../placementPreview'
+import { outOfReach } from '../roadReach'
 // The tower pass: every tower's sprite, its tier pips, veterancy stars and
 // beacon coverage pips, the selection ring, and the placement ghost.
 
@@ -25,6 +26,7 @@ export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, 
   const state = session.state
   const t0 = animTime(session)
   const wallNowTowers = performance.now()
+  const idle = state.phase === 'build' ? outOfReach(state) : []
   for (const t of state.towers) {
     const gx = t.cell.cx * CELL_PX
     const gy = t.cell.cy * CELL_PX
@@ -83,6 +85,16 @@ export function drawTowers(ctx: CanvasRenderingContext2D, session: GameSession, 
       glow(ctx, cx, gy + CELL_PX - 5, 9, SHRINE_COLORS.oath, 0.5)
       ctx.fillStyle = SHRINE_COLORS.oath
       ctx.fillRect(cx - 6, gy + CELL_PX - 6, 12, 2)
+    }
+
+    // Too far from the road to do anything: say so while it can still move.
+    if (idle.includes(t)) {
+      ctx.fillStyle = '#e0af68'
+      circle(ctx, gx + CELL_PX - 7, gy + 7, 6)
+      ctx.fill()
+      ctx.fillStyle = '#1a1408'
+      ctx.fillRect(gx + CELL_PX - 8, gy + 3, 2, 5)
+      ctx.fillRect(gx + CELL_PX - 8, gy + 9.5, 2, 2)
     }
 
     // Recoil: attackers kick back along their aim for a blink after firing.

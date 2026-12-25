@@ -70,5 +70,6 @@ export function placementSummary(p: PlacementPreview, type: TowerType): string {
   const budget = p.affordable ? '' : 'Not enough gold. '
   if (type === 'spikes') return `${budget}${p.newCoverage > 0 ? `The horde walks over this plate now. ${p.coverageAdvice.startsWith('Overlaps') ? 'Your other towers cover it too.' : 'No other tower covers this stretch.'}` : 'Nothing walks here now: lay it on the road.'}${p.formation} Never blocks the route.`
   const role = type === 'mint' ? 'Mint produces income; no attack coverage.' : type === 'beacon' ? `Aura reaches ${p.supportTargets} combat towers.` : `New tower covers ${p.newCoverage} route cells.`
+  if (!TOWERS[type].support && p.newCoverage === 0) return `${budget}Too far away: from here it cannot reach the road.${p.formation}`
   return `${budget}${role} ${TOWERS[type].support ? '' : p.coverageAdvice}${p.formation} Route ${p.routeDelta >= 0 ? '+' : ''}${p.routeDelta} cells. Existing defense: ${p.gained.length} covered cells gained, ${p.lost.length} lost.`
 }

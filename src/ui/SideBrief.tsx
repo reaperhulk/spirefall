@@ -7,6 +7,7 @@ import { formationGold, FORMATIONS } from '../engine/formations'
 import type { previewNextWave } from '../engine/step'
 import type { Enemy, EnemyType, RunState, TowerType } from '../engine/types'
 import { enemyColor } from './render'
+import { outOfReach } from './roadReach'
 import { threatsOf } from './threats'
 import { towerRole } from './towerCopy'
 
@@ -119,11 +120,17 @@ export function SideBrief({ state, tower, enemy, preview, place = 'side' }: {
     const types = Object.keys(preview.counts) as EnemyType[]
     const threats = types.flatMap((type) => threatsOf(state, type))
     const open = threats.filter((t) => !t.met).length
+    const idle = outOfReach(state)
     body = (
       <>
         <h3>
           Wave {preview.wave} <small>{state.towers.length === 0 ? 'nothing built yet' : open > 0 ? `${open} threat${open === 1 ? '' : 's'} unanswered` : threats.length > 0 ? 'your defense answers it' : ''}</small>
         </h3>
+        {state.phase === 'build' && idle.length > 0 && (
+          <p className="brief-idle" data-testid="brief-idle">
+            <b>! {idle.length === 1 ? `One ${TOWERS[idle[0]!.type].name} cannot` : `${idle.length} towers cannot`} reach the road.</b> A tower that has never fired sells for all it cost, so move it closer.
+          </p>
+        )}
         {preview.champion && (
           <p className="brief-champion">
             <b>♛ {preview.champion.name}, {CHAMPION_TRAITS[preview.champion.trait].title}</b> — {ENEMIES[preview.champion.enemy].name}. {CHAMPION_TRAITS[preview.champion.trait].tell} Fell it to ready every ability and charge.

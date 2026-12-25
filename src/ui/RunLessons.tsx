@@ -6,7 +6,7 @@ import { EnemyPortrait } from './EnemyPortrait'
 import { enemyColor } from './render'
 import { adviceFor } from './runAdvice'
 
-export function RunLessons({ summary, owns }: { summary: RunSummary; owns: (tower: 'tesla' | 'lance') => boolean }) {
+export function RunLessons({ summary, owns, built }: { summary: RunSummary; built: boolean; owns: (tower: 'tesla' | 'lance') => boolean }) {
   const leaks = summary.leaks ?? []
   const totals = new Map<EnemyType, number>()
   for (const leak of leaks) totals.set(leak.enemy, (totals.get(leak.enemy) ?? 0) + leak.damage)
@@ -20,7 +20,8 @@ export function RunLessons({ summary, owns }: { summary: RunSummary; owns: (towe
       <div className="lesson">
         <EnemyPortrait type={culprit} />
         {undefended ? (
-          <p><strong>Nothing stood in their way.</strong> Pick a tower with your gold, then a cell beside the road. The first wave waits until you send it.</p>
+          built ? <p><strong>Your towers never reached the road.</strong> Build on the cells right beside it: the ring around a tower shows how far it shoots.</p>
+          : <p><strong>Nothing stood in their way.</strong> Pick a tower with your gold, then a cell beside the road. The first wave waits until you send it.</p>
         ) : <p><strong style={{ color: enemyColor(culprit) }}>{ENEMIES[culprit].name}</strong> caused the most Spire damage. {adviceFor(culprit, owns)}</p>}
       </div>
       {summary.grudge && (

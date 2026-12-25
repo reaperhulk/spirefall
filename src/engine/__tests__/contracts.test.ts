@@ -94,4 +94,23 @@ describe('goals the run itself has to remember', () => {
     expect(contractProgress(contract, s).met).toBe(true)
     expect(ACHIEVEMENTS.find((a) => a.id === 'both_ways')!.earned(s, meta)).toBe(true)
   })
+
+  it('ask for the newer things only of accounts that can meet them', () => {
+    const open = (meta: MetaState): string[] => CONTRACTS.filter((c) => c.available(meta)).map((c) => c.id)
+    expect(open(account())).not.toContain('score')
+    expect(open(account())).not.toContain('third_path')
+    const nemesis = { enemy: 'brute', trait: 'swift', name: 'Vessk', wave: 12, wins: 1 } as const
+    expect(open(account({ nemesis, towerWaves: { arrow: 60 } }))).toEqual(expect.arrayContaining(['score', 'third_path', 'rush', 'customer', 'vow', 'bond']))
+  })
+
+  it('count what the run actually did', () => {
+    const now = (id: string, over: Partial<RunState>): number => contractDef(id)!.progress(ended(account(), over))
+    expect(now('rush', { wavesCalled: 3 })).toBe(3)
+    expect(now('customer', { waresBought: 2 })).toBe(2)
+    expect(now('vow', { wavesCleared: 9 })).toBe(0)
+    expect(now('vow', { wavesCleared: 9, vow: 'long_watch' })).toBe(9)
+    const nemesis = { enemy: 'brute', trait: 'swift', name: 'Vessk', wave: 12, wins: 1 } as const
+    expect(now('score', { nemesis })).toBe(0)
+    expect(now('score', { nemesis: { ...nemesis, slain: true } })).toBe(1)
+  })
 })
