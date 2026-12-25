@@ -482,7 +482,8 @@ export class GameSession {
         case 'rock_cleared': {
           const at = cellCenter(e.cell)
           this.effects.push({ kind: 'dust', at, t0: now, dur: 700 }, { kind: 'burst', at, color: '#9aa0a8', weight: 2, t0: now, dur: 560 })
-          this.effects.push({ kind: 'float', at, text: `−⛀${e.cost}`, color: '#e5c07b', t0: now, dur: 900 })
+          this.effects.push({ kind: 'float', at, text: e.cache ? `BURIED GOLD +⛀${e.cache}` : `−⛀${e.cost}`, color: '#e5c07b', t0: now, dur: e.cache ? 1800 : 900 })
+          if (e.cache) this.effects.push({ kind: 'ring', at, color: '#ffd67a', t0: now, dur: 700 }, { kind: 'rise', at, color: '#ffd67a', t0: now, dur: 1100 })
           break
         }
         case 'tower_sold': {

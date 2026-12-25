@@ -252,6 +252,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     earned: (run) => run.victoryClaimed && (run.wavesCalled ?? 0) >= 6,
   },
   {
+    id: 'finders_keepers',
+    name: 'Finders, Keepers',
+    description: 'Clear away a rock and find gold buried under it.',
+    sparks: 60,
+    earned: (run) => (run.cachesFound ?? 0) > 0,
+  },
+  {
     id: 'stand_fast',
     name: 'Stand Fast',
     description: 'Hold every last stand.',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BIOME_IDS } from '../../data/biomes'
 import { validRun } from '../../ui/validation'
-import { CLEAR_COST, CLEAR_COST_STEP, isLooseRock } from '../clearing'
+import { cacheUnder, CLEAR_COST, CLEAR_COST_STEP, isLooseRock } from '../clearing'
 import { canPlaceTower, cellIndex } from '../grid'
 import { assertInvariants } from '../invariants'
 import { getRunMap } from '../mapgen'
@@ -39,6 +39,27 @@ describe('clearing ground', () => {
     expect(getRunMap(state)).toBe(getRunMap(JSON.parse(JSON.stringify(state)))) // one identity: the caches hold
     expect(validRun(JSON.parse(JSON.stringify(state)))).toBe(true)
     expect('cleared' in run).toBe(false)
+  })
+
+  it('sometimes turns up buried gold, the same every time for the same field', () => {
+    let found = 0
+    let looked = 0
+    for (let n = 0; n < 12; n++) {
+      const run = rich(`cache-${n}`)
+      for (const cell of rocks(run)) {
+        const gold = cacheUnder(run, cellIndex(getRunMap(run), cell))
+        looked += 1
+        if (gold === 0) continue
+        found += 1
+        expect(gold).toBeGreaterThanOrEqual(60)
+        const { state, events } = step(run, [{ type: 'clear_rock', cell }])
+        expect(state.gold).toBe(run.gold - CLEAR_COST + gold)
+        expect(state.cachesFound).toBe(1)
+        expect(events).toContainEqual({ type: 'rock_cleared', cell, cost: CLEAR_COST, cache: gold })
+      }
+    }
+    expect(found / looked).toBeGreaterThan(0.08)
+    expect(found / looked).toBeLessThan(0.28)
   })
 
   it('refuses in a wave, in a stand, without the gold, and where there is no rock', () => {

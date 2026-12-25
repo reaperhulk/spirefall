@@ -52,6 +52,7 @@ export function validRun(value: unknown): value is RunState {
     if (s.nemesis !== undefined && !validNemesis(s.nemesis)) return false
     if (s.stand !== undefined && !known(STANDS, s.stand)) return false
     if (s.decree !== undefined && !known(DECREES, s.decree)) return false
+    if (s.cachesFound !== undefined && !nat(s.cachesFound)) return false
     if (s.cleared !== undefined && !(Array.isArray(s.cleared) && s.cleared.length <= 24 * 14 && s.cleared.every(i => nat(i) && i < 24 * 14))) return false
     if (s.wavesCalled !== undefined && !nat(s.wavesCalled)) return false
     if (s.waresBought !== undefined && !nat(s.waresBought)) return false

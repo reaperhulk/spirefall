@@ -275,7 +275,7 @@ const MECHANICS: MechanicEntry[] = [
   },
   {
     title: 'Clearing ground',
-    body: `Between waves, pick a rock, a tree or a wall to clear it away: you can build on the cell, and the horde can walk over it. The first costs ${CLEAR_COST} gold and each one after that ${CLEAR_COST_STEP} more. The offer says what it would do to the road. Gorges, cairns and the sea stay where they are.`,
+    body: `Between waves, pick a rock, a tree or a wall to clear it away: you can build on the cell, and the horde can walk over it. The first costs ${CLEAR_COST} gold and each one after that ${CLEAR_COST_STEP} more. The offer says what it would do to the road. About one in six hides buried gold. Gorges, cairns and the sea stay where they are.`,
   },
   {
     title: 'Old enemies',

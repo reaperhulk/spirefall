@@ -180,6 +180,15 @@ export const CONTRACTS: ContractDef[] = [
     payPct: 90,
   },
   {
+    id: 'dig',
+    name: 'Break New Ground',
+    goal: (n) => `Clear away ${n} rocks in one run`,
+    available: (meta) => meta.bestWave >= 5,
+    target: () => 3,
+    progress: (run) => run.cleared?.length ?? 0,
+    payPct: 80,
+  },
+  {
     id: 'customer',
     name: 'Good Customer',
     goal: (n) => `Buy ${n} things from the Peddler in one run`,

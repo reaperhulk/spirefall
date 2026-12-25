@@ -1,5 +1,6 @@
 import type { MapDef } from '../data/maps'
 import { cellIndex, inBounds } from './grid'
+import { deriveStream, nextInt } from './rng'
 import type { CellPos, RunState } from './types'
 
 // Clearing ground. Between waves a rock or a tree can be paid away: the cell
@@ -15,6 +16,13 @@ export function isLooseRock(map: MapDef, cell: CellPos): boolean {
   if (!inBounds(map, cell)) return false
   const i = cellIndex(map, cell)
   return map.rocks[i] === true && !map.chasm?.[i] && !map.cairns?.includes(i) && !map.tidal?.[i]
+}
+
+/** Gold somebody buried under this rock, or 0: about one rock in six. Read
+ *  off the battlefield, so it is there or not before anybody looks. */
+export function cacheUnder(s: RunState, index: number): number {
+  const roll = nextInt(deriveStream(`${s.mapSeed}:${index}`, 'cache'), 0, 5)
+  return roll.value > 0 ? 0 : nextInt(roll.rng, 6, 14).value * 10
 }
 
 export function clearRefusal(s: RunState, map: MapDef, cell: CellPos): string | null {

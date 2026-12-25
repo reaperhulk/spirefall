@@ -79,7 +79,7 @@ import { applyWare, peddlerArrives } from './peddler'
 import { countWave, pathOpen } from './mastery'
 import { decreed, decreeOf, giantHealth, thinOut } from './decrees'
 import { canCallEarly, earlyGold } from './early'
-import { clearCost, clearRefusal } from './clearing'
+import { cacheUnder, clearCost, clearRefusal } from './clearing'
 import { standOf, standWave } from './stands'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
@@ -457,8 +457,12 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       if (refusal) return reject(command, refusal, events)
       const cost = clearCost(s)
       s.gold -= cost
-      s.cleared = [...(s.cleared ?? []), cellIndex(map, command.cell)]
-      events.push({ type: 'rock_cleared', cell: { ...command.cell }, cost })
+      const index = cellIndex(map, command.cell)
+      const cache = cacheUnder(s, index)
+      s.cleared = [...(s.cleared ?? []), index]
+      s.gold += cache
+      if (cache > 0) s.cachesFound = (s.cachesFound ?? 0) + 1
+      events.push({ type: 'rock_cleared', cell: { ...command.cell }, cost, ...(cache > 0 ? { cache } : {}) })
       return
     }
 

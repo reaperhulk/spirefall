@@ -806,6 +806,7 @@ export class Sfx {
           break
         case 'rock_cleared':
           this.play('rubble', panFromX((e.cell.cx + 0.5) * 1000))
+          if (e.cache) this.play('treasure', panFromX((e.cell.cx + 0.5) * 1000))
           break
         case 'tower_sold':
           this.play('sell')

@@ -5,7 +5,7 @@ export const NEWS_ISSUE = 1
 const KEY = 'spirefall-news'
 
 export const NEWS: { title: string; body: string }[] = [
-  { title: 'Clear the ground', body: 'Between waves, pick a rock or a tree and pay to clear it away. Build there, or open a shorter road.' },
+  { title: 'Clear the ground', body: 'Between waves, pick a rock or a tree and pay to clear it away. Build there, or open a shorter road. Some hide gold.' },
   { title: 'Old enemies', body: 'Whatever breaks your Spire from wave 8 on takes a name and walks again in your next runs. Felling it pays Sparks.' },
   { title: 'Controllers', body: 'Plug in a gamepad and play the whole game with it. The buttons are listed in Settings, under Controls.' },
   { title: 'Last stands', body: 'Twelve short hand-made battles, three stars each, in the menu. Your run waits while you fight one.' },

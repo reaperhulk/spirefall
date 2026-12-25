@@ -290,6 +290,7 @@ export interface RunState {
   stand?: StandId // a hand-made battle (stands.ts) instead of a run
   decree?: DecreeId // the day's rule, on a daily siege
   peddler?: Peddler // here until the next wave is sent
+  cachesFound?: number // buried gold turned up under them
   cleared?: number[] // cells of the rocks paid away
   nemesis?: Nemesis // comes back this run (nemesis.ts)
   wavesCalled?: number // called early this run
@@ -370,7 +371,7 @@ export type GameEvent =
   | { type: 'victory_achieved'; wave: number }
   | { type: 'cataclysm_struck'; cataclysm: CataclysmId; wave: number }
   | { type: 'cataclysm_offered'; options: CataclysmId[]; wave: number }
-  | { type: 'rock_cleared'; cell: CellPos; cost: number }
+  | { type: 'rock_cleared'; cell: CellPos; cost: number; cache?: number }
   | { type: 'tower_sold'; id: number; refund: number }
   | { type: 'tower_fired'; id: number; tower: TowerType; from: Vec; to: Vec; targets: number[]; crit: boolean; blocked?: boolean }
   | { type: 'tower_specialized'; id: number; spec: TowerSpecId; cost: number }
