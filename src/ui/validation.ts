@@ -97,7 +97,7 @@ export function validRun(value: unknown): value is RunState {
     return true
   } catch { return false }
 }
-function validCommand(value: unknown): value is Command {
+export function validCommand(value: unknown): value is Command {
   if (!object(value)) return false
   const c = value
   const cell = (v: unknown) => object(v) && nat(v.cx) && nat(v.cy) && v.cx < 24 && v.cy < 14
