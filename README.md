@@ -1,5 +1,9 @@
 # Spirefall
 
+![The Spire holding a lava field against a crowded road](public/og.png)
+
+**[Play it in the browser](https://langui.sh/spirefall/)**
+
 A rogue-lite incremental horde tower defense. Defend the Spire on a real playfield —
 place towers to build mazes, cast abilities, choose relics — and lose. When the Spire
 falls it sheds **Sparks**, permanent currency that makes the next run reach further.
@@ -49,7 +53,7 @@ npm run dev     # then open http://localhost:5173
   War Economy supplies Mint-backed requisitions. Tier-2 towers can specialize,
   with a once-per-run 20-gold commission after wave 2. Relic offers identify matching
   towers and owned synergies. A focused reroll costs extra and guarantees one
-  unowned family relic, sharing the normal once-per-offer limit. Every 5 waves the ruins offer a relic (31 in the pool, 8 of them sealed at first, with
+  unowned family relic, sharing the normal once-per-offer limit. Every 5 waves the ruins offer a relic (36 in the pool, 8 of them sealed at first, with
   rarities, one paid reroll, and a pity floor past wave 15). Skipping pays gold.
 - **Fall**: the Spire has 10 HP and every enemy hits differently — first runs die
   in minutes. Sparks buy the Iron, Gold and Ash branches, each with rival
@@ -65,14 +69,20 @@ npm run dev     # then open http://localhost:5173
   more Embers and, from rank 1, guardian spoils that exchange a relic.
   Eight transformative relics start sealed; guardians, a first win and a
   Crucible-1 win break the seals.
-- **Vary it**: battlefields GENERATE per run across 6 biomes (marsh, lava vents,
-  mesas — each biome fights differently), with six named tactical situations.
+- **Vary it**: battlefields GENERATE per run across 7 biomes (marsh, lava vents,
+  mesas — each biome fights differently, and each has a native foe of its own), with six named tactical situations.
   Guardian kills at waves 6/12/18 permanently unlock the next biomes and award
   first-kill Sparks at settlement. Accept three-wave Iron Column or Swift Swarm
   assaults for explicit rewards, or skip the extra danger. Take an
   optional shrine defenses for gold, Spire health or sworn towers, swear a vow before the first wave, take an opt-in Trial for bonus sparks (Glass Spire, Swift Horde, Iron Horde, Famine,
   No Mercy, Blackout), race the normalized **Daily** (fixed progression, arsenal and rules, with day streaks),
   or share any run as a link with `?seed=<anything>`.
+- **Along the way**: a contract board pays Sparks for small goals; a Peddler
+  sells from a cart; whatever felled you last time waits on your next run as a
+  nemesis; rock can be cleared for gold, and some of it hides more; a rematch
+  shows your last layout in outline. Twelve **Last stands** are short hand-made
+  battles, three stars each, and your run waits while you fight one.
+- **However you play**: mouse, touch, keyboard only, or a gamepad.
 
 Progress checkpoints every five seconds and on page exit, with a recovery backup
 and visible storage errors; export/import
@@ -90,7 +100,8 @@ bosses, victory and ascension, voiced differently in each biome.
 
 See [the second-review implementation report](docs/second-review-implementation.md)
 for the current checklist, measurements, build-family results and validation limits.
-New runs use rules 8; existing saved runs and replays retain their original rules.
+New runs use the current rules (`RULES_VERSION` in `src/engine/campaign.ts`);
+existing saved runs and replays retain their original rules.
 The [September 27 project review](docs/project-review.md) lists the rules-7
 correctness fixes and the tooling changes that shipped with them.
 
@@ -151,8 +162,7 @@ never deploy. Pages must use GitHub Actions as its source in repository settings
 
 ## Status
 
-**September second-review release.** Eight tower types, six pairs of combat
-specializations, four build doctrines, seven biomes with authored structural
+Nine tower types, seven of them with three specializations each, four build doctrines, seven biomes with authored structural
 patterns, act guardians and a dedicated finale, relic and progression tradeoffs,
 normalized Daily challenges, and seekable replays. Canvas fortress and tower art
 share a visual vocabulary with the shop and Codex. The responsive synthesized
