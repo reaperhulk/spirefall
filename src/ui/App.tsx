@@ -4,6 +4,7 @@ import { TOWER_ROLES, stormNetwork } from '../engine/campaign'
 import { bankGuardianMilestones, warSupply } from '../engine/campaign'
 import { TacticalControls } from './TacticalControls'
 import { useGameKeyboard } from './useGameKeyboard'
+import { useGamepad } from './useGamepad'
 import { useRunCheckpoint } from './useRunCheckpoint'
 import { Icon } from './Icon'
 import { TowerCard } from './TowerCard'
@@ -195,6 +196,7 @@ export default function App() {
   const [shopHover, setShopHover] = useState<TowerType | null>(null)
   const [hoveredTowerId, setHoveredTowerId] = useState<number | null>(null)
   const hoverRef = useRef<CellPos | null>(null)
+  const cursorRef = useRef(false) // the hover cell was steered there, not pointed at
   const keyboardEnemyRef = useRef<number | null>(null)
   // Beam mode is a LATCH (B key or the Beam button), not a held chord —
   // the same control works identically with a mouse or a thumb.
@@ -746,10 +748,18 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [autoStart, state.phase, state.relicOffer, state.cataclysmOffer, state.wave, summary, victoryPrompt, showTree, showSettings, showStats, showCodex, showDaily, showStands, showChronicle, showPlan, showMenu, showReview, confirm])
 
-  useGameKeyboard({armed: shopSelection !== null || abilitySelection !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
+  useGameKeyboard({armed: shopSelection !== null || abilitySelection !== null, summary: collapsing ? null : summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, cursorRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId})
+
+  useGamepad({
+    sessionRef, hoverRef, shopSelection, setShopSelection, setAbilitySelection, setSelectedTowerId,
+    onConnect: () => setNotice({ id: Date.now(), text: 'Controller ready: stick to move, RB to pick a tower, A to build, X to send the wave. All buttons are in Settings.', good: true }),
+  })
 
   const renderUi: RenderUiState = {
     reviewCell: reviewFocus,
+    get cursor() {
+      return cursorRef.current
+    },
     get hoverCell() {
       return hoverRef.current
     },
@@ -937,6 +947,7 @@ export default function App() {
           onHover={(c) => {
             const prev = hoverRef.current
             keyboardEnemyRef.current = null
+            cursorRef.current = false
             hoverRef.current = c
             // In beam mode the ray follows the cursor (or a touch drag).
             // One command per cell entered: every command is logged and saved.

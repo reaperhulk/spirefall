@@ -354,6 +354,22 @@ export function drawPlacementGhost(
   if (!ui.hoverCell) return
   const c = ui.hoverCell
 
+  if (ui.cursor && !ui.shopSelection && !ui.abilitySelection) {
+    // Nothing in hand: corner marks show where Enter or A would point.
+    const x = c.cx * CELL_PX
+    const y = c.cy * CELL_PX
+    ctx.strokeStyle = '#fff2b6'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    for (const [ox, oy, sx, sy] of [[3, 3, 1, 1], [CELL_PX - 3, 3, -1, 1], [3, CELL_PX - 3, 1, -1], [CELL_PX - 3, CELL_PX - 3, -1, -1]] as const) {
+      ctx.moveTo(x + ox + sx * 9, y + oy)
+      ctx.lineTo(x + ox, y + oy)
+      ctx.lineTo(x + ox, y + oy + sy * 9)
+    }
+    ctx.stroke()
+    ctx.lineWidth = 1
+  }
+
   if (ui.shopSelection) {
     const preview = placementPreview(session.state,ui.shopSelection,c)
     const ok = preview.ok && preview.affordable

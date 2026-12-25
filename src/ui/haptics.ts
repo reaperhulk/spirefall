@@ -9,12 +9,21 @@ import { settings } from './settings'
 
 let lastBuzz = 0
 
+// A controller has motors of its own.
+function rumble(ms: number): void {
+  if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return
+  for (const pad of navigator.getGamepads()) {
+    void pad?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: 0.5, weakMagnitude: 0.7 }).catch(() => {})
+  }
+}
+
 function buzz(pattern: number | number[]): void {
   if (!settings.haptics) return
-  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
   const now = Date.now()
   if (now - lastBuzz < 150) return
   lastBuzz = now
+  rumble(typeof pattern === 'number' ? pattern * 3 : pattern.reduce((a, b) => a + b, 0))
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
   try {
     navigator.vibrate(pattern)
   } catch {

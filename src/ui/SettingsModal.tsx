@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PAD_HELP } from './gamepad'
 import { ControlsSettings } from './ControlsSettings'
 import { settings, updateSettings } from './settings'
 import { exportSave, importSave } from './save'
@@ -146,6 +147,15 @@ export function SettingsModal({
             </div>
           ))}
         </div>
+        <h3>Controller</h3>
+        <div className="shortcuts-grid">
+          {PAD_HELP.map(([buttons, what]) => (
+            <div key={buttons} className="shortcut-row">
+              <kbd className="key-hint">{buttons}</kbd>
+              <span>{what}</span>
+            </div>
+          ))}
+        </div>
         </>}
         {tab === 'saves' && <>
         <h3>Save transfer</h3>
@@ -247,8 +257,8 @@ const SHORTCUTS: [string, string][] = [
   ['1–9', 'Arm a tower for placement'],
   ['Q / W / E / F', 'Cast Meteor / Frost Nova / Gold Rush / Bulwark'],
   ['D / A', 'Raise the Battle Standard / Rampart'],
-  ['↑ ↓ ← →', 'Steer the placement cursor while armed'],
-  ['Enter', 'Place / cast at the cursor'],
+  ['↑ ↓ ← →', 'Steer the cursor'],
+  ['Enter', 'Place, cast or select at the cursor'],
   ['Space', 'Start the next wave (or begin the next run)'],
   ['N', 'Call the next wave early, while the last stragglers are still on the road'],
   ['U', 'Upgrade / enhance the selected tower'],

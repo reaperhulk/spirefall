@@ -17,6 +17,7 @@ interface KeyboardOptions {
   beginNextRunRef: RefObject<(seed?: string) => void>
   handleCellClickRef: RefObject<(cell: CellPos) => void>
   hoverRef: RefObject<CellPos | null>
+  cursorRef: RefObject<boolean>
   keyboardEnemyRef: RefObject<number | null>
   beamModeRef: RefObject<boolean>
   toggleBeamRef: RefObject<(on: boolean) => void>
@@ -47,7 +48,7 @@ export function useGameKeyboard(options: KeyboardOptions): void {
   useLayoutEffect(() => { latest.current = options })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const {summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId} = latest.current
+      const {summary, sfx, sessionRef, beginNextRunRef, handleCellClickRef, hoverRef, cursorRef, keyboardEnemyRef, beamModeRef, toggleBeamRef, selectedTowerIdRef, setShopSelection, setAbilitySelection, setSelectedTowerId, setShowTree, setShowSettings, setShowStats, setShowCodex, setShowDaily, setShowChronicle, setShowPlan, setShowMenu, setShowReview, setCodexFocus, setConfirm, setSrMessage, setMuted, setFocusedEnemyId} = latest.current
       // Escape always works, even from inside a form control.
       if (e.key === 'Escape') {
         // With nothing to put down or close, Escape is the pause menu.
@@ -120,6 +121,7 @@ export function useGameKeyboard(options: KeyboardOptions): void {
         const [dx, dy] = deltas[e.key]!
         const cur = hoverRef.current ?? { cx: Math.floor(MAP_WIDTH / 2), cy: Math.floor(MAP_HEIGHT / 2) }
         keyboardEnemyRef.current = null
+        cursorRef.current = true
         hoverRef.current = {
           cx: Math.max(0, Math.min(MAP_WIDTH - 1, cur.cx + dx)),
           cy: Math.max(0, Math.min(MAP_HEIGHT - 1, cur.cy + dy)),

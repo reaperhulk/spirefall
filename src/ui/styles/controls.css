@@ -1,0 +1,3 @@
+
+/* A controller has no pointer: whatever it has chosen must be plain to see. */
+.pad [aria-modal='true'] :focus { outline: 3px solid #ffd67a; outline-offset: 2px; }

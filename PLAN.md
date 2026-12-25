@@ -107,6 +107,8 @@ and the release profile for current measurements.
 > - **Calling early** (`src/engine/early.ts`, command `call_wave`): with the gate
 >   empty and nothing due at the clear, the next wave can start over the
 >   stragglers. The clear is paid at the call; `wavesCleared` waits for the road.
+> - **Controllers** (`src/ui/gamepad.ts`, `useGamepad.ts`): a pad speaks
+>   through the keyboard's own handler, so both always reach the same things.
 > - **Nemesis** (`src/engine/nemesis.ts`): a defeat from wave 8 on names a
 >   champion in `MetaState.nemesis`; `createRun` seats it on a quiet wave near
 >   its last win, and it stays until felled. Never in dailies or stands.
