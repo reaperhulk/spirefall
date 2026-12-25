@@ -55,6 +55,13 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
           case 'momentum':
             for (const dx of [-5, 3, 11]) { ctx.moveTo(dx - 5, -5); ctx.lineTo(dx, 0); ctx.lineTo(dx - 5, 5) }
             break
+          case 'skyhook': ctx.moveTo(-r * 2, 0); ctx.lineTo(0, 0); for (const s of [-1, 1]) { ctx.moveTo(0, 0); ctx.quadraticCurveTo(r * 0.4, s * r, r, s * r * 0.4) } break
+          case 'thunderclap': for (const k of [0.6, 1, 1.4]) { ctx.moveTo(r * k, 0); ctx.arc(0, 0, r * k, 0, Math.PI * 2) } break
+          case 'glacier': ctx.strokeStyle = '#a9eeff'; for (let i = 0; i <= 6; i++) { const a = i * Math.PI / 3; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) } break
+          case 'backlash': ctx.strokeStyle = '#dac4ff'; for (let i = 0; i <= 9; i++) { const k = r * (i % 2 ? 1 : 0.35); ctx.lineTo(Math.cos(i * 0.7) * k, Math.sin(i * 0.7) * k) } break
+          case 'trophy': for (const s of [-1, 1]) { ctx.moveTo(0, 0); ctx.lineTo(s * r * 0.5, -r * 0.7); ctx.lineTo(s * r, -r); ctx.moveTo(s * r * 0.5, -r * 0.7); ctx.lineTo(s * r * 0.9, -r * 0.3) } break
+          case 'impaler': ctx.moveTo(-r * 0.4, r); ctx.lineTo(0, -r); ctx.lineTo(r * 0.4, r); break
+          case 'sunlance': ctx.strokeStyle = '#ffd98a'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.moveTo(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) } break
           case 'skewer': ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(r - 5, -6); ctx.lineTo(r, 0); ctx.lineTo(r - 5, 6); break
         }
         ctx.stroke()

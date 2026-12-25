@@ -1,3 +1,4 @@
+import { TOWER_SPECS } from '../data/content'
 import { DefenseCoverage } from './DefenseCoverage'
 import { RunLessons } from './RunLessons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -549,7 +550,7 @@ export function RunOverOverlay({
           </p>
         )}
         <LoadoutChips vow={summary.vow} relics={summary.relics} cataclysms={summary.cataclysms} />
-        {summary.unlocked.length > 0 && (
+        {(summary.unlocked.length > 0 || summary.mastered) && (
           <div className="unlocks" data-testid="unlocks">
             {summary.unlocked.map((a) => (
               <span key={a.id} className="unlock-chip">
@@ -557,6 +558,7 @@ export function RunOverOverlay({
                 {a.sparks > 0 && ` +✦${a.sparks}`}
               </span>
             ))}
+            {(summary.mastered ?? []).map((t) => <span key={t} className="unlock-chip standard">★ {TOWERS[t].name} mastered: {TOWER_SPECS[t]?.find((sp) => sp.mastery)?.name} is open to your next run</span>)}
             {BANNERS.filter((b) => summary.unlocked.some((a) => a.id === b.earnedBy)).map((b) => (
               <span key={b.id} className="unlock-chip standard">⚑ Banner won: {b.name}. Raise it in the Chronicle</span>
             ))}

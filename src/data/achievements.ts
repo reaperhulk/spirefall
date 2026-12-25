@@ -1,7 +1,7 @@
 import { bondsHeld } from '../engine/bonds'
 import { GUARDIAN_MILESTONES, modernRules } from '../engine/campaign'
 import { BIOME_IDS } from './biomes'
-import { LANCE_MAX_STACKS } from './content'
+import { LANCE_MAX_STACKS, TOWER_SPECS } from './content'
 import type { MetaState, RunState } from '../engine/types'
 
 // Achievements: one-shot goals checked when a run settles. Pure predicates
@@ -99,6 +99,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Buy five wares from the peddler in one run.',
     sparks: 200,
     earned: (run) => (run.waresBought ?? 0) >= 5,
+  },
+  {
+    id: 'third_way',
+    name: 'The Third Way',
+    description: 'End a run with three different third paths standing.',
+    sparks: 250,
+    earned: (run) => new Set(run.towers.filter((t) => t.spec && TOWER_SPECS[t.type]?.find((sp) => sp.id === t.spec)?.mastery).map((t) => t.spec)).size >= 3,
   },
   {
     id: 'both_ways',

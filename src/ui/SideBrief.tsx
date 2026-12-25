@@ -1,5 +1,6 @@
+import { openPaths } from '../engine/mastery'
 import { EnemyPortrait } from './EnemyPortrait'
-import { ENEMIES, TOWER_SPECS, TOWERS, towerTier } from '../data/content'
+import { ENEMIES, TOWERS, towerTier } from '../data/content'
 import { CHAMPION_TRAITS } from '../engine/champions'
 import { FORMATION_GOLD_PCT, FORMATIONS } from '../engine/formations'
 import type { previewNextWave } from '../engine/step'
@@ -39,7 +40,7 @@ function TowerBrief({ state, type }: { state: RunState; type: TowerType }) {
           </div>
         ))}
       </dl>
-      {TOWER_SPECS[type]?.map((spec) => (
+      {openPaths(state, type).map((spec) => (
         <p key={spec.id} className="brief-spec">
           <b>★ {spec.name}</b> {spec.description}
         </p>

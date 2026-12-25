@@ -247,42 +247,57 @@ export type TowerSpecId =
   | 'overpen'
   | 'caltrops'
   | 'mantrap'
+  | 'skyhook'
+  | 'thunderclap'
+  | 'glacier'
+  | 'backlash'
+  | 'trophy'
+  | 'impaler'
+  | 'sunlance'
 
 export interface TowerSpecDef {
+  mastery?: true // the third path: opened by waves cleared with this tower (engine/mastery.ts)
   id: TowerSpecId
   name: string
   description: string
   cost: number
 }
 
-export const TOWER_SPECS: Partial<Record<TowerType, [TowerSpecDef, TowerSpecDef]>> = {
+export const TOWER_SPECS: Partial<Record<TowerType, TowerSpecDef[]>> = {
   arrow: [
     { id: 'volley', name: 'Volley', description: 'Each shot strikes up to 2 extra enemies near the target for 60%.', cost: 120 },
     { id: 'longbow', name: 'Longbow', description: '+30% range, and shots pierce shields outright.', cost: 120 },
+    { id: 'skyhook', name: 'Skyhook', description: 'Drags fliers down: for 2.5 seconds they move at 60% speed and every tower can hit them.', cost: 120, mastery: true },
   ],
   cannon: [
     { id: 'mortar', name: 'Mortar', description: '+60% splash radius and +20% damage — but 60% slower.', cost: 180 },
     { id: 'breaker', name: 'Breaker', description: 'No splash: the whole charge hits one target for +80% damage.', cost: 180 },
+    { id: 'thunderclap', name: 'Thunderclap', description: 'The blast staggers everything it catches for half a second, at most once every five. Guardians stand.', cost: 180, mastery: true },
   ],
   frost: [
     { id: 'blizzard', name: 'Blizzard', description: 'The slow lands on every enemy within 0.9 cells of the target.', cost: 130 },
     { id: 'permafrost', name: 'Permafrost', description: 'Its slow makes enemies BRITTLE: +25% damage taken from all sources.', cost: 130 },
+    { id: 'glacier', name: 'Glacier', description: 'Every 3rd shot freezes its target solid for 1.5 seconds. Guardians are only chilled.', cost: 130, mastery: true },
   ],
   tesla: [
     { id: 'lattice', name: 'Arc Lattice', description: 'Chains reach 3 further enemies.', cost: 200 },
     { id: 'capacitor', name: 'Capacitor', description: 'Every 4th shot discharges for triple damage.', cost: 200 },
+    { id: 'backlash', name: 'Backlash', description: 'When the arc has nowhere left to jump, each jump it still had strikes the last enemy again for 50%.', cost: 200, mastery: true },
   ],
   sniper: [
     { id: 'executor', name: 'Executor', description: 'Hits execute non-boss enemies below 10% HP.', cost: 250 },
     { id: 'overpen', name: 'Overpenetration', description: 'The slug carries through: one more enemy near the target takes full damage.', cost: 250 },
+    { id: 'trophy', name: 'Trophy Hunter', description: 'Every elite it fells adds +5% to its damage for good, up to +100%.', cost: 250, mastery: true },
   ],
   spikes: [
     { id: 'caltrops', name: 'Caltrops', description: 'Everything it wounds limps at 55% speed for 2 seconds.', cost: 140 },
     { id: 'mantrap', name: 'Mantrap', description: 'Its jaws hold the toughest creature on the plate for 1.5 seconds. Guardians tear free.', cost: 140 },
+    { id: 'impaler', name: 'Impaler', description: 'Each strike also takes 4% of the health a creature has left (1% from a guardian).', cost: 140, mastery: true },
   ],
   lance: [
     { id: 'momentum', name: 'Momentum', description: 'The ramp climbs faster: +22% per consecutive hit instead of +15%.', cost: 260 },
     { id: 'skewer', name: 'Skewer', description: 'Shots pierce shields outright — nothing blunts a committed lance.', cost: 260 },
+    { id: 'sunlance', name: 'Sunlance', description: 'At full ramp, everything between it and its target takes half the hit.', cost: 260, mastery: true },
   ],
 }
 
@@ -313,6 +328,18 @@ export const MANTRAP_HOLD_TICKS = 45
 // After a hold a creature shrugs off every other mantrap for this long, so a
 // road of them delays the horde instead of stopping it.
 export const MANTRAP_IMMUNE_TICKS = 150
+export const SKYHOOK_TICKS = 75
+export const SKYHOOK_SLOW_FACTOR = 60
+export const THUNDERCLAP_HOLD_TICKS = 15
+export const GLACIER_EVERY_SHOTS = 3
+export const GLACIER_HOLD_TICKS = 45
+export const BACKLASH_PCT = 50
+export const TROPHY_PCT = 5
+export const TROPHY_MAX = 20
+export const IMPALER_PCT = 4
+export const IMPALER_GUARDIAN_PCT = 1
+export const SUNLANCE_PCT = 50
+export const SUNLANCE_WIDTH = 500
 export const LANCE_RAMP_PCT = 15 // per consecutive hit on the same target
 export const LANCE_MAX_STACKS = 10
 export const MOMENTUM_RAMP_PCT = 22 // Momentum spec: steeper ramp

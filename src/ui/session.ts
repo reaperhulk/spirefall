@@ -363,7 +363,7 @@ export class GameSession {
               break
             case 'lance':
               // A thrust reads as a fast tracer in the lance's rose.
-              this.effects.push({ kind: 'tracer', from: e.from, to: e.to, color, crit: e.crit, t0: now, dur: 110 })
+              this.effects.push({ kind: 'tracer', from: e.from, to: e.to, color: e.targets.length > 1 ? '#ffd98a' : color, crit: e.crit || e.targets.length > 1, t0: now, dur: 110 })
               break
             case 'tesla':
               this.effects.push({ kind: 'arc', from: e.from, to: e.to, color, crit: e.crit, t0: now, dur: 140 })

@@ -479,6 +479,11 @@ const SHOT_BY_SPEC: Partial<Record<TowerSpecId, SoundKind>> = {
   capacitor: 'shot_capacitor',
   executor: 'shot_executor',
   overpen: 'shot_overpen',
+  // The third paths borrow the voice nearest theirs.
+  skyhook: 'shot_longbow',
+  thunderclap: 'shot_mortar',
+  glacier: 'shot_permafrost',
+  backlash: 'shot_capacitor',
 }
 
 const KILL_BY_ENEMY: Partial<Record<EnemyType, SoundKind>> = {

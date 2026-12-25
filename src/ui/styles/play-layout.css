@@ -112,6 +112,7 @@
   .inspecting .construction-panel { padding: 0; }
   .inspecting .construction-panel > .construction-close, .inspecting .construction-panel .shop { display: none; }
   .tower-panel-info { max-height: 190px; }
+  .tower-panel-info:has(.spec-btn:nth-of-type(3)) { max-height: 270px; }
   .tower-panel-actions button, .tower-panel-actions select { min-height: 44px; }
   .tower-panel-actions > .upgrade-preview { display: none; }
   .wave-summary { font-size: 10px; }

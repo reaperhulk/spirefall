@@ -222,3 +222,4 @@
 .ability-btn .key-hint { margin-left: 5px; }
 .preview-tide { flex: none; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; color: #e8dcae; background: #35301f; border: 1px solid #6e6440; }
 .preview-tide.high { color: #c9f3ee; background: #123441; border-color: #2f7685; }
+.mastery-note { margin: 0; font-size: 11px; line-height: 1.35; color: #97a3bd; }

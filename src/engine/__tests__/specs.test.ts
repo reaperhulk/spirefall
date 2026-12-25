@@ -166,7 +166,7 @@ describe('specialize_tower command', () => {
     r = step(s, [{ type: 'specialize_tower', id: 2, spec: 'mortar' }])
     const specced = r.state.towers.find((t) => t.id === 2)!
     expect(specced.spec).toBe('mortar')
-    expect(r.state.gold).toBe(1000 - TOWER_SPECS.cannon![0].cost)
+    expect(r.state.gold).toBe(1000 - TOWER_SPECS.cannon![0]!.cost)
     expect(r.events.some((e) => e.type === 'tower_specialized')).toBe(true)
     // No double-dipping.
     const again = step(r.state, [{ type: 'specialize_tower', id: 2, spec: 'breaker' }])

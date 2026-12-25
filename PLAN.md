@@ -104,6 +104,10 @@ and the release profile for current measurements.
 > - **Vows** (rules 12, `src/engine/vows.ts`): before the first wave a run may
 >   take one of three seeded trades, a gain and a price that last to its end.
 >   Offered from the second run; `RunState.vow` is absent when none is taken.
+> - **Third paths** (rules 18, `src/engine/mastery.ts`): each fighting tower has
+>   a third specialization, opened for good once an account has cleared 60 waves
+>   with that tower standing. A run carries the list it began with. In matched
+>   runs the new paths win about as often as the two beside them.
 > - **The peddler** (rules 17, `src/engine/peddler.ts`): after waves 8, 13, 23
 >   and every fifth wave beyond, a cart sells three wares that last the run.
 >   Priced against what passing on a relic pays, so buying everything is about

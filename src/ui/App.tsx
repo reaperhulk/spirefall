@@ -954,7 +954,7 @@ export default function App() {
               ✕
             </button>
             <div className="tower-panel-info">
-            <TowerCard state={state} tower={selectedTower} onSpecialize={(spec) => session.dispatch({ type: 'specialize_tower', id: selectedTower.id, spec })} />
+            <TowerCard state={state} tower={selectedTower} waves={(meta.towerWaves?.[selectedTower.type] ?? 0) + (state.wavesByTower?.[selectedTower.type] ?? 0)} onSpecialize={(spec) => session.dispatch({ type: 'specialize_tower', id: selectedTower.id, spec })} />
             {warSupply(state) > 0 && !TOWERS[selectedTower.type].support && <button className="ghost-btn" data-testid="requisition"
               disabled={state.phase !== 'wave' || selectedTower.overcharged}
               onClick={() => session.dispatch({ type: 'requisition', id: selectedTower.id })}>Requisition · {warSupply(state)} crates</button>}
@@ -1491,6 +1491,7 @@ export default function App() {
       {showCodex && !summary && (
         <CodexModal
           state={state}
+          meta={meta}
           focusEnemy={codexFocus}
           onClose={() => {
             setShowCodex(false)

@@ -32,6 +32,7 @@ import {
   CALTROPS_SLOW_TICKS,
   MANTRAP_HOLD_TICKS,
   MANTRAP_IMMUNE_TICKS,
+  SKYHOOK_TICKS, SKYHOOK_SLOW_FACTOR, THUNDERCLAP_HOLD_TICKS, GLACIER_EVERY_SHOTS, GLACIER_HOLD_TICKS, BACKLASH_PCT, TROPHY_PCT, TROPHY_MAX, IMPALER_PCT, IMPALER_GUARDIAN_PCT, SUNLANCE_PCT, SUNLANCE_WIDTH,
   MOMENTUM_RAMP_PCT,
   CAPACITOR_EVERY_SHOTS,
   EXECUTOR_THRESHOLD_PCT,
@@ -173,6 +174,7 @@ export function damageBreakdown(
   if (tower.sworn) parts.push({ source: 'Sworn (shrine)', pct: SWORN_DAMAGE_PCT })
   const formation = formationPct(state, tower)
   if (formation > 0) parts.push({ source: 'Formation (relic)', pct: formation })
+  if (tower.trophies) parts.push({ source: `Trophies ×${tower.trophies}`, pct: TROPHY_PCT * tower.trophies })
   const aura = beaconAuraPct(state, tower)
   if (aura > 0) parts.push({ source: 'Beacon aura', pct: aura })
   // Lance ramp: the LIVE stack count, so the panel reads what the next shot
@@ -493,6 +495,12 @@ export function underStandard(state: RunState, tower: Tower): boolean {
   return distSq(cellCenter(state.standard.cell), cellCenter(tower.cell)) <= radius * radius
 }
 
+// Stopped where it stands. It shares the Mantrap's immunity, so nothing can be
+// passed from one hold to the next all the way down the road.
+function hold(e: Enemy, ticks: number): void {
+  if (e.hp > 0 && !e.type.startsWith('boss') && (e.heldTicks ?? 0) === 0) e.heldTicks = ticks + MANTRAP_IMMUNE_TICKS
+}
+
 export function towersFire(state: RunState, map: MapDef, field: Int32Array, events: GameEvent[]): void {
   // Candidate lists are computed ONCE per tick and shared by every tower —
   // with a full board this kills ~2 array allocations per tower per tick.
@@ -502,7 +510,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
   for (const e of state.enemies) {
     if (e.hp <= 0 || e.phased) continue
     aliveAll.push(e)
-    if (!ENEMIES[e.type].flying) aliveGrounded.push(e)
+    if (!ENEMIES[e.type].flying || e.hookTicks) aliveGrounded.push(e)
   }
 
   for (const tower of state.towers) {
@@ -547,7 +555,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
       }
     }
     if (siegeBurst || stormBurst) events.push({ type: 'doctrine_trigger', doctrine: siegeBurst ? 'siege' : 'storm', id: tower.id, at: origin })
-    const pct = effectiveDamagePct(state, tower.type) + ENHANCE_DAMAGE_PCT * tower.enhance + beaconAuraPct(state, tower) + veteranDamagePct(state, tower) + (tower.sworn ? SWORN_DAMAGE_PCT : 0) + formationPct(state, tower)
+    const pct = effectiveDamagePct(state, tower.type) + ENHANCE_DAMAGE_PCT * tower.enhance + beaconAuraPct(state, tower) + veteranDamagePct(state, tower) + (tower.sworn ? SWORN_DAMAGE_PCT : 0) + formationPct(state, tower) + TROPHY_PCT * (tower.trophies ?? 0)
     let baseDamage = Math.floor((def.damage * pct) / 100)
     if (tower.spec === 'mortar') baseDamage = Math.floor((baseDamage * MORTAR_DAMAGE_PCT) / 100)
     else if (tower.spec === 'breaker') baseDamage = Math.floor((baseDamage * BREAKER_DAMAGE_PCT) / 100)
@@ -641,7 +649,10 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
         events.push({ type: 'doctrine_trigger', doctrine: 'shatter', id: tower.id, at: { ...enemy.pos } })
       }
       if (dealt > 0) state.damageByTower[tower.type] = (state.damageByTower[tower.type] ?? 0) + dealt
-      if (dealt > 0 && enemy.hp === 0) tower.kills += 1
+      if (dealt > 0 && enemy.hp === 0) {
+        tower.kills += 1
+        if (tower.spec === 'trophy' && ENEMIES[enemy.type].elite) tower.trophies = Math.min(TROPHY_MAX, (tower.trophies ?? 0) + 1)
+      }
       // Cinder Shells: part of the blow keeps burning. Refresh keeps the
       // hotter of the two burns — stacking would trivialize bosses.
       if (cinder && dealt > 0 && enemy.hp > 0) {
@@ -656,6 +667,10 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
     switch (tower.type) {
       case 'arrow': {
         hit(target)
+        if (tower.spec === 'skyhook' && ENEMIES[target.type].flying) {
+          target.hookTicks = SKYHOOK_TICKS
+          applySlow(target, SKYHOOK_SLOW_FACTOR, SKYHOOK_TICKS, state)
+        }
         // Volley: the shot strikes extra enemies near the target at reduced
         // weight (nearest-first, ties to the older spawn).
         if (tower.spec === 'volley') {
@@ -785,6 +800,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
           hit(e, Math.max(1, Math.floor((sharePct * 100) / chargeDivisor)))
           hitIds.push(e.id)
         }
+        if (tower.spec === 'thunderclap') for (const e of [target, ...caught.map((c) => c.e)]) hold(e, THUNDERCLAP_HOLD_TICKS)
         break
       }
       case 'frost': {
@@ -792,6 +808,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
         applySlow(target, def.slowFactor!, def.slowTicks!, state)
         addFrostBrittleness(state, target)
         if (tower.spec === 'permafrost') target.brittleTicks = Math.max(target.brittleTicks, def.slowTicks!)
+        if (tower.spec === 'glacier' && (tower.shots + 1) % GLACIER_EVERY_SHOTS === 0) hold(target, GLACIER_HOLD_TICKS)
         // Blizzard: the cold lands on everyone near the impact — at half
         // duration. A chill, not a lock: massed blizzards perma-freezing the
         // whole field carried a fuzzer win before this haircut.
@@ -832,6 +849,7 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
           hitIds.push(next.id)
           current = next
         }
+        if (tower.spec === 'backlash') for (let left = chain - hitIds.length; left > 0 && current.hp > 0; left--) hit(current, BACKLASH_PCT)
         if (bonded(state, 'rolling_thunder'))
           for (const e of alive) if (e.hp > 0 && hitIds.includes(e.id)) applySlow(e, THUNDER_SLOW_FACTOR, THUNDER_SLOW_TICKS, state)
         break
@@ -840,6 +858,14 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
         // Single-target by design: the ramp (applied to baseDamage above) is
         // the whole identity — commitment to one mark, nothing else.
         hit(target)
+        // Sunlance: until the climb is done, and then the light has width.
+        if (tower.spec === 'sunlance' && tower.rampStacks === LANCE_MAX_STACKS) {
+          for (const e of alive) {
+            if (e.hp <= 0 || e.id === target.id || distSqToSegment(e.pos, origin, target.pos) > SUNLANCE_WIDTH * SUNLANCE_WIDTH) continue
+            hit(e, SUNLANCE_PCT)
+            hitIds.push(e.id)
+          }
+        }
         break
       }
       case 'spikes': {
@@ -856,6 +882,14 @@ export function towersFire(state: RunState, map: MapDef, field: Int32Array, even
           hitIds.push(e.id)
         }
         const standing = [target, ...caught].filter((e) => e.hp > 0)
+        if (tower.spec === 'impaler') {
+          for (const e of standing) {
+            const wound = Math.min(e.hp, Math.floor((e.hp * (e.type.startsWith('boss') ? IMPALER_GUARDIAN_PCT : IMPALER_PCT)) / 100))
+            e.hp -= wound
+            tower.damageDealt += wound
+            state.damageByTower.spikes = (state.damageByTower.spikes ?? 0) + wound
+          }
+        }
         if (tower.spec === 'caltrops') for (const e of standing) applySlow(e, CALTROPS_SLOW_FACTOR, CALTROPS_SLOW_TICKS, state)
         if (tower.spec === 'mantrap') {
           let toughest: Enemy | null = null
@@ -998,6 +1032,7 @@ export function tickStatuses(state: RunState): void {
       if (e.burnTicks === 0) e.burnPerTick = 0
     }
     if (e.heldTicks) e.heldTicks -= 1
+    if (e.hookTicks) e.hookTicks -= 1
     if (e.brittleTicks > 0) e.brittleTicks -= 1
     if (e.slowTicks > 0) {
       e.slowTicks -= 1

@@ -132,6 +132,7 @@ export interface Tower {
   waveDamage?: number
   waveBlocked?: number
   siegeTarget?: number
+  trophies?: number // Trophy Hunter: elites felled since it took the path
   siegeAim?: number
   stormCharge?: number
   sworn?: boolean // guarded an Oath shrine to its end
@@ -169,6 +170,7 @@ export interface Enemy {
   mechActiveTicks: number // bosses: ticks the mechanic stays active (carapace)
   frostStacks?: number // Shatter doctrine: consumed by heavy hits
   exposed?: boolean // Riftlands: on a bridge, taking BRIDGE_DAMAGE_PCT
+  hookTicks?: number // a flier dragged down by a Skyhook: every tower can reach it
   heldTicks?: number // caught by a Mantrap; past the hold it counts out the immunity
   brittleTicks: number // Permafrost: +25% damage taken while > 0
   champion?: ChampionTrait // rules 10: a named elite, see champions.ts
@@ -279,6 +281,8 @@ export interface RunState {
   availableTowers: TowerType[]
   mods: RunMods
   activeAffix: AffixId | null // wave modifier for the current/last wave
+  masteries?: TowerType[] // towers whose third path was open when the run began
+  wavesByTower?: Partial<Record<TowerType, number>> // waves cleared with one standing
   peddler?: Peddler // here until the next wave is sent
   waresBought?: number
   bedrockWave?: number // the last wave whose first blow the Bedrock bond turned
@@ -410,6 +414,7 @@ export interface FinestTower {
 export interface RunSummary {
   finest?: FinestTower // absent = no tower earned a name
   contracts?: Contract[] // standing contracts this run fulfilled
+  mastered?: TowerType[] // towers whose third path this run opened
   leaks?: { tick: number; wave: number; enemy: EnemyType; damage: number }[]
   outcome: 'defeat' | 'victory'
   seed: string // shareable challenge: ?seed=<seed> replays this battlefield
@@ -453,6 +458,7 @@ export interface MetaState {
   bestWave: number // furthest wave ever cleared
   bestWaveByMap: Record<string, number> // mapId (as string key) -> furthest wave cleared there
   lifetimeKills: number
+  towerWaves?: Partial<Record<TowerType, number>> // lifetime waves cleared with one standing; enough opens its third path
   finestTower?: FinestTower // the best of every run; absent = none yet
   achievements: string[] // earned achievement ids, in earn order
   // Recent runs, newest first. biome/crucible are optional: entries from

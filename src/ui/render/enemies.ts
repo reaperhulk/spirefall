@@ -177,6 +177,18 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
         ctx.stroke()
       }
     }
+    if (e.hookTicks) {
+      // The line it cannot shake, run down to the ground.
+      ctx.strokeStyle = '#e8d9ad'
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.quadraticCurveTo(x - 7, y + r + 6, x - 2, y + r + 13)
+      for (const s of [-1, 1]) {
+        ctx.moveTo(x - 2, y + r + 13)
+        ctx.lineTo(x - 2 + s * 4, y + r + 9)
+      }
+      ctx.stroke()
+    }
     if (e.slowTicks > 0 && e.slowFactor > 100) {
       // Keep the wake behind the creature through bends in the path.
       ctx.save()

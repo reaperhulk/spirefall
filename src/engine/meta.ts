@@ -1,3 +1,4 @@
+import { countTowerWaves, mastered, MASTERY_TOWERS } from './mastery'
 import { towerName } from '../data/towerNames'
 import { bankGuardianMilestones, bankRelicSeals, RULES_VERSION, sealedRelics } from './campaign'
 import { COMMAND_CHARGES } from '../data/doctrines'
@@ -352,6 +353,7 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
     catchUpGold += WAVE_CLEAR_GOLD_BASE + w * WAVE_CLEAR_GOLD_PER_WAVE + Math.floor(waveBudget / 3)
   }
 
+  const masteries = seed.startsWith('daily-') ? [...MASTERY_TOWERS] : mastered(meta)
   const firstBoons = drawBoonOffer(deriveStream(seed, 'boons'))
 
   return {
@@ -373,6 +375,8 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
     frontierWave,
     // Dailies are a shared ruleset: the whole relic table for everyone.
     sealedRelics: seed.startsWith('daily-') ? [] : sealedRelics(meta),
+    // The same for everyone on a daily: every path.
+    ...(masteries.length > 0 ? { masteries } : {}),
     commissionUsed: false,
     bountyRemainder: 0,
     supply: 0,
@@ -526,6 +530,7 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
         : meta.bestWaveByMap,
     achievements: [...meta.achievements, ...unlocked.map((a) => a.id)],
     lifetimeKills: meta.lifetimeKills + summary.kills,
+    towerWaves: countTowerWaves(meta, run),
     ...(finest && finest.kills > (meta.finestTower?.kills ?? 0) ? { finestTower: finest } : {}),
     history: [
       {
@@ -539,6 +544,9 @@ export function settleRun(meta: MetaState, run: RunState): { meta: MetaState; su
       ...meta.history,
     ].slice(0, HISTORY_LIMIT),
   }
+  const known = mastered(meta)
+  const opened = mastered(settled).filter((t) => !known.includes(t))
+  if (opened.length > 0) summary.mastered = opened
   return {
     // Seals break on the record this run just wrote: guardians, a first
     // victory, a win at Crucible rank 1.

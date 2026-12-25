@@ -76,6 +76,7 @@ import { getRunMap } from './mapgen'
 import { rampartRefusal, tickRampart } from './rampart'
 import { FORMATION_GOLD_PCT, formationDue, formUp, type FormationId } from './formations'
 import { applyWare, peddlerArrives } from './peddler'
+import { countWave, pathOpen } from './mastery'
 import { recastNatives, SHELL_PLATES, VENT_MEND_PCT } from './natives'
 import { takeVow, vowDebt, vowOf, vowOpen, vowOptions } from './vows'
 import type { MapDef } from '../data/maps'
@@ -330,6 +331,7 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       if (!canSpecialize(s, tower)) return reject(command, modernRules(s) ? 'specializations open at tier 2' : 'specializations open at tier 3', events)
       const def = specForTower(tower.type, command.spec)
       if (!def) return reject(command, 'unknown specialization for this tower', events)
+      if (!pathOpen(s, tower.type, def.id)) return reject(command, 'this path is not open yet', events)
       const cost = specializationCost(s, tower, def.id)
       if (s.gold < cost) return reject(command, 'not enough gold', events)
       s.gold -= cost
@@ -829,6 +831,7 @@ function checkWaveEnd(s: RunState, events: GameEvent[]): void {
   delete s.rampart
   if (s.formation) s.formationsBroken = (s.formationsBroken ?? 0) + 1
   delete s.formation
+  countWave(s)
   settleShrine(s, events)
   offerWaveRelics(s, events)
   peddlerArrives(s, events)

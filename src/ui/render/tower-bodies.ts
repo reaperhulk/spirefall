@@ -91,6 +91,25 @@ function arrow(ctx: Ctx, t: Body, aim: number): void {
   limbs(3, span, 1.4 + t.tier * 0.35)
   if (t.tier === 3 && !t.spec) limbs(-0.5, span - 2.5, 1.4)
   line(ctx, [[-1, -span], [-5, 0], [-1, span]], '#e9f3d6', 0.7) // drawn string
+  if (t.spec === 'skyhook') {
+    // A harpoon on a coil of line, and a claw to close on wings.
+    for (const r of [4.6, 3.2]) {
+      circle(ctx, -5, 0, r)
+      ctx.strokeStyle = '#d8c79a'
+      ctx.lineWidth = 1.1
+      ctx.stroke()
+    }
+    line(ctx, [[-5, 0], [12, 0]], '#f2e6c4', 1.4)
+    for (const y of [-1, 1]) {
+      ctx.beginPath()
+      ctx.moveTo(10, 0)
+      ctx.quadraticCurveTo(13, y * 6.5, 17.5, y * 2.6)
+      ctx.strokeStyle = STEEL[2]
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
+    return
+  }
   if (volley) for (const y of [-3, 0, 3]) bolt(ctx, y, -5, y ? 9.5 : 12)
   else bolt(ctx, 0, -5, t.spec === 'longbow' ? 16 : 10 + t.tier)
 }
@@ -127,6 +146,25 @@ function cannon(ctx: Ctx, t: Body, aim: number, t0: number): void {
     shape(ctx, [[10.6, 0], [16.2, 0], [12.6, 5.6], [10.6, 5.6]], tones[1])
     ctx.fillStyle = tones[1]
     for (const x of [-4, 1, 6]) ctx.fillRect(x, -5.4, 1.8, 10.8)
+    return
+  }
+  if (t.spec === 'thunderclap') {
+    // A bell cast as a gun: a wide brass mouth, still ringing.
+    tube(ctx, -7, 5, 3.4, tones)
+    shape(ctx, [[3, -4], [13, -9.6], [15.5, -9.6], [15.5, 9.6], [13, 9.6], [3, 4]], tones[0])
+    shape(ctx, [[4, -3.2], [13, -8.4], [13, 8.4], [4, 3.2]], tones[1])
+    shape(ctx, [[4, -3.2], [13, -8.4], [13, -4], [4, -1.4]], tones[2])
+    ellipse(ctx, 14.6, 0, 1.8, 7.6)
+    ctx.fillStyle = '#17110c'
+    ctx.fill()
+    const ring = (t0 * 0.03 + t.id * 0.4) % 1
+    ctx.globalAlpha = 0.5 * (1 - ring)
+    ctx.strokeStyle = tones[2]
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.arc(10, 0, 7 + ring * 8, -0.7, 0.7)
+    ctx.stroke()
+    ctx.globalAlpha = 1
     return
   }
   const half = 2.7 + t.tier * 0.5
@@ -185,6 +223,23 @@ function frost(ctx: Ctx, t: Body, t0: number): void {
     polygon(ctx, 0, 0, 4.4, 6, 0.3)
     ctx.fillStyle = '#eafaff'
     ctx.fill()
+    return
+  }
+  if (t.spec === 'glacier') {
+    // One block, and whatever it caught last still inside.
+    for (const [r, tone] of [[11, '#2f6f98'], [9.6, '#8fd2ee']] as const) {
+      polygon(ctx, 0, 0, r, 6, 0.26)
+      ctx.fillStyle = tone
+      ctx.fill()
+    }
+    shape(ctx, [[-8, -5], [-1, -9], [3, -3], [-5, 1]], '#dff6ff')
+    shape(ctx, [[1, 8], [8, 4], [4, 1], [-3, 4]], '#4d9fd0')
+    ctx.globalAlpha = 0.55 + 0.25 * pulse
+    ellipse(ctx, 0.5, 0.5, 4, 2.6, 0.5)
+    ctx.fillStyle = '#17405c'
+    ctx.fill()
+    ctx.globalAlpha = 1
+    line(ctx, [[-6, 4], [-1, 1], [1, -4]], '#ffffffaa', 0.9)
     return
   }
   const shards = [0, 2, 4][t.tier - 1]!
@@ -251,6 +306,26 @@ function tesla(ctx: Ctx, t: Body, t0: number): void {
     for (const y of [-6, 0, 6]) spark(ctx, [-5, y], [5, y * 0.6], beat + y, 1.5)
     return
   }
+  if (t.spec === 'backlash') {
+    // Two horns nearly closed, and an arc that cannot find the way out.
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.arc(0, 0, 9, side * 0.45 + (side < 0 ? Math.PI : 0), side * 0.45 + (side < 0 ? Math.PI : 0) + 2.3)
+      ctx.strokeStyle = '#4a3a6a'
+      ctx.lineWidth = 5
+      ctx.stroke()
+      ctx.strokeStyle = '#b89be8'
+      ctx.lineWidth = 2.4
+      ctx.stroke()
+    }
+    const turn = t0 * 0.2 + t.id
+    for (let i = 0; i < 3; i++) {
+      const from = turn + i * 2.1
+      spark(ctx, [Math.cos(from) * 7, Math.sin(from) * 7], [Math.cos(from + 2.4) * 7, Math.sin(from + 2.4) * 7], beat + i, 1.2)
+    }
+    orb(ctx, 0, 0, 2.6, power)
+    return
+  }
   // A coil from above: windings around a charged ball.
   for (let ring = t.tier; ring >= 1; ring--) {
     circle(ctx, 0, 0, 4 + ring * 1.7)
@@ -311,6 +386,16 @@ function sniper(ctx: Ctx, t: Body, aim: number, t0: number): void {
     ctx.fillStyle = '#ffe1da'
     ctx.fill()
     return
+  }
+  if (t.spec === 'trophy') {
+    // Antlers over the stock, and tallies cut in the barrel.
+    for (const y of [-1, 1]) {
+      line(ctx, [[-5, y * 2], [-7, y * 6], [-4, y * 10.5]], '#efe2c0', 1.8)
+      line(ctx, [[-6.6, y * 5], [-1.6, y * 7.4]], '#efe2c0', 1.4)
+      line(ctx, [[-6, y * 7.4], [-9.6, y * 9]], '#efe2c0', 1.3)
+    }
+    ctx.fillStyle = '#efe2c0'
+    for (const x of [5, 7, 9, 11]) ctx.fillRect(x, -1.6, 0.8, 3.2)
   }
   roundRect(ctx, -2, -2.4, 6 + t.tier, 4.8, 2)
   ctx.fillStyle = '#10211f'
@@ -390,6 +475,20 @@ function lance(ctx: Ctx, t: Body, aim: number, t0: number): void {
     shape(ctx, [[21, 0], [13.5, -3.6], [15, 0], [13.5, 3.6]], '#ffffff')
     return
   }
+  if (t.spec === 'sunlance') {
+    // A burning glass at the hilt, and rays along the shaft.
+    glow(ctx, -2, 0, 13, '#ffc46b', 0.5 + 0.2 * Math.sin(t0 * 0.09 + t.id))
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + t0 * 0.008
+      line(ctx, [[-2 + Math.cos(a) * 6, Math.sin(a) * 6], [-2 + Math.cos(a) * 9.4, Math.sin(a) * 9.4]], '#ffd98a', 1.5)
+    }
+    circle(ctx, -2, 0, 5)
+    ctx.fillStyle = '#ffb347'
+    ctx.fill()
+    circle(ctx, -2.8, -0.8, 2.8)
+    ctx.fillStyle = '#fff3cf'
+    ctx.fill()
+  }
   const head = 3 + t.tier * 0.5
   shape(ctx, [[20, 0], [12.5, -head], [13.8, 0]], tones[2])
   shape(ctx, [[20, 0], [12.5, head], [13.8, 0]], color)
@@ -455,6 +554,20 @@ export function spikes(ctx: Ctx, t: Body, up: number): void {
     circle(ctx, 0, 0, 2)
     ctx.fillStyle = '#e0af68'
     ctx.fill()
+    return
+  }
+  if (t.spec === 'impaler') {
+    // One stake where there were many, tall as the thing it is for.
+    const tall = 7 + up * 13
+    for (const [x, y] of [[-6.5, -5], [6.5, -5], [-6.5, 6], [6.5, 6]] as const) {
+      shape(ctx, [[x - 1.6, y + 1], [x, y - 2 - up * 4], [x + 1.6, y + 1]], STEEL[1])
+    }
+    ellipse(ctx, 0, 4.4, 4.6, 2.4)
+    ctx.fillStyle = '#12161c'
+    ctx.fill()
+    shape(ctx, [[-3.4, 4.6], [0, 4.6 - tall], [0, 5.6]], STEEL[2])
+    shape(ctx, [[0, 4.6 - tall], [3.4, 4.6], [0, 5.6]], STEEL[1])
+    shape(ctx, [[-1.2, 4.6 - tall * 0.68], [0, 4.6 - tall], [1.2, 4.6 - tall * 0.68]], '#d9576f')
     return
   }
   const loose = t.spec === 'caltrops'

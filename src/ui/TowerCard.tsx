@@ -1,9 +1,10 @@
 // The selected tower's card: what it is, what it does now, and how its career
 // is going. The buttons under it (upgrade, overcharge, sell) stay in App.
 import {
-  MINT_VETERANCY_TIERS, mintStars, OVERCHARGE_DAMAGE_PCT, specForTower, TOWER_SPECS, towerInvested, TOWERS, towerTier,
+  MINT_VETERANCY_TIERS, mintStars, OVERCHARGE_DAMAGE_PCT, specForTower, towerInvested, TOWERS, towerTier,
   VETERANCY_TIERS, veterancyStars,
 } from '../data/content'
+import { MASTERY_WAVES, openPaths, rules18 } from '../engine/mastery'
 import { canSpecialize, specializationCost } from '../engine/campaign'
 import { towerCritChancePct } from '../engine/combat'
 import { towerName } from '../data/towerNames'
@@ -19,7 +20,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
   return <div className="tower-stat" title={note}><b>{value}</b><small>{label}</small></div>
 }
 
-export function TowerCard({ state, tower, onSpecialize }: { state: RunState; tower: Tower; onSpecialize: (spec: TowerSpecId) => void }) {
+export function TowerCard({ state, tower, waves, onSpecialize }: { state: RunState; tower: Tower; waves: number; onSpecialize: (spec: TowerSpecId) => void }) {
   const def = TOWERS[tower.type]
   const spec = tower.spec !== null ? specForTower(tower.type, tower.spec) : null
   const mint = tower.type === 'mint'
@@ -48,7 +49,7 @@ export function TowerCard({ state, tower, onSpecialize }: { state: RunState; tow
         </div>
       </header>
       {/* The one decision waiting here comes before the numbers. */}
-      {canSpecialize(state, tower) && (TOWER_SPECS[tower.type] ?? []).map((sp) => {
+      {canSpecialize(state, tower) && openPaths(state, tower.type).map((sp) => {
         const cost = specializationCost(state, tower, sp.id)
         return (
           <button key={sp.id} className="ghost-btn spec-btn" data-testid={`spec-${sp.id}`} disabled={state.gold < cost} onClick={() => onSpecialize(sp.id)}>
@@ -57,6 +58,7 @@ export function TowerCard({ state, tower, onSpecialize }: { state: RunState; tow
           </button>
         )
       })}
+      {canSpecialize(state, tower) && rules18(state) && openPaths(state, tower.type).length === 2 && <p className="mastery-note" data-testid="mastery-note">A third path opens after {MASTERY_WAVES} waves cleared with one of these standing: {Math.min(MASTERY_WAVES, waves)} so far.</p>}
       {(tower.jamTicks ?? 0) > 0 && <p className="jam-note">Jammed for {(tower.jamTicks! / 30).toFixed(1)}s. Overcharge frees it now.</p>}
       {def.support ? <SupportStats tower={tower} earned={earned} /> : <CombatStats state={state} tower={tower} />}
       {tower.type !== 'beacon' && (

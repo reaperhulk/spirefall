@@ -234,6 +234,8 @@ function migrate(parsed: { version?: number }): SaveData | null {
       if (data.meta.guardianMilestones !== undefined && (!Array.isArray(data.meta.guardianMilestones) || !data.meta.guardianMilestones.every(id => ['boss','boss2','boss3'].includes(id)))) return null
       // A board this version cannot read is redrawn, never a lost account.
       if (data.meta.contractsKept !== undefined && !nat(data.meta.contractsKept)) delete data.meta.contractsKept
+      const byTower: unknown = data.meta.towerWaves
+      if (byTower !== undefined && !(byTower !== null && typeof byTower === 'object' && Object.entries(byTower).every(([t, n]) => Object.hasOwn(TOWERS, t) && nat(n)))) delete data.meta.towerWaves
       const finest: unknown = data.meta.finestTower
       if (finest !== undefined && !(data.meta.finestTower && Object.hasOwn(TOWERS, data.meta.finestTower.type) && BIOME_IDS.includes(data.meta.finestTower.biome) && typeof data.meta.finestTower.name === 'string' && data.meta.finestTower.name.length < 40 && nat(data.meta.finestTower.kills))) delete data.meta.finestTower
       const board: unknown = data.meta.contracts

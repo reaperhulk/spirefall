@@ -4,7 +4,7 @@ import { NATIVES } from '../engine/natives'
 import { NATIVE_TRICKS } from './nativeTricks'
 import { FORMATION_FIRST_WAVE, FORMATION_GOLD_PCT, FORMATIONS } from '../engine/formations'
 import { VOWS } from '../engine/vows'
-import type { VowId } from '../engine/types'
+import type { MetaState, VowId } from '../engine/types'
 import { ASSAULTS, type AssaultId } from '../engine/campaign'
 import { DOCTRINES, type DoctrineId } from '../data/doctrines'
 import { ChoiceSigil } from './ChoiceSigil'
@@ -12,6 +12,7 @@ import { STANDARD_CONTRACTS } from '../engine/contracts'
 import { TowerPortrait } from './TowerPortrait'
 import { FieldPortrait } from './FieldPortrait'
 import { EnemyPortrait } from './EnemyPortrait'
+import { MASTERY_WAVES, pathOpen } from '../engine/mastery'
 import { BOND_DAMAGE_PCT, BOND_IDS, rules16 } from '../engine/bonds'
 import { BondEntry } from './RelicBond'
 import { RelicSigil } from './RelicSigil'
@@ -284,10 +285,12 @@ const MECHANICS: MechanicEntry[] = [
 
 export function CodexModal({
   state,
+  meta,
   focusEnemy,
   onClose,
 }: {
   state: RunState
+  meta: MetaState
   focusEnemy?: EnemyType | null
   onClose: () => void
 }) {
@@ -440,7 +443,7 @@ export function CodexModal({
                     {specialProgression(type) && <p className="codex-trait">{specialProgression(type)}</p>}
                     {TOWER_SPECS[type]?.map((sp) => (
                       <p key={sp.id} className="codex-trait">
-                        <strong>T3 · {sp.name}</strong> (⛀ {sp.cost}) — {sp.description}
+                        <strong>{sp.mastery ? 'Third path' : 'Path'} · {sp.name}</strong> (⛀ {sp.cost}): {sp.description}{sp.mastery && !pathOpen(state, type, sp.id) && ` Opens after ${MASTERY_WAVES} waves cleared with one standing (${Math.min(MASTERY_WAVES, meta.towerWaves?.[type] ?? 0)} banked).`}
                       </p>
                     ))}
                     {TOWER_NOTES[type] && <p className="codex-trait">{TOWER_NOTES[type]}</p>}
