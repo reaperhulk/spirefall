@@ -33,6 +33,10 @@ function nativeThreat(state: RunState, type: EnemyType, fighters: Tower[]): Thre
     const n = fighters.filter((t) => bridges.some((cell) => covers(t, cell))).length
     return { trait: 'Veiled until it crosses', met: n >= 2, answer: n >= 2 ? `${n} cover a bridge` : 'needs guns on a bridge' }
   }
+  if (type === 'wight') {
+    const n = fighters.filter((t) => map.cairns?.some((cell) => covers(t, cell))).length
+    return { trait: 'Gets up once, except by a cairn', met: n >= 2, answer: n >= 2 ? `${n} reach a cairn` : 'needs guns beside a cairn' }
+  }
   if (type === 'slagback') {
     const clear = fighters.filter((t) => !map.vents.some((cell) => covers(t, cell))).length
     return { trait: 'Fissures mend it', met: clear >= 2, answer: clear >= 2 ? `${clear} fire on open ground` : 'needs guns away from fissures' }

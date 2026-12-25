@@ -15,7 +15,7 @@ test('the Chronicle opens from the menu and from the keyboard, and keeps the rec
   await page.getByTestId('open-chronicle').click()
   const chronicle = page.getByTestId('chronicle')
   await expect(chronicle.getByTestId('records')).toContainText('Runs1')
-  await expect(chronicle.getByTestId('map-records').getByRole('listitem')).toHaveCount(6)
+  await expect(chronicle.getByTestId('map-records').getByRole('listitem')).toHaveCount(7)
   await expect(chronicle.getByTestId('history-spark').getByRole('listitem')).toHaveCount(1)
   await expect(chronicle.getByTestId('achievements')).toBeVisible()
   await page.keyboard.press('Escape')

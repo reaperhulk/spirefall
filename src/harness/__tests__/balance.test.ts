@@ -175,7 +175,7 @@ describe('balance envelope', () => {
     // deep tree still wins on every biome somewhere.
     const meta = richMeta(3000)
     const verdant = ['alpha', 'beta'].map((seed) => autoplay(createRun(meta, seed, 'verdant'), BOTS.balanced, 800_000).state.wavesCleared)
-    for (const biome of ['frostfen', 'emberwaste', 'highlands', 'riftlands', 'shore'] as const) {
+    for (const biome of ['frostfen', 'emberwaste', 'highlands', 'riftlands', 'shore', 'barrows'] as const) {
       ;['alpha', 'beta'].forEach((seed, i) => {
         const waves = autoplay(createRun(meta, seed, biome), BOTS.balanced, 800_000).state.wavesCleared
         expect(Math.abs(waves - verdant[i]!), `${biome}/${seed} drifted from verdant`).toBeLessThanOrEqual(4)
@@ -183,7 +183,7 @@ describe('balance envelope', () => {
     }
     const deep = richMeta(20_000)
     let wins = 0
-    for (const biome of ['frostfen', 'emberwaste', 'highlands', 'riftlands', 'shore'] as const) {
+    for (const biome of ['frostfen', 'emberwaste', 'highlands', 'riftlands', 'shore', 'barrows'] as const) {
       const won = ['alpha', 'beta', 'gamma', 'b0', 'b1', 'b2'].filter(
         (seed) => autoplay(createRun(deep, seed, biome), BOTS.balanced, 800_000).state.phase === 'victory',
       ).length

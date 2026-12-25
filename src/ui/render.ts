@@ -1,6 +1,7 @@
 import { drawLastEmbers, drawLastLight } from './render/last-light'
 import { drawRampart } from './render/rampart'
 import { drawDoomEdge, drawScars } from './render/scars'
+import { drawCairns } from './render/cairns'
 import { drawShrine } from './render/shrine'
 import { measure } from './performance'
 import { graphicsState } from './graphics'
@@ -59,6 +60,7 @@ export function boardPortrait(session: GameSession): HTMLCanvasElement {
   drawPathHighlight(ctx, state, map, 0, theme)
   drawDecals(ctx, session.renderId)
   drawGates(ctx, map, state, 0)
+  drawCairns(ctx, state, map, 0, false)
   drawTowers(ctx, session, { hoverCell: null, selectedTowerId: null, shopSelection: null, abilitySelection: null })
   return canvas
 }
@@ -66,7 +68,7 @@ export function boardPortrait(session: GameSession): HTMLCanvasElement {
 // The heart of one battlefield of a kind, with the road the horde would take. Seeds
 // were picked by eye for showing what makes each one itself.
 const PORTRAIT_SEEDS: Record<BiomeId, string> = {
-  verdant: 'p3', frostfen: 'p6', emberwaste: 'p6', highlands: 'p1', riftlands: 'p4', shore: 'p4',
+  verdant: 'p3', frostfen: 'p6', emberwaste: 'p6', highlands: 'p1', riftlands: 'p4', shore: 'p4', barrows: 'p4',
 }
 export function fieldPortrait(biome: BiomeId): HTMLCanvasElement {
   const state = createRun(createMeta(), PORTRAIT_SEEDS[biome], biome)
@@ -90,6 +92,7 @@ export function runPortrait(state: RunState, width: number, height: number, zoom
   ctx.drawImage(terrainLayer(map, theme, 1), 0, 0, w, h)
   drawPathHighlight(ctx, state, map, 0, theme)
   drawGates(ctx, map, state, 0)
+  drawCairns(ctx, state, map, 0, false)
   return canvas
 }
 
@@ -119,6 +122,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   if (!graphicsState.reduced) drawAmbient(ctx, map, animTime(session), theme)
   drawNight(ctx, state, w, h)
   drawGates(ctx, map, state, settings.reducedMotion ? 0 : animTime(session))
+  drawCairns(ctx, state, map, settings.reducedMotion ? 0 : animTime(session), ui.shopSelection !== null || ui.selectedTowerId !== null)
   drawShrine(ctx, state, settings.reducedMotion ? 0 : animTime(session))
   const towerStart = performance.now()
   drawTowers(ctx, session, ui)

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BIOME_IDS, type BiomeId } from '../../data/biomes'
 import { ENEMIES } from '../../data/content'
+import { cairnNear } from '../cairns'
 import { applyHit } from '../combat'
 import { cellCenter, cellIndex, distanceField, blockedGrid, pathFrom } from '../grid'
 import { getRunMap } from '../mapgen'
@@ -108,6 +109,21 @@ describe('natives', () => {
     at = step(step(at, []).state, []).state
     expect(at.enemies[0]!.crossed).toBe(true)
     expect(applyHit({ ...at.enemies[0]!, exposed: false }, 100)).toBe(100)
+  })
+
+  it('a Wight gets up once, at half health, unless a cairn has it', () => {
+    const s = run('barrows')
+    const map = getRunMap(s)
+    const far = road(s).find((c) => cairnNear(map, cellCenter(c)) < 0)!
+    let at = step(fight(s, [foe('wight', far, { hp: 0, heldTicks: 600 })]), [])
+    expect(at.events.map((e) => e.type)).toContain('wight_rose')
+    expect(at.state.enemies[0]).toMatchObject({ hp: 500, risen: true })
+    expect(at.state.kills).toBe(0)
+    at.state.enemies[0]!.hp = 0
+    at = step(at.state, [])
+    expect(at.state.kills).toBe(1)
+    const near = road(s).find((c) => cairnNear(map, cellCenter(c)) >= 0)!
+    expect(step(fight(s, [foe('wight', near, { hp: 0 })]), []).state.kills).toBe(1)
   })
 
   it('a Shellback sheds a fixed number of hits, whatever their size', () => {

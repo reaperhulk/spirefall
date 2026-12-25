@@ -1,7 +1,7 @@
 import { BIOMES, highTide, type BiomeId } from '../data/biomes'
 import { MAP_HEIGHT, MAP_WIDTH, type MapDef } from '../data/maps'
-import { blockedGrid, cellIndex, distanceField, getMap } from './grid'
-import { nextInt, rngFromSeed, type Rng } from './rng'
+import { blockedGrid, cellIndex, distanceField, getMap, pathFrom } from './grid'
+import { deriveStream, nextInt, rngFromSeed, type Rng } from './rng'
 import type { CellPos } from './types'
 
 // Seeded battlefield generation: the biome owns the RULES (feature mix,
@@ -95,6 +95,33 @@ function floodShore(d: Draw, map: MapDef): void {
 function linkTides(low: MapDef): void {
   const high: MapDef = { ...low, marsh: low.marsh.map(() => false), rocks: low.rocks.map((r, i) => r || low.tidal![i]!), otherTide: low }
   low.otherTide = high
+}
+
+// Three cairns, each a step or two off the road the horde takes over bare
+// ground: one a short walk from the gate, where a first defence can use it,
+// one halfway, and one on the last stretch.
+function raiseCairns(map: MapDef, seed: string): void {
+  const d: Draw = { rng: deriveStream(seed, 'cairns') }
+  const road = pathFrom(map, distanceField(map, blockedGrid(map, [])), map.spawn)
+  const onRoad = new Set(road.map((c) => cellIndex(map, c)))
+  const cairns: number[] = []
+  for (const mid of [3, Math.floor(road.length / 2), Math.floor((road.length * 4) / 5)]) {
+    const spots: number[] = []
+    for (const c of road.slice(mid - 1, mid + 2)) {
+      for (const [dx, dy] of [[0, 2], [0, -2], [2, 0], [-2, 0], [0, 1], [0, -1]] as const) {
+        const cell = { cx: c.cx + dx, cy: c.cy + dy }
+        if (cell.cx < 3 || cell.cx > map.width - 4 || cell.cy < 1 || cell.cy > map.height - 2) continue
+        const i = cellIndex(map, cell)
+        if (!onRoad.has(i) && !map.rocks[i] && !map.mesa[i] && !cairns.includes(i)) spots.push(i)
+      }
+    }
+    if (spots.length === 0) continue
+    const spot = spots[draw(d, 0, spots.length - 1)]!
+    map.rocks[spot] = true
+    if (playable(map)) cairns.push(spot)
+    else map.rocks[spot] = false
+  }
+  map.cairns = cairns
 }
 
 function attempt(biome: BiomeId, mapSeed: string, salt: number): MapDef {
@@ -268,11 +295,12 @@ export function tacticalMap(biome: BiomeId, seed: string): MapDef {
     for (let y = 7; y <= 11; y++) set(16, y)
   }
   if (!playable(map)) Object.assign(map, original)
+  if (BIOMES[biome].cairns) raiseCairns(map, seed)
   // Patterns 0–2 build an authored structure, which rolls its OWN pattern:
   // name the battlefield after the structure it actually has.
   const named = pattern < 3 ? authoredPattern(seed) : pattern
   map.situation = situations[named]![0]!
-  map.tactic = situations[named]![1]!
+  map.tactic = map.cairns ? 'Fell the horde beside the cairns: each one that fills burns whatever still walks near it.' : situations[named]![1]!
   return map
 }
 

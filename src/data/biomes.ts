@@ -6,7 +6,7 @@ import type { MetaState } from '../engine/types'
 // biome's constraints (src/engine/mapgen.ts). Progression unlocks biomes;
 // randomness never repeats a battlefield.
 
-export type BiomeId = 'verdant' | 'frostfen' | 'emberwaste' | 'highlands' | 'riftlands' | 'shore'
+export type BiomeId = 'verdant' | 'frostfen' | 'emberwaste' | 'highlands' | 'riftlands' | 'shore' | 'barrows'
 
 export interface BiomeDef {
   name: string
@@ -22,6 +22,7 @@ export interface BiomeDef {
   vents: [min: number, max: number] // emberwaste: eruption fissures
   chasm: boolean // riftlands: one gorge from edge to edge, crossed by bridges
   tide: boolean // shore: a strip of sand the sea takes back every two waves
+  cairns?: boolean // barrows: standing stones beside the road that gather the fallen
 }
 
 export const BIOMES: Record<BiomeId, BiomeDef> = {
@@ -114,6 +115,22 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     chasm: false,
     tide: true,
   },
+  barrows: {
+    name: 'The Barrows',
+    description:
+      'Burial country. Three cairns stand beside the road and gather whatever falls near them. A cairn that has gathered eight wakes, and its grave-fire burns a third of the health from every foe within six cells. Choose where they fall.',
+    unlockHint: 'Win a run in the Ember Waste (or ascend twice)',
+    rockClusters: [4, 7],
+    rockClusterSize: [2, 4],
+    marshBlobs: [0, 0],
+    marshBlobSize: [0, 0],
+    mesaClusters: [0, 0],
+    mesaClusterSize: [0, 0],
+    vents: [0, 0],
+    chasm: false,
+    tide: false,
+    cairns: true,
+  },
 }
 
 export const BIOME_IDS = Object.keys(BIOMES) as BiomeId[]
@@ -126,6 +143,12 @@ export const VENT_RADIUS = 1200 // millicells seared around a fissure
 export const VENT_DAMAGE_BASE = 2 // scaled by the wave HP curve — tracks ~14% of a runner
 
 export const BRIDGE_DAMAGE_PCT = 120 // ground enemies on a bridge take this much
+
+// The Barrows. Reaches are in millicells, shares in percent of full health.
+export const CAIRN_SOULS = 8 // foes a cairn gathers before it wakes
+export const CAIRN_REACH = 3600
+export const CAIRN_STRIKE = 6000
+export const CAIRN_PCT = { foe: 33, guardian: 5 } as const
 
 // The Drowned Shore: two waves of low water, two of high, and round again.
 export const TIDE_WAVES = 2
@@ -150,6 +173,8 @@ export function biomeUnlocked(meta: MetaState, id: BiomeId): boolean {
       return (meta.bestWaveByMap.highlands ?? 0) >= 24 || meta.ascensions >= 2
     case 'shore':
       return (meta.bestWaveByMap.frostfen ?? 0) >= 24 || meta.ascensions >= 2
+    case 'barrows':
+      return (meta.bestWaveByMap.emberwaste ?? 0) >= 24 || meta.ascensions >= 2
   }
 }
 

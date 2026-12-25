@@ -14,6 +14,7 @@ export const NATIVES: Record<BiomeId, EnemyType> = {
   highlands: 'cliff_ram',
   riftlands: 'riftshade',
   shore: 'shellback',
+  barrows: 'wight',
 }
 
 export const ROLL_SPEED_PCT = 175 // Thornhog below half health
@@ -22,6 +23,7 @@ export const RAM_STRIDE_PCT = 15 // and faster by this for each cell run straigh
 export const RAM_STRIDES = 7
 export const SHADE_DAMAGE_PCT = 50 // dealt to a Riftshade that has not crossed yet
 export const SHELL_PLATES = 6 // hits a Shellback shrugs off, whatever their size
+export const WIGHT_RISE_PCT = 50 // of its full health, when a Wight gets up again
 export const VENT_MEND_PCT = 200 // of the sear a vent would deal
 
 const rules13 = (s: RunState): boolean => (s.rulesVersion ?? 4) >= 13

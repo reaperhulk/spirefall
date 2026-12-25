@@ -36,6 +36,7 @@ const ENEMY_RADIUS: Record<string, number> = {
   cliff_ram: 12,
   riftshade: 11.5,
   shellback: 11.5,
+  wight: 11.5,
   goldback: 12,
   boss: 24,
   boss2: 24,
@@ -345,7 +346,7 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
 
 // One creature around the origin, with no board, health or status around it —
 // the battlefield, the Codex and the scouting report all draw this.
-type Creature = Pick<Enemy, 'id' | 'type' | 'phased' | 'broodCooldown' | 'mechActiveTicks' | 'mechCooldown' | 'jamCooldown' | 'hp' | 'maxHp' | 'slowTicks' | 'stride' | 'plates' | 'crossed'>
+type Creature = Pick<Enemy, 'id' | 'type' | 'phased' | 'broodCooldown' | 'mechActiveTicks' | 'mechCooldown' | 'jamCooldown' | 'hp' | 'maxHp' | 'slowTicks' | 'stride' | 'plates' | 'crossed' | 'risen'>
 function drawCreature(
   ctx: CanvasRenderingContext2D,
   e: Creature,
@@ -480,6 +481,13 @@ function drawCreature(
         ctx.lineWidth = 1
       }
       drawCreatureBody(ctx, e.type, r, color, cycle)
+      break
+    }
+    case 'wight': {
+      ctx.rotate(heading)
+      // Up again: the light that raised it is still on it.
+      if (e.risen) glow(ctx, 0, 0, r * 2.2, '#9ff5cf', 0.5 + 0.12 * Math.sin(t0 * 0.15))
+      drawCreatureBody(ctx, e.type, r, color, cycle * (e.risen ? 1.4 : 1))
       break
     }
     case 'shellback': {

@@ -18,6 +18,7 @@ const ADVICE: Partial<Record<EnemyType, string>> = {
   slagback: 'Fissures mend Slagbacks. Build your heaviest fire on ground the fissures do not reach.',
   cliff_ram: 'Rams gather speed on straight road. Add corners to the maze, and Frost on what straights remain.',
   riftshade: 'Riftshades keep their veil until a bridge. Hold your best guns for the crossings and the far side.',
+  wight: 'A Barrow Wight gets up once. Wound it on the way and finish it beside a cairn, where it stays down.',
   shellback: 'A Shellback sheds six hits of any size. Quick towers strip it; let the big guns fire second.',
   boss_final: 'Save command charges for the Sovereign’s exposed core; Frost and splash contain its escort.',
 }

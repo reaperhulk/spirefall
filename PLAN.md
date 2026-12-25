@@ -65,6 +65,12 @@ and the release profile for current measurements.
 >   gorge is the structure, so it skips the shared tactical layouts. Opens
 >   with a Highlands win or two ascensions, and rolls apart from the first
 >   four (one run in five) so existing seeds keep their battlefield.
+> - **The Barrows** (seventh biome): three cairns beside the road gather every
+>   foe that falls within 3.6 cells. Eight wake one, and its grave-fire takes a
+>   third of full health from every foe within six cells (5% from guardians),
+>   past armor and shields. The first cairn's reach stops just short of the
+>   gate, so fighting a step further in is what feeds it. Its native, the
+>   Barrow Wight, gets up once unless it falls beside a cairn.
 > - **The Drowned Shore** (sixth biome): a strip of sand that is marsh for two
 >   waves and sea for two. A generated shore is two linked `MapDef`s sharing one
 >   layout; `getRunMap` picks by wave, and a placement must leave a way through at

@@ -46,6 +46,7 @@ export interface VisualEffect {
     | 'banner' // centred title card: waves, bosses, cataclysms
     | 'ring' // construction: a ring settles around the tower
     | 'rise' // investment: sparks climb off the tower
+    | 'gravefire' // a cairn wakes
     | 'dust' // a sale leaves a puff behind
     | 'collapse' // the Spire comes down
     | 'triumph' // the Spire stands
@@ -567,6 +568,14 @@ export class GameSession {
           }
           break
         }
+        case 'cairn_woke':
+          this.effects.push({ kind: 'gravefire', at: e.at, t0: now, dur: 900 })
+          if (this.speed <= 3) this.callOut(e.at, 'GRAVE-FIRE', '#9ff5cf', 900)
+          break
+        case 'wight_rose':
+          this.effects.push({ kind: 'dust', at: e.at, t0: now, dur: 600 })
+          if (this.speed <= 3) this.callOut(e.at, 'RISES', '#b9d3c0', 800)
+          break
         case 'rampart_fell':
           this.effects.push({ kind: 'dust', at: e.at, t0: now, dur: 700 })
           break

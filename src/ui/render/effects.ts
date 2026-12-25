@@ -7,6 +7,8 @@ import { getRunMap } from '../../engine/mapgen'
 import { MAP_WIDTH } from '../../data/maps'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
+import { CAIRN_STRIKE } from '../../data/biomes'
+import { GRAVE_LIGHT } from './cairns'
 import { circle, ellipse, glow, px } from './primitives'
 import { CELL_PX, COLORS } from './theme'
 export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession): void {
@@ -347,6 +349,29 @@ export function drawEffects(ctx: CanvasRenderingContext2D, session: GameSession)
           const y = px(fx.at.y) + CELL_PX * 0.35 - local * CELL_PX * 1.1
           ctx.globalAlpha = 1 - local
           ctx.fillRect(x - 1, y - 2.5, 2, 5)
+        }
+        break
+      }
+      case 'gravefire': {
+        if (!fx.at) break
+        const x = px(fx.at.x), y = px(fx.at.y)
+        const r = px(CAIRN_STRIKE) * (1 - (1 - age) ** 3)
+        glow(ctx, x, y, 24 + r * 0.5, GRAVE_LIGHT, fade * 0.7)
+        ctx.strokeStyle = GRAVE_LIGHT
+        for (const [lag, width] of [[0, 3], [0.12, 1.4]] as const) {
+          if (age <= lag) continue
+          ctx.globalAlpha = fade * 0.8
+          ctx.lineWidth = width
+          circle(ctx, x, y, r * (1 - lag))
+          ctx.stroke()
+        }
+        // Tongues of it standing along the front.
+        ctx.fillStyle = '#d8ffec'
+        for (let i = 0; i < 14; i++) {
+          const a = i * 0.449
+          const tall = 7 * fade * (1 + (i % 3) * 0.4)
+          ellipse(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r - tall / 2, 1.8, tall)
+          ctx.fill()
         }
         break
       }

@@ -131,6 +131,44 @@ function seaStack(g: G, n: number): void {
   g.fill()
 }
 
+// A slab grave with moss on it, or a yew that has outlived the reading of them.
+function grave(g: G, n: number): void {
+  shadow(g, 14)
+  if (n > 0.6) {
+    g.strokeStyle = '#4a3f45'
+    g.lineCap = 'round'
+    for (const [w, x1, y1, x2, y2] of [[5, 16, 29, 15, 15], [3, 15, 17, 6, 8], [3, 15, 16, 25, 6], [2, 8, 10, 3, 11], [2, 23, 8, 29, 11], [2, 15, 16, 16, 3]] as const) {
+      g.lineWidth = w
+      g.beginPath()
+      g.moveTo(x1, y1)
+      g.lineTo(x2, y2)
+      g.stroke()
+    }
+    g.fillStyle = '#5a7a5c'
+    for (const [x, y] of [[5, 7], [27, 6], [16, 3], [29, 11], [3, 12]] as const) {
+      ellipse(g, x, y, 5, 3)
+      g.fill()
+    }
+    return
+  }
+  const lean = (n - 0.3) * 10
+  for (const [x, top, half] of [[10, 9, 6], [23, 12 - n * 6, 6]] as const) {
+    g.fillStyle = '#3b4048'
+    g.beginPath()
+    g.roundRect(x - half + 2, top + 1, half * 2, 28 - top, [half, half, 0, 0])
+    g.fill()
+    g.fillStyle = '#6d757e'
+    g.beginPath()
+    g.roundRect(x - half + lean * 0.2, top, half * 2 - 1.5, 28 - top, [half, half, 0, 0])
+    g.fill()
+    g.fillStyle = '#2c313855'
+    for (let i = 0; i < 3; i++) g.fillRect(x - half + 3 + lean * 0.2, top + 6 + i * 4, half * 1.2 - i, 1.4)
+    g.fillStyle = '#6f8f63'
+    ellipse(g, x, 28, half + 2, 2.6)
+    g.fill()
+  }
+}
+
 /** One blocked cell, drawn as whatever this biome is built from. */
 export function drawBiomeRock(g: G, biome: BiomeId, x: number, y: number, n: number, theme: MapTheme): void {
   g.save()
@@ -140,6 +178,7 @@ export function drawBiomeRock(g: G, biome: BiomeId, x: number, y: number, n: num
   else if (biome === 'highlands') sandstone(g, n)
   else if (biome === 'riftlands') slate(g, n)
   else if (biome === 'shore') seaStack(g, n)
+  else if (biome === 'barrows') grave(g, n)
   else if (n > 0.42) tree(g, (n - 0.42) * 3)
   else boulder(g, n * 2, theme)
   g.restore()
@@ -241,6 +280,25 @@ export function drawBiomeGround(g: G, biome: BiomeId, w: number, h: number, hash
       g.moveTo(x - 4, y - len * 0.8)
       g.quadraticCurveTo(x + 11, y, x - 4, y + len * 0.8)
       g.stroke()
+    }
+  } else if (biome === 'barrows') {
+    // Low mounds, each with its lit western shoulder, and heather between.
+    for (let i = 0; i < 12; i++) {
+      const [x, y] = at(i, 141)
+      const r = 26 + hash(i, 3, 142) * 30
+      for (const [dx, dy, k, fill] of [[4, 5, 1.05, '#12101a50'], [0, 0, 1, '#4d4a5760'], [-5, -5, 0.68, '#6d6a7534']] as const) {
+        g.fillStyle = fill
+        ellipse(g, x + dx, y + dy, r * 1.35 * k, r * 0.7 * k)
+        g.fill()
+      }
+    }
+    for (let i = 0; i < 46; i++) {
+      const [x, y] = at(i, 143)
+      g.fillStyle = i % 3 ? '#8a5f9455' : '#b48ab84a'
+      for (let k = 0; k < 6; k++) {
+        ellipse(g, x + (hash(i, k, 144) - 0.5) * 34, y + (hash(i, k, 145) - 0.5) * 16, 2.6, 1.6)
+        g.fill()
+      }
     }
   } else {
     // Riftlands: plates of ground pulled apart, a little light between them.

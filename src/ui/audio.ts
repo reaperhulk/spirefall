@@ -68,6 +68,8 @@ type SoundKind = TacticalCue
   | 'upgrade'
   | 'contract'
   | 'jam'
+  | 'gravefire'
+  | 'rise'
   | 'rout'
   | 'sell'
   | 'repair'
@@ -138,6 +140,17 @@ const SOUNDS: Record<SoundKind, Note[]> = {
   jam: [
     { freq: 1900, dur: 0.12, type: 'noise', gain: 0.03, q: 5, sweep: 0.4, at: 0 },
     { freq: 330, dur: 0.24, type: 'sawtooth', gain: 0.022, sweep: 0.35, at: 0.03 },
+  ],
+  // A cairn wakes: a struck stone, a breath up out of the ground, a low bell.
+  gravefire: [
+    { freq: 98, dur: 0.9, type: 'fm', gain: 0.075, ratio: 1.41, index: 2.4, at: 0 },
+    { freq: 420, dur: 0.7, type: 'noise', gain: 0.045, q: 1.6, sweep: 3.2, at: 0.03, attack: 0.12 },
+    { freq: 392, dur: 0.8, type: 'fm', gain: 0.022, ratio: 2.4, index: 1.1, at: 0.1 },
+  ],
+  // A Wight gets up: the same figure as its fall, the wrong way round.
+  rise: [
+    { freq: 150, dur: 0.4, type: 'triangle', gain: 0.045, sweep: 1.7, at: 0, attack: 0.09 },
+    { freq: 500, dur: 0.3, type: 'noise', gain: 0.02, q: 3, sweep: 1.8, at: 0.05, attack: 0.1 },
   ],
   // Rout: the horn cracks and falls away.
   rout: [
@@ -473,6 +486,7 @@ const KILL_BY_ENEMY: Partial<Record<EnemyType, SoundKind>> = {
   shellback: 'kill_shell',
   slagback: 'kill_shell',
   riftshade: 'kill_spirit',
+  wight: 'kill_spirit',
 }
 
 /** What a tower sounds like: its specialization's voice, else its type's. */
@@ -797,6 +811,12 @@ export class Sfx {
           break
         case 'tower_jammed':
           this.play('jam', panFromX(e.to.x))
+          break
+        case 'cairn_woke':
+          this.play('gravefire', panFromX(e.at.x))
+          break
+        case 'wight_rose':
+          this.play('rise', panFromX(e.at.x))
           break
         case 'jam_cleared':
           this.play('overcharge', panFromX(e.at.x))

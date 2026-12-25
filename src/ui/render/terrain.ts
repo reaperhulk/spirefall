@@ -80,6 +80,7 @@ const MESA_TOPS: Partial<Record<BiomeId, readonly [string, string]>> = {
   verdant: ['#3f7048', '#5b9358'],
   frostfen: ['#a9cbd9', '#d8edf4'],
   emberwaste: ['#5b3a3a', '#3b2429'],
+  barrows: ['#58694f', '#74865f'],
 }
 
 const TERRAIN_CACHE = { was: null as HTMLCanvasElement | null, turnedAt: -1e9, map: null as MapDef | null, theme: null as MapTheme | null, dpr: 0, canvas: null as HTMLCanvasElement | null }
@@ -511,7 +512,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   // Rocks: drop shadow, faceted body, lit face — baked, with per-cell jitter.
   for (let cy = 0; cy < map.height; cy++) {
     for (let cx = 0; cx < map.width; cx++) {
-      if (!map.rocks[cy * map.width + cx] || map.chasm?.[cy * map.width + cx] || map.tidal?.[cy * map.width + cx]) continue
+      if (!map.rocks[cy * map.width + cx] || map.chasm?.[cy * map.width + cx] || map.tidal?.[cy * map.width + cx] || map.cairns?.includes(cy * map.width + cx)) continue
       if (map.biome) {
         drawBiomeRock(g, map.biome, cx * CELL_PX, cy * CELL_PX, hash01(cx, cy, 48), theme)
         continue
@@ -572,7 +573,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   // identity. All geometry is baked once with the terrain, not every frame.
   const landmarks: number[] = []
   for (let i=0;i<map.rocks.length;i++) {
-    if (!map.rocks[i] || !map.rocks[i+1] || map.chasm?.[i] || map.chasm?.[i+1] || map.tidal?.[i] || map.tidal?.[i+1] || i % map.width >= map.width-2) continue
+    if (!map.rocks[i] || !map.rocks[i+1] || map.chasm?.[i] || map.chasm?.[i+1] || map.tidal?.[i] || map.tidal?.[i+1] || map.cairns?.includes(i) || map.cairns?.includes(i+1) || i % map.width >= map.width-2) continue
     if (landmarks.some(at => Math.abs(at%map.width-i%map.width)+Math.abs(Math.floor(at/map.width)-Math.floor(i/map.width)) < 9)) continue
     landmarks.push(i)
     if (landmarks.length === 2) break
@@ -580,7 +581,7 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
   for (const at of landmarks) {
     const x = at%map.width*CELL_PX, y = Math.floor(at/map.width)*CELL_PX
     g.save(); g.translate(x,y)
-    if (map.biome === 'frostfen' || map.biome === 'highlands' || map.biome === 'shore') {
+    if (map.biome === 'frostfen' || map.biome === 'highlands' || map.biome === 'shore' || map.biome === 'barrows') {
       g.fillStyle = '#00000055'
       ellipse(g, 35, 30, 31, 5)
       g.fill()
@@ -624,6 +625,13 @@ export function terrainLayer(map: MapDef, theme: MapTheme, dpr = Math.min(2, win
       g.strokeStyle = '#b89c74';g.lineWidth = 2.4
       for (let n=0;n<6;n++) { const x0 = 11+n*9; g.beginPath();g.moveTo(x0,27);g.quadraticCurveTo(x0-3,14,x0+4,5+Math.abs(n-2.5)*2);g.stroke() }
       g.strokeStyle = '#5b4a38';g.lineWidth = 1.5;g.beginPath();g.moveTo(10,15);g.lineTo(58,12);g.stroke()
+    } else if (map.biome === 'barrows') {
+      // A long barrow: turf over a stone door that has not quite been shut.
+      g.fillStyle = '#4a5a49';g.beginPath();g.moveTo(2,31);g.quadraticCurveTo(8,4,34,3);g.quadraticCurveTo(60,4,66,31);g.closePath();g.fill()
+      g.fillStyle = '#66795d';g.beginPath();g.moveTo(5,27);g.quadraticCurveTo(12,7,34,5);g.quadraticCurveTo(22,12,20,29);g.closePath();g.fill()
+      g.fillStyle = '#7d868e';g.fillRect(23,12,5,19);g.fillRect(41,12,5,19);g.fillRect(20,8,29,6)
+      g.fillStyle = '#0b0d12';g.fillRect(28,14,13,17)
+      glow(g, 35, 25, 13, '#9ff5cf', 0.55)
     } else if (map.biome === 'highlands') {
       // Wind-cut cairn and torn pennant, low enough to respect cell bounds.
       g.fillStyle = '#98765d';g.fillRect(8,24,52,7);g.fillRect(16,16,38,7);g.fillRect(23,8,23,7)

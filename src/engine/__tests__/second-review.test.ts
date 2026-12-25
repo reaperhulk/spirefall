@@ -155,7 +155,7 @@ it('each new assault changes what it says, only while it lasts', () => {
 it('guardian unlocks bank before run end, persist through ascension, and ignore daily rewards', () => {
   const s = lab(); s.killsByEnemy = { boss: 1, boss2: 1, boss3: 1 }; s.kills = 3
   const meta = bankGuardianMilestones(createMeta(), s)
-  for (const id of BIOME_IDS.filter((b) => b !== 'riftlands' && b !== 'shore')) expect(biomeUnlocked(meta, id)).toBe(true)
+  for (const id of BIOME_IDS.filter((b) => b !== 'riftlands' && b !== 'shore' && b !== 'barrows')) expect(biomeUnlocked(meta, id)).toBe(true)
   expect(biomeUnlocked(meta, 'riftlands')).toBe(false) // earned on the Highlands, not from a guardian
   expect(biomeUnlocked({ ...meta, bestWaveByMap: { highlands: 24 } }, 'riftlands')).toBe(true)
   expect(bankGuardianMilestones(meta, s)).toBe(meta)

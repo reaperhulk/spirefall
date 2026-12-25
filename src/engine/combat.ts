@@ -86,7 +86,9 @@ import { nextInt } from './rng'
 import { SWORN_DAMAGE_PCT } from './shrine'
 import { vowOf } from './vows'
 import { raiseRampart } from './rampart'
-import { nativePacePct, SHADE_DAMAGE_PCT } from './natives'
+import { getRunMap } from './mapgen'
+import { cairnNear, feedCairns } from './cairns'
+import { nativePacePct, SHADE_DAMAGE_PCT, WIGHT_RISE_PCT } from './natives'
 import type { TowerSpecId } from '../data/content'
 import type { AbilityId, CellPos, Coin, Enemy, GameEvent, RelicId, RunState, Tower, TowerType, Vec } from './types'
 import { scaledHp } from './waves'
@@ -1265,6 +1267,8 @@ export function tickCoins(state: RunState, map: MapDef, events: GameEvent[]): vo
 }
 
 export function collectDead(state: RunState, events: GameEvent[]): void {
+  const map = getRunMap(state)
+  const fallen: Vec[] = []
   const survivors: Enemy[] = []
   const children: Enemy[] = []
   const routs: { pos: Vec; type: Enemy['type'] }[] = []
@@ -1274,6 +1278,17 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
       survivors.push(e)
       continue
     }
+    // A Wight gets up once, unless a cairn is near enough to keep it.
+    if (e.type === 'wight' && !e.risen && cairnNear(map, e.pos) < 0) {
+      e.risen = true
+      e.hp = Math.max(1, Math.floor((e.maxHp * WIGHT_RISE_PCT) / 100))
+      e.burnTicks = 0
+      e.burnPerTick = 0
+      survivors.push(e)
+      events.push({ type: 'wight_rose', id: e.id, at: { ...e.pos } })
+      continue
+    }
+    fallen.push({ ...e.pos })
     let bounty = e.bounty
     if (state.relics.includes('golden_touch')) bounty += 2
     // Every second kill: the horde rebalance made flat per-kill gold scale
@@ -1421,6 +1436,7 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
   }
   // Children have the highest ids, so appending keeps spawn order stable.
   state.enemies = survivors.concat(children)
+  feedCairns(state, map, fallen, events)
 }
 
 // Integer square root (floor) by Newton's method. Math.sqrt is only

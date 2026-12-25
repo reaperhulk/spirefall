@@ -80,6 +80,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   cliff_ram: { name: 'Cliff Ram', hp: 128, speed: 52, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, armor: 1, unlockWave: 7, elite: true },
   riftshade: { name: 'Riftshade', hp: 100, speed: 58, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, unlockWave: 7, elite: true },
   shellback: { name: 'Shellback', hp: 114, speed: 54, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, armor: 1, unlockWave: 7, elite: true },
+  wight: { name: 'Barrow Wight', hp: 88, speed: 56, cost: 26, pack: 1, spacing: 16, bounty: 6, damage: 3, shield: 0, armor: 1, unlockWave: 7, elite: true },
   splitter: { name: 'Amalgam', hp: 92, speed: 72, cost: 30, pack: 1, spacing: 14, bounty: 6, damage: 1, shield: 0, armor: 1, unlockWave: 13, elite: true, splitInto: { type: 'splitling', count: 2 } },
   splitling: { name: 'Shard', hp: 13, speed: 115, cost: 0, pack: 1, spacing: 0, bounty: 1, damage: 1, shield: 0, unlockWave: 99 },
   wraith: { name: 'Wraith', hp: 77, speed: 76, cost: 26, pack: 1, spacing: 12, bounty: 6, damage: 2, shield: 0, unlockWave: 12, phasing: { visibleTicks: 60, hiddenTicks: 45 } },

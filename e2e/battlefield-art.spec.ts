@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { GameHarness } from '../src/ui/harness'
 
-for(const biome of ['verdant','frostfen','emberwaste','highlands','riftlands', 'shore'] as const) test(`battlefield art review: ${biome}`,async ({page},info)=>{
+for(const biome of ['verdant','frostfen','emberwaste','highlands','riftlands', 'shore', 'barrows'] as const) test(`battlefield art review: ${biome}`,async ({page},info)=>{
   await page.setViewportSize({width:1440,height:900})
   await page.goto('/?seed=art-review')
   await page.getByTestId('playfield').waitFor()

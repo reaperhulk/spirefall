@@ -39,6 +39,7 @@ const BIOME_SCALE: Record<BiomeId, number[]> = {
   emberwaste: [0, 1, 5, 7, 10], // phrygian-leaning — scorched and uneasy
   highlands: [0, 2, 4, 5, 7, 9, 10], // mixolydian — wind over stone
   riftlands: [0, 2, 3, 5, 7, 9, 10], // dorian — dusk over a long drop
+  barrows: [0, 2, 3, 5, 7, 8, 11], // harmonic minor: old ground, not asleep
   shore: [0, 2, 4, 6, 7, 9, 11], // lydian — wide water, and something odd in it
 }
 
@@ -49,6 +50,7 @@ const BIOME_ROOT: Record<BiomeId, number> = {
   highlands: 50, // D3
   riftlands: 45, // A2 — hollow, with the gorge underneath
   shore: 53, // F3 — salt air
+  barrows: 43, // G2 — under the mounds
 }
 
 // Chord progressions as scale-degree roots, one chord per bar. Chords are
@@ -78,6 +80,10 @@ const BIOME_PROGRESSIONS: Record<BiomeId, number[][]> = {
   riftlands: [
     [0, 3, 0, 6, 2, 3, 6, 0], // i–IV, the dorian lift, answered by III–IV–VII–i
     [5, 3, 1, 0, 2, 6, 3, 0], // the same lift approached from below
+  ],
+  barrows: [
+    [0, 5, 3, 4, 0, 3, 4, 0], // i–VI–iv–V, a slow procession there and back
+    [3, 0, 5, 4, 3, 1, 4, 0], // from the fourth, the long way round to the door
   ],
   shore: [
     [0, 1, 0, 4, 5, 1, 4, 0], // I–II rocking like a hull, out to vi and home

@@ -29,6 +29,7 @@ export const ENEMY_COLORS: Record<string, string> = {
   cliff_ram: '#c79a5e',
   riftshade: '#a98bff',
   shellback: '#e8c9a0',
+  wight: '#b9d3c0',
   boss: '#ff007c',
   boss2: '#c53b53',
   boss3: '#ffc777',
@@ -71,6 +72,7 @@ export const ENEMY_COLORS_ASSIST: Record<string, string> = {
   cliff_ram: '#ccaa77', // sand
   riftshade: '#bb99ff', // violet
   shellback: '#eeddbb', // cream
+  wight: '#ccddcc', // bone
   boss: '#ee3377', // magenta
   boss2: '#0077bb', // strong blue
   boss3: '#eecc66', // pale gold
@@ -187,6 +189,8 @@ export const MAP_THEMES: Record<string, MapTheme> = {
   'The Riftlands': { bg: '#23223a', checker: '#292844', path: '#6d6788', gridLine: '#1b1a2d', rock: '#454163', rockEdge: '#9088b8', mote: '#8fe0d4', props: 'crack', propColor: '#3a3859' },
   // Salt flats under a grey-gold sky.
   'The Drowned Shore': { bg: '#4b4a33', checker: '#525038', path: '#a3926b', gridLine: '#3d3d2b', rock: '#4c5655', rockEdge: '#93a19a', mote: '#d7ecec', props: 'tuft', propColor: '#a7ad68' },
+  // Burial country after sundown: heather and wet slate, with something lit under it.
+  'The Barrows': { bg: '#383244', checker: '#3f394d', path: '#877b84', gridLine: '#2c2737', rock: '#454a52', rockEdge: '#8f98a0', mote: '#a8f0cf', props: 'tuft', propColor: '#7d5f86' },
   // Forge iron: rust and heat, sparks off the anvil.
   'The Gauntlet': { bg: '#291922', checker: '#321e25', path: '#855143', gridLine: '#2b1a12', rock: '#51343a', rockEdge: '#b26b50', mote: '#ff9d5c', props: 'ember', propColor: '#5c2f16' },
 }

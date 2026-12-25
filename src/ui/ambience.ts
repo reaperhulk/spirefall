@@ -42,6 +42,10 @@ const BEDS: Record<BiomeId, readonly Bed[]> = {
     { type: 'lowpass', freq: 420, q: 0.5, gain: 0.08, sway: 0.7, period: 8 }, // surf, drawing in and out
     { type: 'highpass', freq: 3400, q: 0.3, gain: 0.01, sway: 0.7, period: 8 },
   ],
+  barrows: [
+    { type: 'bandpass', freq: 310, q: 2.2, gain: 0.08, sway: 0.5, period: 14 }, // wind over the mounds
+    { type: 'lowpass', freq: 110, q: 1.2, gain: 0.09, sway: 0.25, period: 9 },
+  ],
 }
 
 /** Seconds between details, shortest and longest. */
@@ -52,6 +56,7 @@ const DETAIL_GAP: Record<BiomeId, readonly [number, number]> = {
   highlands: [7, 16],
   riftlands: [5, 13],
   shore: [4, 11],
+  barrows: [6, 14],
 }
 
 // Under the quietest shot: measured against the arrow voice, an idle bed sits
@@ -151,6 +156,10 @@ export function ambientDetail(ctx: BaseAudioContext, bus: AudioNode, noise: Audi
       tone(ctx, out, t, pitch * 1.25, pitch * 0.8, 0.26, 0.026, 'triangle')
       t += between(0.3, 0.42)
     }
+  } else if (biome === 'barrows') {
+    // An owl, twice and then a long one.
+    const f = between(330, 400)
+    for (const [wait, seconds] of [[0, 0.2], [0.3, 0.16], [0.62, 0.55]] as const) tone(ctx, out, at + wait, f, f * 0.93, seconds, 0.05)
   } else {
     // A stone let go over the edge: each knock further down.
     let t = at

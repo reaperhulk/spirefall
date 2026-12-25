@@ -302,11 +302,12 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
   const pool = seed.startsWith('daily-') ? BIOME_IDS : unlockedBiomes(meta)
   // The Riftlands came later and rolls apart from the first four, one run in
   // five: a seed that does not land on it keeps the battlefield it always had.
-  const settled = pool.filter((b) => b !== 'riftlands' && b !== 'shore')
+  const settled = pool.filter((b) => b !== 'riftlands' && b !== 'shore' && b !== 'barrows')
   const biomeRoll = nextInt(deriveStream(seed, 'map'), 0, settled.length - 1)
   const riftRoll = nextInt(deriveStream(seed, 'map-rift'), 1, 5)
   const tideRoll = nextInt(deriveStream(seed, 'map-tide'), 1, 6)
-  const rolled = pool.includes('shore') && tideRoll.value === 1 ? 'shore' : pool.includes('riftlands') && riftRoll.value === 1 ? 'riftlands' : settled[biomeRoll.value]!
+  const barrowRoll = nextInt(deriveStream(seed, 'map-barrow'), 1, 7)
+  const rolled = pool.includes('barrows') && barrowRoll.value === 1 ? 'barrows' : pool.includes('shore') && tideRoll.value === 1 ? 'shore' : pool.includes('riftlands') && riftRoll.value === 1 ? 'riftlands' : settled[biomeRoll.value]!
   const chosenBiome = biome !== undefined && BIOME_IDS.includes(biome) ? biome : rolled
   const chosenTrials = [...new Set((trials ?? []).filter((t) => Object.prototype.hasOwnProperty.call(TRIALS, t)))]
 

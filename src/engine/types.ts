@@ -32,6 +32,7 @@ export type EnemyType =
   | 'cliff_ram'
   | 'riftshade'
   | 'shellback'
+  | 'wight'
   | 'boss'
   | 'boss2'
   | 'boss3'
@@ -173,6 +174,7 @@ export interface Enemy {
   champion?: ChampionTrait // rules 10: a named elite, see champions.ts
   stride?: number // Cliff Ram: cells run since its last corner
   plates?: number // Shellback: hits its shell will still take
+  risen?: boolean // Wight: it has already got up once
   crossed?: boolean // Riftshade: it has set foot on a bridge and lost its veil
   jamCooldown?: number // sappers: ticks until the next charge is thrown
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)
@@ -268,6 +270,7 @@ export interface RunState {
   availableTowers: TowerType[]
   mods: RunMods
   activeAffix: AffixId | null // wave modifier for the current/last wave
+  cairns?: number[] // the Barrows: what each cairn has gathered; absent = nothing yet
   assaultsOutlasted?: AssaultId[] // in order; absent = none yet
   formationsBroken?: number // waves cleared that marched in one
   formation?: FormationId // the order the current wave marches in; absent = none
@@ -345,6 +348,8 @@ export type GameEvent =
   | { type: 'ability_cast'; ability: AbilityId; cell: CellPos }
   | { type: 'wave_cleared'; wave: number; goldAwarded: number; formation?: FormationId }
   | { type: 'gold_interest'; amount: number; gold: number }
+  | { type: 'cairn_woke'; at: Vec; struck: number }
+  | { type: 'wight_rose'; id: number; at: Vec }
   | { type: 'vents_erupted'; cells: number[]; seared: number }
   | { type: 'boss_carapace'; id: number }
   | { type: 'tower_jammed'; id: number; by: number; from: Vec; to: Vec }

@@ -26,6 +26,7 @@ export interface MapDef {
   // these two flags carry just what differs from any other rock or ground.
   chasm?: boolean[]
   bridge?: boolean[] // walkable, unbuildable, and exposed to fire
+  cairns?: number[] // the Barrows: cells of the standing stones (also rocks)
   tidal?: boolean[] // the Drowned Shore: wet sand (as marsh) at low water, sea (as rock) at high
   otherTide?: MapDef // the same shore at the other state of the tide
 }
