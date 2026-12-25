@@ -117,3 +117,30 @@ test('a rock is cleared for gold, and a tower stands where it was', async ({page
   await page.mouse.click(...at)
   await expect.poll(() => page.evaluate(() => (window.__harness as GameHarness).getState().towers.length)).toBe(1)
 })
+
+test('a rematch offers the last layout, in the order it was built', async ({page}) => {
+  await page.goto('/?seed=blueprint')
+  await page.getByTestId('playfield').waitFor()
+  const built = await page.evaluate(() => {
+    const h = window.__harness as GameHarness
+    h.getState().gold = 600
+    for (const c of h.getMapInfo().path) for (const d of [-1, 1]) {
+      const n = h.getState().towers.length
+      if (n < 5) h.dispatch({ type: 'place_tower', tower: n % 2 ? 'cannon' : 'arrow', cell: { cx: c.cx, cy: c.cy + d } })
+      h.fastForward(1 / 30)
+    }
+    const towers = h.getState().towers.map(t => `${t.type}@${t.cell.cx},${t.cell.cy}`)
+    h.dispatch({ type: 'abandon_run' })
+    h.fastForward(1 / 30)
+    return towers
+  })
+  expect(built).toHaveLength(5)
+  await page.getByRole('button', { name: /Rematch/ }).click()
+  // 200 gold: an Arrow, a Cannon and another Arrow, and the rest still waits.
+  await page.getByTestId('build-plan').click()
+  const now = () => page.evaluate(() => (window.__harness as GameHarness).getState().towers.map(t => `${t.type}@${t.cell.cx},${t.cell.cy}`))
+  await expect.poll(now).toEqual(built.slice(0, 3))
+  await expect(page.getByTestId('build-plan')).toBeDisabled()
+  await page.getByTestId('drop-plan').click()
+  await expect(page.getByTestId('build-plan')).toHaveCount(0)
+})

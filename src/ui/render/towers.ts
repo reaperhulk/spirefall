@@ -12,7 +12,7 @@ import type { MapDef } from '../../data/maps'
 import { towerRangeOnBoard } from '../../engine/combat'
 import { cellCenter, distSq } from '../../engine/grid'
 import { getRunMap } from '../../engine/mapgen'
-import type { CellPos } from '../../engine/types'
+import type { CellPos, TowerType } from '../../engine/types'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
 import { animTime, circle, drawStar, glow, px, roundRect } from './primitives'
@@ -410,6 +410,28 @@ export function drawPlacementGhost(
 }
 
 /** First-run help: corner brackets and a falling pointer on good ground. */
+/** The layout of the last try at this battlefield: outlines, waiting. */
+export function drawPlanned(ctx: CanvasRenderingContext2D, planned: readonly { type: TowerType; cell: CellPos }[]): void {
+  ctx.save()
+  for (const { type, cell } of planned) {
+    const x = cell.cx * CELL_PX
+    const y = cell.cy * CELL_PX
+    ctx.globalAlpha = 0.75
+    ctx.strokeStyle = COLORS.towers[type]
+    ctx.lineWidth = 1.2
+    ctx.setLineDash([4, 4])
+    roundRect(ctx, x + 4.5, y + 4.5, CELL_PX - 9, CELL_PX - 9, 5)
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.globalAlpha = 0.38
+    ctx.save()
+    ctx.translate(x + CELL_PX / 2, y + CELL_PX / 2)
+    drawTowerBody(ctx, { type, tier: 1, spec: null, id: 0 }, -Math.PI / 2, 0)
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
 export function drawGuideCells(ctx: CanvasRenderingContext2D, cells: readonly CellPos[], t: number): void {
   ctx.save()
   ctx.lineCap = 'round'

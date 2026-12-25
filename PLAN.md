@@ -109,6 +109,8 @@ and the release profile for current measurements.
 >   stragglers. The clear is paid at the call; `wavesCleared` waits for the road.
 > - **The hour** (`src/ui/daylight.ts`): a run is one day, dawn to night, and
 >   endless begins another. A wash on the ground layer only; the engine never sees it.
+> - **Blueprints** (`src/ui/blueprint.ts`): the layout a battlefield was last held
+>   with is offered on the next try at the same seed. Browser-side only.
 > - **Clearing ground** (`src/engine/clearing.ts`, command `clear_rock`): between
 >   waves a loose rock can be paid away. `getRunMap` returns the opened field, so
 >   everything downstream follows. Not in stands.

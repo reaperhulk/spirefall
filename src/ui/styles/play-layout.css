@@ -215,3 +215,7 @@
 @media (orientation: landscape) and (max-height: 359px) {
   .control-column:has(.combat-dock.packed) .hint-banner { display: none; }
 }
+.plan-offer { flex: 1 1 0; min-width: 0; display: flex; gap: 2px; }
+.plan-offer .wave-summary { color: #cfe8bd; border-color: #4d6b3c; background: #18210f; }
+.plan-offer .wave-summary:disabled { opacity: 0.6; }
+.plan-offer [data-testid='drop-plan'] { flex: 0 0 36px; text-align: center; }

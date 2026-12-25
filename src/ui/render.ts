@@ -28,7 +28,7 @@ import { drawDecals, drawBridges, drawTurningTide, terrainLayer } from './render
 import { CELL_PX, COLORS, enemyColor, mapTheme } from './render/theme'
 import type { MapTheme } from './render/theme'
 import { drawSwell } from './render/shore'
-import { drawGuideCells, drawPlacementGhost, drawStandard, drawTowers } from './render/towers'
+import { drawGuideCells, drawPlacementGhost, drawPlanned, drawStandard, drawTowers } from './render/towers'
 import type { RenderUiState } from './render/types'
 
 // The frame: draw() runs the passes in order, and the scene layers that only
@@ -131,6 +131,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   drawShrine(ctx, state, settings.reducedMotion ? 0 : animTime(session))
   drawPeddler(ctx, state, settings.reducedMotion ? 0 : animTime(session))
   const towerStart = performance.now()
+  if (ui.planned?.length) drawPlanned(ctx, ui.planned)
   drawTowers(ctx, session, ui)
   drawStandard(ctx, session)
   drawRampart(ctx, session)

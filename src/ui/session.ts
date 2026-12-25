@@ -10,6 +10,7 @@ import { BIOMES, highTide } from '../data/biomes'
 import { AFFIXES, CATACLYSMS, ENEMIES, RELICS, specForTower, type TowerSpecId } from '../data/content'
 import { ASSAULTS } from '../engine/campaign'
 import { NATIVE_TELLS } from './nativeTricks'
+import { DAY_WAVES } from './daylight'
 import { onLastWave } from './lastWave'
 import { FORMATIONS } from '../engine/formations'
 import { VOWS } from '../engine/vows'
@@ -457,7 +458,8 @@ export class GameSession {
           break
         case 'wave_started':
           // The Sovereign walks in with the last wave and names it.
-          if (this.speed <= 3 && !onLastWave(this.state)) this.banner(`Wave ${e.wave}`, e.affix ? `${AFFIXES[e.affix].name} — ${AFFIXES[e.affix].description}` : e.formation ? `${FORMATIONS[e.formation].name}: ${FORMATIONS[e.formation].tell}` : undefined, '#d8dee9', e.affix || e.formation ? 1900 : 1100)
+          if (this.speed <= 3 && !this.state.stand && e.wave > DAY_WAVES && (e.wave - 1) % DAY_WAVES === 0) this.banner(`Day ${(e.wave - 1) / DAY_WAVES + 1}`, 'Dawn, and the Spire still stands.', '#ffc9a8', 2600)
+          else if (this.speed <= 3 && !onLastWave(this.state)) this.banner(`Wave ${e.wave}`, e.affix ? `${AFFIXES[e.affix].name} — ${AFFIXES[e.affix].description}` : e.formation ? `${FORMATIONS[e.formation].name}: ${FORMATIONS[e.formation].tell}` : undefined, '#d8dee9', e.affix || e.formation ? 1900 : 1100)
           break
         case 'wave_cleared':
           if (this.speed <= 3) {

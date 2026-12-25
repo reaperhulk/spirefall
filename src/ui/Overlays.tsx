@@ -422,6 +422,8 @@ export function RunOverOverlay({
   reducedMotion: boolean
 }) {
   const victory = summary.outcome === 'victory'
+  // The record holds cleared waves; a Spire that fell in the next one ends at nothing.
+  const fell = !victory && (summary.leaks?.at(-1)?.wave ?? 0) > summary.wavesCleared
   const chosenTrials = TRIAL_IDS.filter((t) => trialPref.split(',').includes(t))
   const buyable = META_TREE.filter((node) => {
     const cost = metaUpgradeCost(meta, node.id)
@@ -586,7 +588,7 @@ export function RunOverOverlay({
         )}
         {/* Why it ended comes before the numbers. */}
         <RunLessons built={towers.some((t) => !TOWERS[t.type].support)} summary={summary} owns={(tower) => metaLevel(meta, `unlock_${tower}`) > 0} />
-        {summary.hpByWave.length >= 2 && <HpSparkline hp={summary.hpByWave} />}
+        {summary.hpByWave.length >= 2 && <HpSparkline hp={fell ? [...summary.hpByWave, 0] : summary.hpByWave} />}
         {summary.finest && (
           <p className="finest-tower" data-testid="finest-tower">
             <TowerPortrait type={summary.finest.type} tier={3} />

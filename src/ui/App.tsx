@@ -12,6 +12,7 @@ import { TowerPortrait } from './TowerPortrait'
 import { RunPlanning } from './RunPlanning'
 import { ContractBoard } from './ContractBoard'
 import { markNewsRead, newsUnread } from './news'
+import { affordablePlan, blueprintFor, forgetBlueprint, keepBlueprint, stillPlanned } from './blueprint'
 import { canOfferClearing, ClearRock } from './ClearRock'
 import { DECREES } from '../engine/decrees'
 import { canCallEarly, earlyGold } from '../engine/early'
@@ -20,7 +21,7 @@ import { SHRINE_GIFTS } from '../engine/shrine'
 import { vowOpen } from '../engine/vows'
 import { contractDef, fulfilledContracts, swapContract } from '../engine/contracts'
 import { commandChargeCap, DOCTRINES } from '../data/doctrines'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   ABILITIES,
   AFFIXES,
@@ -395,6 +396,7 @@ export default function App() {
       }
       for (const e of events) {
         if (e.type === 'run_ended') {
+          keepBlueprint(s)
           if (s.stand) {
             const { meta: next, ...result } = settleStand(metaRef.current, s)
             metaRef.current = next
@@ -679,6 +681,13 @@ export default function App() {
     }
   }
 
+  // The last layout on this same battlefield, offered between waves.
+  const [planless, setPlanless] = useState<GameSession | null>(null) // the session whose plan was waved away
+  const blueprint = useMemo(() => blueprintFor(session.state), [session])
+  const planned = watching || summary || planless === session || state.phase !== 'build' ? [] : stillPlanned(blueprint, state)
+  const buildPlan = () => {
+    for (const p of affordablePlan(planned, state.gold)) session.dispatch({ type: 'place_tower', tower: p.type, cell: p.cell })
+  }
   const handleCellClick = (cell: CellPos) => {
     // Touch taps arrive with a synthetic hover that no mouseleave ever
     // clears — reset it on every tap so tooltips can't stick on mobile.
@@ -729,6 +738,9 @@ export default function App() {
     if (!tower && live.phase === 'build' && live.shrine?.status === 'offered' && sameCell(live.shrine.cell, cell)) setShowPlan('shrine')
     if (!tower && live.peddler && sameCell(live.peddler.cell, cell)) setShowPlan('peddler')
     setSelectedTowerId(tower ? tower.id : null)
+    // A faint tower from last time's layout is one click from standing again.
+    const ghost = tower ? undefined : planned.find((p) => sameCell(p.cell, cell))
+    if (ghost) session.dispatch({ type: 'place_tower', tower: ghost.type, cell })
     const loose = !tower && canOfferClearing(live, cell)
     // By key or controller, a second press on the same rock pays for it.
     if (loose && cursorRef.current && rockCell && sameCell(rockCell, cell)) clearRock()
@@ -776,6 +788,7 @@ export default function App() {
   const renderUi: RenderUiState = {
     reviewCell: reviewFocus,
     markCell: offerRock ? rockCell : null,
+    planned,
     get cursor() {
       return cursorRef.current
     },
@@ -988,7 +1001,7 @@ export default function App() {
         {newFoes[0] && !summary && !watching && <NewFoe key={newFoes[0]} type={newFoes[0]} low={!roadRunsLow(state)} onDone={nextFoe} />}
         {notice && !summary && <p key={notice.id} className={`board-notice${notice.good ? ' good' : ''}${roadRunsLow(state) ? ' high' : ''}`} role="status" data-testid="board-notice">{notice.text}</p>}
         {session.speed === 0 && !notice && !watching && !summary && <p className="paused-chip" data-testid="paused-chip">Paused. You can still build and give orders.</p>}
-        {!shopSelection && !abilitySelection && <BoardStrip state={state} vow={vowOpen(state) && meta.runs > 0 && !watching} watching={watching}
+        {!shopSelection && !abilitySelection && <BoardStrip state={state} planned={planned.length} canBuildPlan={affordablePlan(planned, state.gold).length > 0} onBuildPlan={buildPlan} onDropPlan={() => { forgetBlueprint(state); setPlanless(session) }} vow={vowOpen(state) && meta.runs > 0 && !watching} watching={watching}
           onPlan={() => setShowPlan(true)} onPeddler={() => setShowPlan('peddler')} onReview={() => setShowReview(true)} />}
         {hoveredTower && !shopSelection && hoveredTower.id !== selectedTowerId && (
           <TowerTooltip state={state} tower={hoveredTower} />
