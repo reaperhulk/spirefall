@@ -107,6 +107,8 @@ and the release profile for current measurements.
 > - **Calling early** (`src/engine/early.ts`, command `call_wave`): with the gate
 >   empty and nothing due at the clear, the next wave can start over the
 >   stragglers. The clear is paid at the call; `wavesCleared` waits for the road.
+> - **The hour** (`src/ui/daylight.ts`): a run is one day, dawn to night, and
+>   endless begins another. A wash on the ground layer only; the engine never sees it.
 > - **Clearing ground** (`src/engine/clearing.ts`, command `clear_rock`): between
 >   waves a loose rock can be paid away. `getRunMap` returns the opened field, so
 >   everything downstream follows. Not in stands.

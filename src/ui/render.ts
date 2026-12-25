@@ -21,6 +21,7 @@ import { getRunMap } from '../engine/mapgen'
 import type { CellPos, RunState, Vec } from '../engine/types'
 import type { GameSession } from './session'
 import { drawEffects } from './render/effects'
+import { hourOf, lightAt } from './daylight'
 import { drawEnemies } from './render/enemies'
 import { animTime, circle, ellipse, glow, hexToRgba, px, roundRect } from './render/primitives'
 import { drawDecals, drawBridges, drawTurningTide, terrainLayer } from './render/terrain'
@@ -123,6 +124,7 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   drawLastLight(ctx, session, w, h)
   drawDecals(ctx, session.renderId)
   if (!graphicsState.reduced) drawAmbient(ctx, map, animTime(session), theme)
+  drawDaylight(ctx, session, w, h)
   drawNight(ctx, state, w, h)
   drawGates(ctx, map, state, settings.reducedMotion ? 0 : animTime(session))
   drawCairns(ctx, state, map, settings.reducedMotion ? 0 : animTime(session), ui.shopSelection !== null || ui.selectedTowerId !== null)
@@ -310,6 +312,29 @@ function drawBossBar(ctx: CanvasRenderingContext2D, state: RunState, map: MapDef
   ctx.fillStyle = '#b9c1d6'
   ctx.fillText(`${boss.hp.toLocaleString()} / ${boss.maxHp.toLocaleString()}`, x + barW, y - 4)
   ctx.textAlign = 'left'
+}
+
+// The hour of the run, washed over the ground and never over the creatures.
+// It eases from one wave's light to the next instead of jumping.
+let shownHour = 0
+let shownFor = -1
+function drawDaylight(ctx: CanvasRenderingContext2D, session: GameSession, w: number, h: number): void {
+  const state = session.state
+  const hour = hourOf(state)
+  if (shownFor !== session.renderId || Math.abs(hour - shownHour) > 2 || settings.reducedMotion) shownHour = hour
+  else shownHour += (hour - shownHour) * 0.02
+  shownFor = session.renderId
+  const { tint, depth, lamps } = lightAt(shownHour)
+  ctx.fillStyle = `rgba(${tint.join()}, ${depth.toFixed(3)})`
+  ctx.fillRect(0, 0, w, h)
+  // A Night March brings its own lamps, and its own dark.
+  if (lamps === 0 || graphicsState.reduced || state.assault?.id === 'night_march') return
+  for (const t of state.towers) {
+    const at = cellCenter(t.cell)
+    glow(ctx, px(at.x), px(at.y), CELL_PX * 1.3, '#ffcf87', 0.36 * lamps)
+  }
+  const spire = cellCenter(getRunMap(state).spire)
+  glow(ctx, px(spire.x), px(spire.y), CELL_PX * 3.2, '#ffd9a0', 0.3 * lamps)
 }
 
 // Night March: the ground goes dark and every tower keeps its own pool of
