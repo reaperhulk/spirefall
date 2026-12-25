@@ -1,6 +1,6 @@
 import { bonded, bondsCompletedBy, callPartner, LEDGER_BOND_CAP } from './bonds'
 import { CHAMPION_BOUNTY, championDue, championHp, championsMend, crownChampion } from './champions'
-import { rules14, ASSAULTS, assaultOn, canSpecialize, familyRelicsAvailable, goldbackDue, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
+import { rules14, ASSAULTS, assaultOn, boonPool, canSpecialize, familyRelicsAvailable, goldbackDue, GUARDIAN_MILESTONES, modernRules, relicPool, rules6, rules7, rules8, specializationCost, swappableRelics, warSupply } from './campaign'
 import { BUILD_FAMILIES } from '../data/buildFamilies'
 import { navigation } from './navigation'
 import { COMMAND_CHARGES, COMMAND_RECHARGE_TICKS, commandChargeCap, DOCTRINES } from '../data/doctrines'
@@ -50,6 +50,8 @@ import {
   WAVE_BUDGET_GROWTH_PCT,
   WAVE_CLEAR_GOLD_BASE,
   WAVE_CLEAR_GOLD_PER_WAVE,
+  BOON_MASONS_HP,
+  BOON_RUST_SHIELD,
   WAVE_CLEAR_KNIT_HP,
 } from '../data/content'
 import {
@@ -280,10 +282,10 @@ function applyCommand(s: RunState, command: Command, events: GameEvent[]): void 
       if (!canCallEarly(s)) return reject(command, 'the next wave cannot be called yet', events)
       const before = s.gold
       s.gold += earlyGold(s)
-      s.activeBoon = null
-      const nextBoons = drawBoonOffer(s.rng.boons)
-      s.rng.boons = nextBoons.rng
       payWaveClear(s, events, false)
+      s.activeBoon = null
+      const nextBoons = drawBoonOffer(s.rng.boons, boonPool(s))
+      s.rng.boons = nextBoons.rng
       delete s.rampart
       if (s.formation) s.formationsBroken = (s.formationsBroken ?? 0) + 1
       delete s.formation
@@ -800,14 +802,17 @@ function spawnDue(s: RunState, events: GameEvent[]): void {
         : 0
     // Shielded affix: a flat, unscaled shield on EVERYONE — the shield
     // composition check spread across a whole wave instead of one unit type.
-    const shield = baseShield + (s.activeAffix === 'shielded' ? AFFIX_SHIELD_BONUS : 0)
+    const fullShield = baseShield + (s.activeAffix === 'shielded' ? AFFIX_SHIELD_BONUS : 0)
+    const rust = s.activeBoon === 'rust'
+    const shield = rust ? Math.max(0, fullShield - BOON_RUST_SHIELD) : fullShield
     // Armor grows out of the hp curve's EXCESS over baseline: zero at spawn
     // parity (the fresh-account opening is untouched — wave 5 was already a
     // knife's edge), ~1 point by wave 8, a third of every arrow by the late
     // teens while heavy shells barely notice. Gradual midgame composition
     // pressure, never an early-game cliff; min 1 damage always lands.
     const plate = (def.armor ?? 0) + (spawn.champion === 'ironhide' ? 1 : 0)
-    const armor = (plate ? Math.floor((plate * Math.max(0, s.hpScalePct - 100)) / 100) : 0) + crucibleArmor + (assaultOn(s)?.armor ?? 0)
+    const fullArmor = (plate ? Math.floor((plate * Math.max(0, s.hpScalePct - 100)) / 100) : 0) + crucibleArmor + (assaultOn(s)?.armor ?? 0)
+    const armor = rust ? Math.floor(fullArmor / 2) : fullArmor
     const id = s.nextEntityId
     s.nextEntityId += 1
     const gate = gateFor(s, map, spawn.type, id)
@@ -891,12 +896,13 @@ function checkWaveEnd(s: RunState, events: GameEvent[]): void {
   // No sweep at wave end: coins left on the ground stay there through the
   // build phase, still flashing down their lifetime. Only the player's
   // collector or a spire magnet gathers them — collect-or-lose is real.
-  // The blessing dies with its wave, and the next choice is on the table.
+  // The blessing dies with its wave, once it has paid, and the next choice is
+  // on the table.
+  payWaveClear(s, events)
   s.activeBoon = null
-  const nextBoons = drawBoonOffer(s.rng.boons)
+  const nextBoons = drawBoonOffer(s.rng.boons, boonPool(s))
   s.rng.boons = nextBoons.rng
   s.boonOffer = nextBoons.offer
-  payWaveClear(s, events)
 
   // Clearing the victory wave completes the cycle — but the run continues
   // into the endless if the player wants to push further. Sparks keep
@@ -936,7 +942,7 @@ function payWaveClear(s: RunState, events: GameEvent[], announce = true): void {
   // scratches are forgivable; late-game floods far outpace it. Under the
   // No Mercy trial nothing heals: what breaks stays broken.
   if (s.spireHp < s.spireMaxHp && !s.trials.includes('no_mercy')) {
-    const knit = WAVE_CLEAR_KNIT_HP + (s.relics.includes('field_medicine') ? FIELD_MEDICINE_KNIT_HP : 0)
+    const knit = WAVE_CLEAR_KNIT_HP + (s.relics.includes('field_medicine') ? FIELD_MEDICINE_KNIT_HP : 0) + (s.activeBoon === 'masons' ? BOON_MASONS_HP : 0)
     s.spireHp = Math.min(s.spireMaxHp, s.spireHp + knit)
     events.push({ type: 'spire_repaired', amount: knit, cost: 0, spireHp: s.spireHp })
   }

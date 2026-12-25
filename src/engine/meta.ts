@@ -20,6 +20,7 @@ import {
   WAVE_CLEAR_GOLD_BASE,
   WAVE_CLEAR_GOLD_PER_WAVE,
   RELIC_WAVE_INTERVAL,
+  FIRST_BOONS,
 } from '../data/content'
 import { BIOME_IDS, unlockedBiomes, type BiomeId } from '../data/biomes'
 import {
@@ -363,7 +364,7 @@ export function createRun(meta: MetaState, seed: string, biome?: BiomeId, trials
   }
 
   const masteries = seed.startsWith('daily-') ? [...MASTERY_TOWERS] : mastered(meta)
-  const firstBoons = drawBoonOffer(deriveStream(seed, 'boons'))
+  const firstBoons = drawBoonOffer(deriveStream(seed, 'boons'), FIRST_BOONS) // a run opens on the four everybody knows
 
   const run: RunState = {
     schemaVersion: 1,

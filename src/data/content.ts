@@ -576,10 +576,21 @@ export const BOONS = {
   swift: { name: 'Quickened Air', effect: '2× recharge', description: 'Ability cooldowns recover +1/tick this wave.' },
   frosted: { name: 'Hoarfrost Wind', effect: '−10% speed', description: 'Enemies move 10% slower this wave.' },
   bounty: { name: 'War Levy', effect: '+2g/kill', description: '+2 gold per kill this wave.' },
+  // From rules 20:
+  clear_air: { name: 'Clear Air', effect: '+10% range', description: 'Towers see 10% farther this wave.' },
+  keen_edge: { name: 'Keen Edge', effect: '+15% crit', description: 'Towers have +15% critical hit chance this wave.' },
+  rust: { name: 'Rust Rain', effect: '½ armor', description: 'Enemies march this wave with half their armor, and shields 2 thinner.' },
+  masons: { name: 'Masons’ Shift', effect: '+3 HP after', description: 'The Spire mends 3 more HP when this wave is cleared.' },
 } as const
 
 export type BoonId = keyof typeof BOONS
 export const BOON_IDS = Object.keys(BOONS) as BoonId[]
+/** The four every run has known; the rest joined with rules 20. */
+export const FIRST_BOONS: readonly BoonId[] = ['sharpened', 'swift', 'frosted', 'bounty']
+export const BOON_RANGE_PCT = 110
+export const BOON_CRIT_PCT = 15
+export const BOON_RUST_SHIELD = 2
+export const BOON_MASONS_HP = 3
 export const BOON_DAMAGE_PCT = 15
 export const BOON_SLOW_PCT = 90 // enemies move at this % speed under Hoarfrost
 export const BOON_BOUNTY_GOLD = 2

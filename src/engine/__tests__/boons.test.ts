@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import {
   BOON_BOUNTY_GOLD,
+  BOON_CRIT_PCT,
   BOON_DAMAGE_PCT,
   BOON_IDS,
+  BOON_MASONS_HP,
+  BOON_RANGE_PCT,
+  BOON_RUST_SHIELD,
   BOON_SLOW_PCT,
   ENEMIES,
+  FIRST_BOONS,
+  type BoonId,
 } from '../../data/content'
-import { effectiveDamagePct } from '../combat'
+import { boonPool } from '../campaign'
+import { effectiveDamagePct, towerCritChancePct, towerRangeOnBoard } from '../combat'
 import { cellCenter } from '../grid'
+import { getRunMap } from '../mapgen'
 import { createMeta, createRun } from '../meta'
 import { step } from '../step'
-import type { Enemy, RunState } from '../types'
+import type { Enemy, RunState, Tower } from '../types'
 
 // Wave boons: two single-wave perks offered every build phase. Never a
 // gate, nothing outlives its wave, every effect exact.
@@ -134,5 +142,41 @@ describe('wave boons', () => {
     const draggedMoved = Math.abs(dragged.x - at.x) + Math.abs(dragged.y - at.y)
     expect(draggedMoved).toBe(Math.floor((ENEMIES.runner.speed * BOON_SLOW_PCT) / 100))
     expect(draggedMoved).toBeLessThan(plainMoved)
+  })
+
+  it('Clear Air: every tower sees a tenth farther, and Keen Edge cuts oftener', () => {
+    const s = createRun(createMeta(), 'boon-lab', 'verdant')
+    const map = getRunMap(s)
+    const tower: Tower = { id: 1, type: 'arrow', tier: 1, spec: null, enhance: 0, cell: { cx: 3, cy: 3 }, cooldown: 0, targeting: 'first', kills: 0, damageDealt: 0, shots: 0 }
+    const [range, crit] = [towerRangeOnBoard(s, map, tower), towerCritChancePct(s, tower)]
+    expect(towerRangeOnBoard({ ...s, activeBoon: 'clear_air' }, map, tower)).toBe(Math.floor((range * BOON_RANGE_PCT) / 100))
+    expect(towerCritChancePct({ ...s, activeBoon: 'keen_edge' }, tower)).toBe(crit + BOON_CRIT_PCT)
+  })
+
+  it('Rust Rain: the wave marches with half its armor and thinner shields', () => {
+    const march = (boon: BoonId | null): Enemy => {
+      const s = createRun(createMeta(), 'boon-lab', 'verdant')
+      Object.assign(s, { phase: 'wave', wave: 14, hpScalePct: 900, activeBoon: boon, activeAffix: 'shielded', pendingSpawns: [{ type: 'brute', tick: 0 }] })
+      return step(s, []).state.enemies[0]!
+    }
+    const [plain, rusted] = [march(null), march('rust')]
+    expect(plain.armor).toBeGreaterThan(1)
+    expect(rusted.armor).toBe(Math.floor(plain.armor / 2))
+    expect(rusted.shield).toBe(plain.shield - BOON_RUST_SHIELD)
+    expect(rusted.hp).toBe(plain.hp)
+  })
+
+  it('Masons’ Shift: mends when the wave is cleared, and is offered only where it can', () => {
+    const cleared = (boon: BoonId | null): number => {
+      const s = createRun(createMeta(), 'boon-lab', 'verdant')
+      Object.assign(s, { phase: 'wave', wave: 1, spireHp: 2, activeBoon: boon, pendingSpawns: [], enemies: [] })
+      return step(s, []).state.spireHp
+    }
+    expect(cleared('masons')).toBe(cleared(null) + BOON_MASONS_HP)
+    const s = createRun(createMeta(), 'boon-lab')
+    expect(boonPool(s)).not.toContain('masons')
+    expect(boonPool({ ...s, spireHp: 3 })).toEqual(BOON_IDS)
+    expect(boonPool({ ...s, spireHp: 3, trials: ['no_mercy'] })).not.toContain('masons')
+    expect(boonPool({ ...s, spireHp: 3, rulesVersion: 19 })).toEqual(FIRST_BOONS) // runs begun before keep their four
   })
 })

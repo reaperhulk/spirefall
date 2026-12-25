@@ -19,7 +19,9 @@ import {
   BEAM_HEAT_MAX,
   BEAM_RADIUS,
   BOON_BOUNTY_GOLD,
+  BOON_CRIT_PCT,
   BOON_DAMAGE_PCT,
+  BOON_RANGE_PCT,
   BOON_SLOW_PCT,
   COMBO_HASTE_THRESHOLD,
   COMBO_MILESTONE,
@@ -200,6 +202,7 @@ export function damageBreakdown(
 export function effectiveCritChancePct(state: RunState): number {
   let pct = state.mods.critChancePct
   if (state.relics.includes('keen_sights')) pct += CRIT_RELIC_CHANCE_PCT
+  if (state.activeBoon === 'keen_edge') pct += BOON_CRIT_PCT
   return Math.min(100, pct)
 }
 
@@ -1015,6 +1018,7 @@ export function towerRangeOnBoard(state: RunState, map: MapDef, tower: Tower): n
   }
   const dark = state.assault ? assaultOn(state, state.phase === 'build' ? state.wave + 1 : state.wave)?.rangePct : undefined
   if (dark !== undefined) range = Math.floor((range * dark) / 100)
+  if (state.activeBoon === 'clear_air') range = Math.floor((range * BOON_RANGE_PCT) / 100)
   return range
 }
 

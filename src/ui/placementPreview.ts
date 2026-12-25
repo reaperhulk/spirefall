@@ -27,7 +27,7 @@ export function placementPreview(state: RunState, type: TowerType, cell: CellPos
   const map = getRunMap(state)
   const ghost: Tower = moving ? {...moving,cell} : {id:-1,type,tier:1,spec:null,enhance:0,cell,cooldown:0,targeting:'first',kills:0,damageDealt:0,shots:0}
   const range = type === 'beacon' ? towerTier(type,ghost.tier).range : towerRangeOnBoard(state,map,ghost)
-  const key = `${moving ? `m${moving.id}` : ''}${state.assault?.breach ? `b${state.assault.fromWave}` : ''}${type}:${cell.cx},${cell.cy}|${state.vow}|${state.relics.join(',')}|${state.towers.map(t => `${t.id}:${t.cell.cx},${t.cell.cy}:${t.type}:${t.tier}:${t.spec}`).join(';')}`
+  const key = `${moving ? `m${moving.id}` : ''}${state.assault?.breach ? `b${state.assault.fromWave}` : ''}${state.activeBoon}${type}:${cell.cx},${cell.cy}|${state.vow}|${state.relics.join(',')}|${state.towers.map(t => `${t.id}:${t.cell.cx},${t.cell.cy}:${t.type}:${t.tier}:${t.spec}`).join(';')}`
   if (!cached || map !== cachedMap || key !== cachedKey) {
     cachedValidity=moving && sameCell(moving.cell,cell) ? {ok:false,reason:'it already stands there'} : canPlaceTower({...state,towers:others,enemies:[]},map,cell,type)
     // Second Front: the other gate's road counts as road too.

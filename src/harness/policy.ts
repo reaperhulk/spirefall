@@ -359,9 +359,9 @@ export function makePolicyBot(genome: PolicyGenome): Bot {
       }
       const acts = buildActions(state, (s) => pickWeighted(s, genome), knobs)
       if (state.boonOffer !== null && genome.boonPriority) {
-        const pick = [...state.boonOffer].sort(
-          (a, b) => genome.boonPriority!.indexOf(a) - genome.boonPriority!.indexOf(b),
-        )[0]!
+        // A boon the genome never ranked comes last.
+        const rank = (b: BoonId) => (genome.boonPriority!.includes(b) ? genome.boonPriority!.indexOf(b) : BOON_IDS.length)
+        const pick = [...state.boonOffer].sort((a, b) => rank(a) - rank(b))[0]!
         acts.unshift({ type: 'choose_boon', boon: pick })
       }
       return acts
