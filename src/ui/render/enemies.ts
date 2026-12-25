@@ -80,7 +80,7 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
 
   // One number per spot: in a crush the labels under the first bodies speak
   // for the ones packed against them, instead of printing over each other.
-  const labelled: { x: number; y: number }[] = []
+  const labelled: { x: number; y: number; label: string; shielded: boolean }[] = []
   for (const e of session.state.enemies) {
     const prev = prevById.get(e.id)
     const pos: Vec = prev
@@ -268,8 +268,6 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
     // Defense stats are worn openly: ⛨N = shield (hits ≤ N bounce),
     // ▣N = armor (every hit loses N, min 1 lands).
     if (e.shield > 0 || e.armor > 0) {
-      ctx.font = '700 9px "Segoe UI", system-ui, sans-serif'
-      ctx.textAlign = 'center'
       const parts: string[] = []
       if (e.shield > 0) parts.push(`⛨${e.shield}`)
       if (e.armor > 0) parts.push(`▣${e.armor}`)
@@ -280,15 +278,11 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
       const half = label.length * 3 + 3
       const lx = Math.max(half, Math.min(MAP_WIDTH * CELL_PX - half, x))
       const baseline = Math.min(MAP_HEIGHT * CELL_PX - 3, y + r * (e.type.startsWith('boss') ? 1.35 : 1) + ((e.frostStacks ?? 0) > 0 ? 18 : 9))
-      const covered = e.id !== focusedId && labelled.some((l) => Math.abs(l.x - lx) < 12 + label.length * 3 && Math.abs(l.y - baseline) < 9)
-      if (!covered) labelled.push({ x: lx, y: baseline })
-      ctx.strokeStyle = '#101522'
-      ctx.lineWidth = 2.5
-      if (!covered) ctx.strokeText(label, lx, baseline)
-      ctx.lineWidth = 1
-      ctx.fillStyle = e.shield > 0 ? '#c0caf5' : '#a8b0c8'
-      if (!covered) ctx.fillText(label, lx, baseline)
-      ctx.textAlign = 'left'
+      // A kind shares its numbers, so one label speaks for its neighbours.
+      const covered = e.id !== focusedId && labelled.some((l) =>
+        (Math.abs(l.x - lx) < (l.label.length + label.length) * 3.6 && Math.abs(l.y - baseline) < 9) ||
+        (l.label === label && Math.hypot(l.x - lx, l.y - baseline) < CELL_PX * 2.5))
+      if (!covered) labelled.push({ x: lx, y: baseline, label, shielded: e.shield > 0 })
     }
     // HP bar: color tells the story at a glance — green, amber, then red.
     if (e.hp < e.maxHp) {
@@ -333,6 +327,19 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
       ctx.globalAlpha = 1
     }
   }
+
+  // Last, so nobody walks over them.
+  ctx.font = '700 9px "Segoe UI", system-ui, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.strokeStyle = '#101522'
+  ctx.lineWidth = 2.5
+  for (const l of labelled) {
+    ctx.strokeText(l.label, l.x, l.y)
+    ctx.fillStyle = l.shielded ? '#c0caf5' : '#a8b0c8'
+    ctx.fillText(l.label, l.x, l.y)
+  }
+  ctx.lineWidth = 1
+  ctx.textAlign = 'left'
 }
 
 

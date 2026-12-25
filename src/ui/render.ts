@@ -1,4 +1,4 @@
-import { drawLastLight } from './render/last-light'
+import { drawLastEmbers, drawLastLight } from './render/last-light'
 import { drawRampart } from './render/rampart'
 import { drawDoomEdge, drawScars } from './render/scars'
 import { drawShrine } from './render/shrine'
@@ -111,6 +111,10 @@ export function draw(ctx: CanvasRenderingContext2D, session: GameSession, ui: Re
   }
   drawPathHighlight(ctx, state, map, animTime(session), theme)
   drawScars(ctx, session, map)
+  // On the ground, under everyone: the gate is at the edge, and what comes
+  // through it has to stay readable.
+  drawDoomEdge(ctx, session, w, h)
+  drawLastLight(ctx, session, w, h)
   drawDecals(ctx, session.renderId)
   if (!graphicsState.reduced) drawAmbient(ctx, map, animTime(session), theme)
   drawNight(ctx, state, w, h)
@@ -243,8 +247,7 @@ function drawAtmosphere(ctx: CanvasRenderingContext2D, session: GameSession, map
     ctx.fillRect(0, 0, w, h)
   }
 
-  drawDoomEdge(ctx, session, w, h)
-  drawLastLight(ctx, session, w, h)
+  drawLastEmbers(ctx, session, w, h)
 }
 
 // While a boss walks, it owns a marquee health bar across the top of the

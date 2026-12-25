@@ -17,7 +17,11 @@ export function drawLastLight(ctx: CanvasRenderingContext2D, session: GameSessio
   edge.addColorStop(1, `rgba(168, 26, 12, ${0.5 + 0.05 * Math.sin(t * 0.03)})`)
   ctx.fillStyle = edge
   ctx.fillRect(0, 0, w, h)
-  if (settings.reducedMotion || settings.quietEffects || graphicsState.reduced) return
+}
+
+export function drawLastEmbers(ctx: CanvasRenderingContext2D, session: GameSession, w: number, h: number): void {
+  if (!onLastWave(session.state) || settings.reducedMotion || settings.quietEffects || graphicsState.reduced) return
+  const t = animTime(session)
   ctx.fillStyle = '#ff9a4d'
   for (let i = 0; i < EMBERS; i++) {
     const climb = (t * (0.0016 + (i % 5) * 0.0004) + i * 0.618) % 1
