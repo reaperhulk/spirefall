@@ -1,3 +1,4 @@
+import { EnemyPortrait } from './EnemyPortrait'
 import { ENEMIES, TOWER_SPECS, TOWERS, towerTier } from '../data/content'
 import type { previewNextWave } from '../engine/step'
 import type { Enemy, EnemyType, RunState, TowerType } from '../engine/types'
@@ -60,7 +61,7 @@ function EnemyBrief({ state, enemy }: { state: RunState; enemy: Enemy }) {
   if (enemy.bounty > 0) facts.push(['Bounty', `⛀${enemy.bounty}`])
   return (
     <>
-      <h3 style={{ color: enemyColor(enemy.type) }}>{def.name}</h3>
+      <h3 className="with-portrait" style={{ color: enemyColor(enemy.type) }}><EnemyPortrait type={enemy.type} />{def.name}</h3>
       <div className="brief-hp" role="img" aria-label={`${enemy.hp} of ${enemy.maxHp} health`}>
         <span style={{ width: `${(enemy.hp * 100) / enemy.maxHp}%`, background: enemyColor(enemy.type) }} />
         <b>
@@ -136,7 +137,7 @@ export function SideBrief({ state, tower, enemy, preview, place = 'side' }: {
           {[...field].sort((a, b) => b[1].hp - a[1].hp).slice(0, 6).map(([type, row]) => (
             <li key={type}>
               <span>
-                {row.n}× {ENEMIES[type].name}
+                <EnemyPortrait type={type} /> {row.n}× {ENEMIES[type].name}
               </span>
               <div className="brief-hp">
                 <span style={{ width: `${(row.hp * 100) / row.max}%`, background: enemyColor(type) }} />

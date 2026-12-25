@@ -620,6 +620,7 @@
 }
 
 .hint-close {
+  margin-left: auto;
   position: static;
   flex: none;
   width: 24px;

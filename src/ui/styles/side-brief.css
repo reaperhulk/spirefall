@@ -164,3 +164,13 @@
 .brief-threats .unmet em {
   color: #ff9e64;
 }
+
+.side-brief h3.with-portrait {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.with-portrait .enemy-portrait {
+  width: 34px;
+  height: 34px;
+}

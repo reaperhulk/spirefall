@@ -1,4 +1,5 @@
 import { TowerPortrait } from './TowerPortrait'
+import { EnemyPortrait } from './EnemyPortrait'
 import { useEffect, useRef, useState } from 'react'
 import {
   AA_TOWER_LIST,
@@ -57,7 +58,6 @@ import {
   effectiveTowerCooldown,
   effectiveTowerRange,
 } from '../engine/combat'
-import { enemyColor } from './render'
 
 // The Codex: an in-game reference for enemies, towers, and the rules that
 // aren't obvious from playing (armor math, elite bonuses, repair caps…).
@@ -193,7 +193,7 @@ const MECHANICS: MechanicEntry[] = [
   },
   {
     title: 'Veterancy',
-    body: `Kills earn a tower its stars — ${VETERANCY_TIERS.join(', then ')} kills for the first, second, and third. Recognition only, no stat change: the stars are the run's story written on the battlefield.`,
+    body: `Kills earn a tower its stars — ${VETERANCY_TIERS.join(', then ')} kills for the first, second, and third. Stars are recognition alone until you buy Battle-Hardened on the Spire Tree, which turns each one into damage.`,
   },
   {
     title: 'Tower specialization',
@@ -318,7 +318,7 @@ export function CodexModal({
                 data-focused={focusEnemy === type || undefined}
               >
                 <div className="codex-entry-head">
-                  <span className="codex-swatch" style={{ background: enemyColor(type) }} />
+                  <EnemyPortrait type={type} />
                   <strong>{def.name}</strong>
                   {def.flying && <span className="air-mark">✈</span>}
                   {(def.armor ?? 0) > 0 && <span className="armor-mark">▣</span>}

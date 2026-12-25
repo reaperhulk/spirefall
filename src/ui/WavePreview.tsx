@@ -1,3 +1,4 @@
+import { EnemyPortrait } from './EnemyPortrait'
 import { AA_TOWER_LIST, AFFIXES, CARAPACE_BREAK_DAMAGE, ENEMIES, TRIALS } from '../data/content'
 import type { previewNextWave } from '../engine/step'
 import type { EnemyType, RunState } from '../engine/types'
@@ -59,6 +60,7 @@ export function WavePreview({
                 title={`${ENEMIES[type].name} — tap for the Codex entry`}
                 onClick={() => onFocusEnemy(type as EnemyType)}
               >
+                <EnemyPortrait type={type} />
                 {n}× {ENEMIES[type].name}
                 {ENEMIES[type].flying && (
                   <span className="air-mark" title={`Flying — only ${AA_TOWER_LIST} can hit it`}>

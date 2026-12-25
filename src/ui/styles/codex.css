@@ -16,6 +16,7 @@
 }
 
 .codex-head .panel-close {
+  position: static;
   margin-left: auto;
 }
 
@@ -68,11 +69,16 @@
   color: #c0caf5;
 }
 
-.codex-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+.enemy-portrait {
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.codex-entry-head .enemy-portrait {
+  width: 40px;
+  height: 40px;
 }
 
 .codex-elite {

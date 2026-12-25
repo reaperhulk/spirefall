@@ -4,7 +4,8 @@
 
 import { getRunMap } from '../../engine/mapgen'
 import { ENEMIES, EXECUTE_THRESHOLD_PCT } from '../../data/content'
-import type { Enemy, Vec } from '../../engine/types'
+import type { Enemy, EnemyType, Vec } from '../../engine/types'
+import { drawBossBody } from './bosses'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
 import { animTime, circle, easeOutBack, ellipse, glow, px, roundRect } from './primitives'
@@ -99,231 +100,7 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(pop, pop)
-    switch (e.type) {
-      case 'runner':
-        drawWalker(ctx, heading, r, phase, color)
-        break
-      case 'swarmling':
-      case 'splitling': {
-        // Small skitterers: quick lateral wiggle + antennae.
-        const wiggle = Math.sin(phase * 2.3) * 1.5
-        ctx.rotate(heading)
-        ctx.translate(0, wiggle)
-        ctx.fillStyle = color
-        ellipse(ctx, 0, 0, r * 1.15, r * 0.85)
-        ctx.fill()
-        ctx.strokeStyle = color
-        ctx.beginPath()
-        ctx.moveTo(r * 0.8, -1)
-        ctx.lineTo(r * 1.7, -3 + Math.sin(phase * 2.3) * 1)
-        ctx.moveTo(r * 0.8, 1)
-        ctx.lineTo(r * 1.7, 3 + Math.cos(phase * 2.3) * 1)
-        ctx.stroke()
-        break
-      }
-      case 'brute': {
-        // Heavy stomper: squash-and-stretch on a slow cycle, shoulder plates.
-        const stomp = 1 + 0.07 * Math.sin(phase * 0.7)
-        ctx.rotate(heading)
-        ctx.scale(stomp, 2 - stomp)
-        ctx.fillStyle = color
-        roundRect(ctx, -r, -r * 0.85, r * 2, r * 1.7, 4)
-        ctx.fill()
-        ctx.fillStyle = '#7a2a2a'
-        ctx.fillRect(-r * 0.7, -r * 0.85, r * 0.5, r * 1.7) // back plate
-        ctx.fillStyle = '#0b0e14'
-        ctx.fillRect(r * 0.35, -r * 0.4, r * 0.35, r * 0.8) // visor
-        break
-      }
-      case 'shieldbearer': {
-        ctx.rotate(heading)
-        const sway = Math.sin(phase) * 0.08
-        ctx.rotate(sway)
-        ctx.fillStyle = color
-        circle(ctx, 0, 0, r * 0.85)
-        ctx.fill()
-        // The shield itself: a thick arc held toward the direction of travel.
-        ctx.strokeStyle = '#ffffff'
-        ctx.lineWidth = 3
-        ctx.beginPath()
-        ctx.arc(0, 0, r + 1.5, -Math.PI / 2.6, Math.PI / 2.6)
-        ctx.stroke()
-        ctx.lineWidth = 1
-        break
-      }
-      case 'flier': {
-        // Airborne: bobbing body, flapping wings, shadow on the ground below.
-        const flap = Math.sin(phase * 3.1)
-        const hover = Math.sin(phase * 0.9) * 1.5
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
-        ellipse(ctx, 2, 6, r * 0.9, r * 0.35) // ground shadow
-        ctx.fill()
-        ctx.translate(0, hover - 2)
-        ctx.rotate(heading)
-        ctx.fillStyle = color
-        for (const side of [-1, 1]) {
-          ctx.beginPath() // wings
-          ctx.moveTo(-r * 0.2, 0)
-          ctx.lineTo(-r * 0.9, side * r * (0.9 + 0.55 * flap))
-          ctx.lineTo(r * 0.25, side * r * 0.3)
-          ctx.closePath()
-          ctx.fill()
-        }
-        ellipse(ctx, 0, 0, r * 1.05, r * 0.5)
-        ctx.fill()
-        ctx.fillStyle = '#0b0e14'
-        circle(ctx, r * 0.55, 0, 1.4) // eye
-        ctx.fill()
-        break
-      }
-      case 'healer': {
-        // Robed mender: slow glide, pulsing halo.
-        const pulse = (t0 * 0.05 + e.id) % 1
-        ctx.strokeStyle = color
-        ctx.globalAlpha = 0.5 * (1 - pulse)
-        circle(ctx, 0, 0, r + 2 + pulse * 6)
-        ctx.stroke()
-        ctx.globalAlpha = 1
-        ctx.rotate(heading)
-        ctx.fillStyle = color
-        ellipse(ctx, 0, 0, r * 1.05, r * 0.9)
-        ctx.fill()
-        ctx.rotate(-heading)
-        ctx.fillStyle = '#0b0e14'
-        ctx.fillRect(-1.5, -5, 3, 10)
-        ctx.fillRect(-5, -1.5, 10, 3)
-        break
-      }
-      case 'splitter': {
-        // A blob barely holding together: two cores jiggling inside.
-        const jiggle = Math.sin(phase * 1.6) * r * 0.22
-        ctx.rotate(heading)
-        ctx.fillStyle = color
-        ellipse(ctx, 0, 0, r * (1.05 + 0.06 * Math.sin(phase)), r * (0.95 - 0.06 * Math.sin(phase)))
-        ctx.fill()
-        ctx.fillStyle = enemyColor('splitling')
-        circle(ctx, -r * 0.35, jiggle, r * 0.32)
-        ctx.fill()
-        circle(ctx, r * 0.35, -jiggle, r * 0.32)
-        ctx.fill()
-        break
-      }
-      case 'wraith': {
-        // A ghost: wispy body with a trailing tail, translucent while phased.
-        const wisp = Math.sin(phase * 1.4)
-        ctx.globalAlpha = e.phased ? 0.3 : 0.9
-        ctx.rotate(heading)
-        ctx.fillStyle = color
-        ellipse(ctx, 0, 0, r * 1.1, r * 0.7)
-        ctx.fill()
-        ctx.beginPath() // tail
-        ctx.moveTo(-r * 0.6, 0)
-        ctx.quadraticCurveTo(-r * 1.6, wisp * r * 0.6, -r * 2.1, wisp * r * 0.2)
-        ctx.strokeStyle = color
-        ctx.lineWidth = 2
-        ctx.stroke()
-        ctx.lineWidth = 1
-        ctx.fillStyle = '#0b0e14'
-        circle(ctx, r * 0.5, 0, 1.5)
-        ctx.fill()
-        ctx.globalAlpha = 1
-        break
-      }
-      case 'carrier': {
-        // Broodmother: a swollen sac-laden body; the sacs swell as the next
-        // brood nears hatching.
-        const hatch = 1 - e.broodCooldown / (ENEMIES[e.type].brood?.everyTicks ?? 90)
-        ctx.rotate(heading)
-        ctx.fillStyle = color
-        ellipse(ctx, 0, 0, r * 1.15, r * 0.9)
-        ctx.fill()
-        ctx.fillStyle = enemyColor('swarmling')
-        for (const [ox, oy] of [
-          [-r * 0.45, -r * 0.3],
-          [-r * 0.1, r * 0.35],
-          [r * 0.4, -r * 0.15],
-        ] as const) {
-          circle(ctx, ox, oy, r * (0.18 + 0.14 * Math.max(0, Math.min(1, hatch))))
-          ctx.fill()
-        }
-        ctx.fillStyle = '#0b0e14'
-        circle(ctx, r * 0.8, 0, 1.8)
-        ctx.fill()
-        break
-      }
-      case 'boss_final': {
-        // The finale has a broken halo and orbiting armor, distinct from
-        // the crowned act guardians. The core opens with the engine window.
-        const exposed = e.mechActiveTicks === 0 && e.mechCooldown > 90
-        ctx.strokeStyle = exposed ? '#fff6d0' : '#94784d'
-        ctx.lineWidth = 3
-        for (let shard=0; shard<6; shard++) {
-          const angle = shard*Math.PI/3 + phase*0.08
-          ctx.beginPath(); ctx.arc(0,0,r*1.15,angle,angle+0.55); ctx.stroke()
-          ctx.save(); ctx.rotate(angle)
-          ctx.fillStyle = e.mechActiveTicks > 0 ? '#ced5dd' : '#70624f'
-          ctx.beginPath(); ctx.moveTo(r*0.65,-4); ctx.lineTo(r*1.0,-7); ctx.lineTo(r*1.2,0); ctx.lineTo(r*0.8,5); ctx.closePath(); ctx.fill()
-          ctx.restore()
-        }
-        ctx.fillStyle = '#171622'; circle(ctx,0,0,r*0.72); ctx.fill()
-        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke()
-        ctx.fillStyle = exposed ? '#fff9de' : '#c38154'
-        ctx.beginPath(); ctx.moveTo(0,-r*0.58); ctx.lineTo(r*0.32,0); ctx.lineTo(0,r*0.58); ctx.lineTo(-r*0.32,0); ctx.closePath(); ctx.fill()
-        if (exposed) glow(ctx,0,0,r*0.7,'#ffe8a3',0.6)
-        break
-      }
-      case 'boss':
-      case 'boss2':
-      case 'boss3':
-      case 'boss4':
-      case 'boss5':
-      case 'boss6': {
-        // Every boss wears the regalia: rotating spike crown, breathing
-        // core, aura — in its own roster color. (The endless tier used to
-        // fall through to the generic walker body and read like a fat brute.)
-        // A phased Veilwarden fades like a wraith: the untargetable window
-        // must LOOK untargetable or players waste focus fire into nothing.
-        // (Multiplied through every layer — plain sets would clobber it.)
-        const bossAlpha = e.phased ? 0.3 : 1
-        const breathe = 1 + 0.05 * Math.sin(phase * 0.5)
-        if (ENEMIES[e.type].flying && !settings.reducedMotion) {
-          // Airborne royalty: flapping wing ellipses behind the crown.
-          const flap = Math.sin(phase * 1.6) * 0.5
-          ctx.fillStyle = color
-          ctx.globalAlpha = 0.4 * bossAlpha
-          ellipse(ctx, -r * 0.9, -r * 0.2, r * 0.85, r * (0.35 + flap * 0.25))
-          ctx.fill()
-          ellipse(ctx, r * 0.9, -r * 0.2, r * 0.85, r * (0.35 + flap * 0.25))
-          ctx.fill()
-          ctx.globalAlpha = bossAlpha
-        }
-        ctx.strokeStyle = color
-        ctx.globalAlpha = 0.35 * bossAlpha
-        circle(ctx, 0, 0, r + 5 + Math.sin(t0 * 0.08) * 2)
-        ctx.stroke()
-        ctx.globalAlpha = bossAlpha
-        ctx.fillStyle = color
-        const spin = t0 * 0.02
-        for (let i = 0; i < 6; i++) {
-          const a = spin + (i * Math.PI) / 3
-          ctx.beginPath()
-          ctx.moveTo(Math.cos(a - 0.22) * r * 0.8, Math.sin(a - 0.22) * r * 0.8)
-          ctx.lineTo(Math.cos(a) * (r + 5), Math.sin(a) * (r + 5))
-          ctx.lineTo(Math.cos(a + 0.22) * r * 0.8, Math.sin(a + 0.22) * r * 0.8)
-          ctx.closePath()
-          ctx.fill()
-        }
-        circle(ctx, 0, 0, r * 0.85 * breathe)
-        ctx.fill()
-        ctx.fillStyle = '#4a0024'
-        circle(ctx, 0, 0, r * 0.45 * breathe)
-        ctx.fill()
-        break
-      }
-      default:
-        drawWalker(ctx, heading, r, phase, color)
-        break
-    }
+    drawCreature(ctx, e, { heading, r, phase, t: t0, color })
     ctx.restore()
 
     // Status tells, in one visual language: slows ring blue, haste streaks
@@ -464,6 +241,215 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
       ctx.globalAlpha = 1
     }
   }
+}
+
+
+// One creature around the origin, with no board, health or status around it —
+// the battlefield, the Codex and the scouting report all draw this.
+type Creature = Pick<Enemy, 'id' | 'type' | 'phased' | 'broodCooldown' | 'mechActiveTicks' | 'mechCooldown'>
+function drawCreature(
+  ctx: CanvasRenderingContext2D,
+  e: Creature,
+  { heading, r, phase, t: t0, color }: { heading: number; r: number; phase: number; t: number; color: string },
+): void {
+  switch (e.type) {
+    case 'runner':
+      drawWalker(ctx, heading, r, phase, color)
+      break
+    case 'swarmling':
+    case 'splitling': {
+      // Small skitterers: quick lateral wiggle + antennae.
+      const wiggle = Math.sin(phase * 2.3) * 1.5
+      ctx.rotate(heading)
+      ctx.translate(0, wiggle)
+      ctx.fillStyle = color
+      ellipse(ctx, 0, 0, r * 1.15, r * 0.85)
+      ctx.fill()
+      ctx.strokeStyle = color
+      ctx.beginPath()
+      ctx.moveTo(r * 0.8, -1)
+      ctx.lineTo(r * 1.7, -3 + Math.sin(phase * 2.3) * 1)
+      ctx.moveTo(r * 0.8, 1)
+      ctx.lineTo(r * 1.7, 3 + Math.cos(phase * 2.3) * 1)
+      ctx.stroke()
+      break
+    }
+    case 'brute': {
+      // Heavy stomper: squash-and-stretch on a slow cycle, shoulder plates.
+      const stomp = 1 + 0.07 * Math.sin(phase * 0.7)
+      ctx.rotate(heading)
+      ctx.scale(stomp, 2 - stomp)
+      ctx.fillStyle = color
+      roundRect(ctx, -r, -r * 0.85, r * 2, r * 1.7, 4)
+      ctx.fill()
+      ctx.fillStyle = '#7a2a2a'
+      ctx.fillRect(-r * 0.7, -r * 0.85, r * 0.5, r * 1.7) // back plate
+      ctx.fillStyle = '#0b0e14'
+      ctx.fillRect(r * 0.35, -r * 0.4, r * 0.35, r * 0.8) // visor
+      break
+    }
+    case 'shieldbearer': {
+      ctx.rotate(heading)
+      const sway = Math.sin(phase) * 0.08
+      ctx.rotate(sway)
+      ctx.fillStyle = color
+      circle(ctx, 0, 0, r * 0.85)
+      ctx.fill()
+      // The shield itself: a thick arc held toward the direction of travel.
+      ctx.strokeStyle = '#ffffff'
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.arc(0, 0, r + 1.5, -Math.PI / 2.6, Math.PI / 2.6)
+      ctx.stroke()
+      ctx.lineWidth = 1
+      break
+    }
+    case 'flier': {
+      // Airborne: bobbing body, flapping wings, shadow on the ground below.
+      const flap = Math.sin(phase * 3.1)
+      const hover = Math.sin(phase * 0.9) * 1.5
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
+      ellipse(ctx, 2, 6, r * 0.9, r * 0.35) // ground shadow
+      ctx.fill()
+      ctx.translate(0, hover - 2)
+      ctx.rotate(heading)
+      ctx.fillStyle = color
+      for (const side of [-1, 1]) {
+        ctx.beginPath() // wings
+        ctx.moveTo(-r * 0.2, 0)
+        ctx.lineTo(-r * 0.9, side * r * (0.9 + 0.55 * flap))
+        ctx.lineTo(r * 0.25, side * r * 0.3)
+        ctx.closePath()
+        ctx.fill()
+      }
+      ellipse(ctx, 0, 0, r * 1.05, r * 0.5)
+      ctx.fill()
+      ctx.fillStyle = '#0b0e14'
+      circle(ctx, r * 0.55, 0, 1.4) // eye
+      ctx.fill()
+      break
+    }
+    case 'healer': {
+      // Robed mender: slow glide, pulsing halo.
+      const pulse = (t0 * 0.05 + e.id) % 1
+      ctx.strokeStyle = color
+      ctx.globalAlpha = 0.5 * (1 - pulse)
+      circle(ctx, 0, 0, r + 2 + pulse * 6)
+      ctx.stroke()
+      ctx.globalAlpha = 1
+      ctx.rotate(heading)
+      ctx.fillStyle = color
+      ellipse(ctx, 0, 0, r * 1.05, r * 0.9)
+      ctx.fill()
+      ctx.rotate(-heading)
+      ctx.fillStyle = '#0b0e14'
+      ctx.fillRect(-1.5, -5, 3, 10)
+      ctx.fillRect(-5, -1.5, 10, 3)
+      break
+    }
+    case 'splitter': {
+      // A blob barely holding together: two cores jiggling inside.
+      const jiggle = Math.sin(phase * 1.6) * r * 0.22
+      ctx.rotate(heading)
+      ctx.fillStyle = color
+      ellipse(ctx, 0, 0, r * (1.05 + 0.06 * Math.sin(phase)), r * (0.95 - 0.06 * Math.sin(phase)))
+      ctx.fill()
+      ctx.fillStyle = enemyColor('splitling')
+      circle(ctx, -r * 0.35, jiggle, r * 0.32)
+      ctx.fill()
+      circle(ctx, r * 0.35, -jiggle, r * 0.32)
+      ctx.fill()
+      break
+    }
+    case 'wraith': {
+      // A ghost: wispy body with a trailing tail, translucent while phased.
+      const wisp = Math.sin(phase * 1.4)
+      ctx.globalAlpha = e.phased ? 0.3 : 0.9
+      ctx.rotate(heading)
+      ctx.fillStyle = color
+      ellipse(ctx, 0, 0, r * 1.1, r * 0.7)
+      ctx.fill()
+      ctx.beginPath() // tail
+      ctx.moveTo(-r * 0.6, 0)
+      ctx.quadraticCurveTo(-r * 1.6, wisp * r * 0.6, -r * 2.1, wisp * r * 0.2)
+      ctx.strokeStyle = color
+      ctx.lineWidth = 2
+      ctx.stroke()
+      ctx.lineWidth = 1
+      ctx.fillStyle = '#0b0e14'
+      circle(ctx, r * 0.5, 0, 1.5)
+      ctx.fill()
+      ctx.globalAlpha = 1
+      break
+    }
+    case 'carrier': {
+      // Broodmother: a swollen sac-laden body; the sacs swell as the next
+      // brood nears hatching.
+      const hatch = 1 - e.broodCooldown / (ENEMIES[e.type].brood?.everyTicks ?? 90)
+      ctx.rotate(heading)
+      ctx.fillStyle = color
+      ellipse(ctx, 0, 0, r * 1.15, r * 0.9)
+      ctx.fill()
+      ctx.fillStyle = enemyColor('swarmling')
+      for (const [ox, oy] of [
+        [-r * 0.45, -r * 0.3],
+        [-r * 0.1, r * 0.35],
+        [r * 0.4, -r * 0.15],
+      ] as const) {
+        circle(ctx, ox, oy, r * (0.18 + 0.14 * Math.max(0, Math.min(1, hatch))))
+        ctx.fill()
+      }
+      ctx.fillStyle = '#0b0e14'
+      circle(ctx, r * 0.8, 0, 1.8)
+      ctx.fill()
+      break
+    }
+    case 'boss_final': {
+      // The finale has a broken halo and orbiting armor, distinct from
+      // the crowned act guardians. The core opens with the engine window.
+      const exposed = e.mechActiveTicks === 0 && e.mechCooldown > 90
+      ctx.strokeStyle = exposed ? '#fff6d0' : '#94784d'
+      ctx.lineWidth = 3
+      for (let shard=0; shard<6; shard++) {
+        const angle = shard*Math.PI/3 + phase*0.08
+        ctx.beginPath(); ctx.arc(0,0,r*1.15,angle,angle+0.55); ctx.stroke()
+        ctx.save(); ctx.rotate(angle)
+        ctx.fillStyle = e.mechActiveTicks > 0 ? '#ced5dd' : '#70624f'
+        ctx.beginPath(); ctx.moveTo(r*0.65,-4); ctx.lineTo(r*1.0,-7); ctx.lineTo(r*1.2,0); ctx.lineTo(r*0.8,5); ctx.closePath(); ctx.fill()
+        ctx.restore()
+      }
+      ctx.fillStyle = '#171622'; circle(ctx,0,0,r*0.72); ctx.fill()
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke()
+      ctx.fillStyle = exposed ? '#fff9de' : '#c38154'
+      ctx.beginPath(); ctx.moveTo(0,-r*0.58); ctx.lineTo(r*0.32,0); ctx.lineTo(0,r*0.58); ctx.lineTo(-r*0.32,0); ctx.closePath(); ctx.fill()
+      if (exposed) glow(ctx,0,0,r*0.7,'#ffe8a3',0.6)
+      break
+    }
+    default:
+      if (e.type.startsWith('boss')) {
+        ctx.globalAlpha = e.phased ? 0.3 : 1
+        const brood = ENEMIES[e.type].brood
+        const hatch = brood ? Math.max(0, Math.min(1, 1 - e.broodCooldown / brood.everyTicks)) : 0
+        if (drawBossBody(ctx, e.type, { heading, r, phase, t: t0, color, hatch })) break
+      }
+      drawWalker(ctx, heading, r, phase, color)
+      break
+  }
+}
+
+/** A still portrait, fitted to a square of `size` and facing right. */
+export function drawEnemyPortrait(ctx: CanvasRenderingContext2D, type: EnemyType, size: number): void {
+  const r = ENEMY_RADIUS[type] ?? 8
+  const reach = type.startsWith('boss') ? r * 1.75 : r * 1.5 + 2
+  ctx.save()
+  ctx.translate(size / 2, size / 2)
+  ctx.scale(size / 2 / reach, size / 2 / reach)
+  drawCreature(
+    ctx,
+    { id: 0, type, phased: false, broodCooldown: 0, mechActiveTicks: 0, mechCooldown: 0 },
+    { heading: 0, r, phase: 0.6, t: 8, color: enemyColor(type) },
+  )
+  ctx.restore()
 }
 
 
