@@ -1,10 +1,11 @@
 // What a returning player has not seen yet. Newest first; raise NEWS_ISSUE
 // with a new entry and the menu points at the page until it has been read.
 
-export const NEWS_ISSUE = 1
+export const NEWS_ISSUE = 2
 const KEY = 'spirefall-news'
 
 export const NEWS: { title: string; body: string }[] = [
+  { title: 'Try that wave again', body: 'When a run ends, go back to the lull before its last wave and play it differently. Any replay can be taken over the same way. It is practice: nothing is paid, nothing is lost.' },
   { title: 'Clear the ground', body: 'Between waves, pick a rock or a tree and pay to clear it away. Build there, or open a shorter road. Some hide gold.' },
   { title: 'Old enemies', body: 'Whatever breaks your Spire from wave 8 on takes a name and walks again in your next runs. Felling it pays Sparks.' },
   { title: 'Pick up where you fell', body: 'A rematch, a last stand or the day’s siege shows your last layout there in outline. Rebuild it in one click, or tower by tower.' },

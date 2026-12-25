@@ -89,7 +89,9 @@ and visible storage errors; export/import
 codes move it between devices. Installable as a PWA with offline support. Every
 finished run can be **re-watched live** (determinism is a feature): watch it on
 the run-over screen, copy it as JSON, or share a `?replay=` link that anyone can
-spectate. Recordings retain the original start across reloads, carry a rules
+spectate. The wave that ended a run can be tried again
+from the lull before it, and any replay can be taken over by hand, as practice
+that pays nothing. Recordings retain the original start across reloads, carry a rules
 version, and support seeking and wave checkpoints. Defeat reports show leaks
 and towers worth checking for coverage. Keyboard play includes target cycling
 ([ / ]), remappable combat keys, and toggle/hold beam options. Settings include

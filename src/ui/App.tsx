@@ -160,7 +160,9 @@ export default function App() {
     return newsUnread()
   })
   const [session, setSession] = useState(() => new GameSession(boot.run, boot.recording))
-  const [summary, setSummary] = useState<RunSummary | null>(null)
+  const [lastSummary, setSummary] = useState<RunSummary | null>(null)
+  // The results wait behind a wave being tried again.
+  const summary = session.whatIf ? null : lastSummary
   // The Spire's collapse plays out before the results cover the board.
   const [collapsing, setCollapsing] = useState(false)
   useEffect(() => {
@@ -350,7 +352,13 @@ export default function App() {
       }
       // A replay is a spectator: it must never settle meta again, prompt
       // for victory, or touch the save — the run already happened.
-      if (session.replaying) return
+      if (session.whatIf && events.some((e) => e.type === 'wave_cleared') && s.wave === session.whatIf.wave) {
+        const text = `Wave ${s.wave} held. That is how it could have gone.`
+        setNotice((last) => ({ id: (last?.id ?? 0) + 1, text, good: true }))
+        setSrMessage(text)
+        sfx.contractMet()
+      }
+      if (session.apart) return
       let saveNeeded = false
       let routineSave = false
       if (events.some(e => e.type === 'enemy_killed')) {
@@ -436,7 +444,7 @@ export default function App() {
         window.clearTimeout(routineSaveTimer)
         routineSaveTimer = window.setTimeout(() => {
           const live = sessionRef.current
-          if (live === session && !live.replaying) persistSave({ version: 1, meta: metaRef.current, run: live.terminal ? null : live.state })
+          if (live === session && !live.apart) persistSave({ version: 1, meta: metaRef.current, run: live.terminal ? null : live.state })
         }, 750)
       }
     })
@@ -458,6 +466,23 @@ export default function App() {
     setSession(replay)
     setWatching(true)
   }
+  // Play on from a moment of a run, for practice: the run itself, its
+  // rewards and its save stay as they are behind it.
+  const practise = (next: GameSession | null) => {
+    if (!next) return
+    if (!sessionRef.current.apart) liveSessionRef.current = sessionRef.current
+    sessionRef.current = next
+    setSession(next)
+    setWatching(false)
+    setNotice(null)
+    setShopSelection(null)
+    setAbilitySelection(null)
+    setSelectedTowerId(null)
+    setShowPlan(false)
+    setBeamMode(false)
+    beamModeRef.current = false
+    beamAimedRef.current = false
+  }
   const exitReplay = () => {
     const live = liveSessionRef.current
     if (!live) return
@@ -476,7 +501,7 @@ export default function App() {
       replay.replayScript = data.log.map((c) => ({ tick: c.tick, command: c.command }))
       replay.replayEndTick = data.endTick
       replay.setSpeed(2)
-      if (!sessionRef.current.replaying) liveSessionRef.current = sessionRef.current
+      if (!sessionRef.current.apart) liveSessionRef.current = sessionRef.current
       sessionRef.current = replay
       setSession(replay)
       setWatching(true)
@@ -533,7 +558,7 @@ export default function App() {
   // attempt at the daily ends there and is paid.
   const setAside = () => {
     const live = liveSessionRef.current ?? sessionRef.current
-    if (live.replaying || live.terminal) return
+    if (live.apart || live.terminal) return
     if (canWait(live.state)) setWaiting(parkRun(metaRef.current, live.state, live.recording()))
     else if (!live.state.stand && live.state.wave > 0) bankRun(step(live.state, [{ type: 'abandon_run' }]).state)
   }
@@ -622,7 +647,7 @@ export default function App() {
 
   const respec = (id: MetaUpgradeId) => {
     const live = sessionRef.current
-    if (live.replaying || (!live.terminal && (live.state.wave > 0 || live.state.towers.length > 0))) return
+    if (live.apart || (!live.terminal && (live.state.wave > 0 || live.state.towers.length > 0))) return
     const result = respecKeystone(metaRef.current, id)
     if (result.ok) commitMeta(result.meta)
   }
@@ -921,9 +946,23 @@ export default function App() {
           <label>Replay position <input aria-label="Replay position" type="range" min={session.initial.tick} max={Math.max(session.initial.tick + 1, Number.isFinite(session.replayEndTick) ? session.replayEndTick : state.tick)} value={state.tick} onChange={e => { void session.seek(Number(e.target.value)) }} /></label>
           <span>{session.seeking ? 'Seeking…' : `${Math.floor(state.tick / 30)}s`} {session.initial.tick > 0 && '(checkpoint recording)'}</span>
           <div className="replay-checkpoints">{session.checkpoints.filter(c => c.wave > 0).map(c => <button key={c.tick} className="ghost-btn" onClick={() => { void session.seek(c.tick) }}>Wave {c.wave}</button>)}</div>
+          <button className="ghost-btn" data-testid="take-over" disabled={session.seeking || session.terminal} title="Play on from this moment yourself. Practice: it pays nothing and changes nothing." onClick={() => practise(session.takeOver())}>
+            Take over here
+          </button>
           <button className="ghost-btn" data-testid="exit-replay" onClick={exitReplay}>
             Exit replay
           </button>
+        </div>
+      )}
+      {session.whatIf && (
+        <div className="replay-banner" data-testid="what-if-banner">
+          <span>
+            {session.terminal
+              ? `The Spire falls again, on wave ${state.wave}.`
+              : `PRACTICE from wave ${session.whatIf.wave}. Nothing here is paid or kept.`}
+          </span>
+          <button className="ghost-btn" data-testid="what-if-again" onClick={() => practise(session.tryAgain())}>Start over</button>
+          <button className="ghost-btn" data-testid="what-if-leave" onClick={exitReplay}>Leave practice</button>
         </div>
       )}
       <header className="hud">
@@ -967,7 +1006,7 @@ export default function App() {
       <section className="battlefield-column" aria-label="Battlefield and wave planning">
       {!compactLandscape && scouting}
       {!selectedTower && <SideBrief place="board" state={state} tower={shopSelection ?? shopHover} enemy={focusedEnemy} preview={preview} />}
-      {!wideColumn && !selectedTower && !watching && <ContractBoard meta={meta} run={state} />}
+      {!wideColumn && !selectedTower && !session.apart && <ContractBoard meta={meta} run={state} />}
         <div className="battlefield-space">
       <main className={`board${shopSelection || abilitySelection ? ' placing' : ''}`}>
         <GameCanvas
@@ -1187,7 +1226,7 @@ export default function App() {
         </div>
       </footer>
       {!selectedTower && <SideBrief state={state} tower={shopSelection ?? shopHover} enemy={focusedEnemy} preview={preview} />}
-      {wideColumn && !selectedTower && !watching && <ContractBoard meta={meta} run={state} />}
+      {wideColumn && !selectedTower && !session.apart && <ContractBoard meta={meta} run={state} />}
       </div>
       {wideColumn && blessing}
       <div className={`combat-dock${Object.keys(state.abilities).length > 4 ? ' packed' : ''}`} aria-label="Combat action dock">
@@ -1324,6 +1363,7 @@ export default function App() {
           summary={summary}
           meta={meta}
           onWatchReplay={watchReplay}
+          onTryAgain={session.canTryAgain ? () => practise(session.tryAgain()) : undefined}
           replay={() => JSON.stringify(session.recording())}
           replayLink={async () => {
             const blob = await gzipBase64Url(JSON.stringify(session.recording()))

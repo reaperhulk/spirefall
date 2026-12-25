@@ -232,3 +232,50 @@ test('buying an upgrade during a replay keeps the replayed run out of the save',
   expect(await page.evaluate(() => window.__harness.getState().seed)).not.toBe('e2e-replay-save')
   expect(errors).toEqual([])
 })
+
+test('the wave that ended a run can be tried again, and pays nothing', async ({ page }) => {
+  const errors = await boot(page, 'e2e-try-again')
+  await page.evaluate(() => {
+    const h = window.__harness
+    h.dispatch({ type: 'start_wave' })
+    h.fastForward(300)
+  })
+  await expect(page.getByTestId('run-over')).toBeVisible()
+  const meta = () => page.evaluate(() => JSON.stringify(window.__harness.getMeta()))
+  const settled = await meta()
+
+  await page.getByTestId('try-again').click()
+  await expect(page.getByTestId('what-if-banner')).toContainText('PRACTICE from wave 1')
+  await expect(page.getByTestId('run-over')).not.toBeVisible()
+  // It is a battle like any other: it takes orders, and this time it is held.
+  await chooseTower(page, 'shop-arrow')
+  for (const [cx, cy] of await findBuildCells(page, 2)) await clickCell(page, cx, cy)
+  await page.evaluate(() => {
+    const h = window.__harness
+    h.fastForward(1)
+    h.dispatch({ type: 'start_wave' })
+    h.fastForward(120)
+  })
+  expect((await page.evaluate(() => window.__harness.snapshot())).wave).toBeGreaterThan(0)
+
+  // Losing it over again settles nothing either.
+  await page.evaluate(() => window.__harness.dispatch({ type: 'abandon_run' }))
+  await expect(page.getByTestId('what-if-banner')).toContainText('falls again')
+  await page.getByTestId('what-if-again').click()
+  await expect(page.getByTestId('what-if-banner')).toContainText('PRACTICE from wave 1')
+  expect((await page.evaluate(() => window.__harness.snapshot())).towers).toBe(0)
+  await page.getByTestId('what-if-leave').click()
+  await expect(page.getByTestId('run-over')).toBeVisible()
+  expect(await meta()).toBe(settled)
+
+  // A replay can be taken over in the middle.
+  await page.getByTestId('watch-replay').first().click()
+  await page.evaluate(() => { window.__harness.setSpeed(0) })
+  await page.getByTestId('take-over').click()
+  await expect(page.getByTestId('what-if-banner')).toBeVisible()
+  await page.reload()
+  await page.getByTestId('playfield').waitFor()
+  expect(await page.evaluate(() => window.__harness.getState().seed)).not.toBe('e2e-try-again')
+  expect(await meta()).toBe(settled)
+  expect(errors).toEqual([])
+})

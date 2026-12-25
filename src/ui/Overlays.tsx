@@ -380,6 +380,7 @@ export function RunOverOverlay({
   replay,
   replayLink,
   onWatchReplay,
+  onTryAgain,
   mapPref,
   onMapPref,
   trialPref,
@@ -404,6 +405,7 @@ export function RunOverOverlay({
   replay: () => string
   replayLink: () => Promise<string | null>
   onWatchReplay: () => void
+  onTryAgain?: (() => void) | undefined
   mapPref: string
   onMapPref: (v: string) => void
   trialPref: string
@@ -588,6 +590,12 @@ export function RunOverOverlay({
         )}
         {/* Why it ended comes before the numbers. */}
         <RunLessons built={towers.some((t) => !TOWERS[t.type].support)} summary={summary} owns={(tower) => metaLevel(meta, `unlock_${tower}`) > 0} />
+        {onTryAgain && (
+          <p className="try-again">
+            <button className="ghost-btn" data-testid="try-again" onClick={onTryAgain}>↺ Try that wave again</button>
+            <small>Practice, from the lull before it. It pays nothing and changes nothing.</small>
+          </p>
+        )}
         {summary.hpByWave.length >= 2 && <HpSparkline hp={fell ? [...summary.hpByWave, 0] : summary.hpByWave} />}
         {summary.finest && (
           <p className="finest-tower" data-testid="finest-tower">

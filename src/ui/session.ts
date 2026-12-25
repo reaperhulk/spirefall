@@ -99,6 +99,11 @@ export class GameSession {
   replayScript: LoggedCommand[] | null = null
   private scriptIndex = 0
   replayEndTick = Number.POSITIVE_INFINITY
+  // Non-null = practice: a moment of some run played over by hand. It takes
+  // orders like any run, but App settles and saves nothing of it.
+  whatIf: { wave: number; from: RunState } | null = null
+  // The last quiet moment, where a lost wave can be taken again.
+  private lull: RunState | null = null
   seeking = false
   private seekToken = 0
   checkpoints: { tick: number; wave: number; state: RunState }[] = []
@@ -143,6 +148,7 @@ export class GameSession {
     // A run opens on the name of its ground.
     if (!recording && initial.tick === 0) this.banner(initial.stand ? STANDS[initial.stand].name : BIOMES[initial.biome].name, initial.decree ? `Today: ${DECREES[initial.decree].name}` : getRunMap(initial).situation, '#e5c07b', 2800)
     this.checkpoints = [{ tick: this.initial.tick, wave: this.initial.wave, state: this.initial }]
+    if (initial.phase === 'build') this.lull = initial
   }
 
   // Restart the recording from the current state. For out-of-band edits
@@ -164,6 +170,27 @@ export class GameSession {
 
   get replaying(): boolean {
     return this.replayScript !== null
+  }
+
+  /** Not the player's own run: watched, or played for practice. */
+  get apart(): boolean {
+    return this.replaying || this.whatIf !== null
+  }
+
+  // Take the reins of this very moment, in a session of its own.
+  takeOver(from: RunState = this.state): GameSession {
+    const start = JSON.parse(JSON.stringify(from)) as RunState
+    const session = new GameSession(start)
+    session.whatIf = { wave: start.phase === 'build' ? start.wave + 1 : start.wave, from }
+    return session
+  }
+
+  get canTryAgain(): boolean { return this.lull !== null }
+
+  /** The wave that ended this run, from the lull before it; null if that is lost to a reload. */
+  tryAgain(): GameSession | null {
+    const from = this.whatIf?.from ?? this.lull
+    return from ? this.takeOver(from) : null
   }
 
   // A spectator session that replays this run from tick 0: same initial
@@ -293,6 +320,7 @@ export class GameSession {
     const result = step(this.state, commands)
     this.prev = this.state
     this.state = result.state
+    if (result.events.some(e => e.type === 'wave_cleared') && this.state.phase === 'build') this.lull = this.state
     if (result.events.some(e => e.type === 'wave_started') && !this.checkpoints.some(c => c.tick === this.state.tick)) {
       this.checkpoints.push({ tick: this.state.tick, wave: this.state.wave, state: this.state })
       this.checkpoints.sort((a,b) => a.tick-b.tick)
