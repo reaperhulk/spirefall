@@ -144,7 +144,7 @@ describe('wave boons', () => {
     expect(draggedMoved).toBeLessThan(plainMoved)
   })
 
-  it('Clear Air: every tower sees a tenth farther, and Keen Edge cuts oftener', () => {
+  it('Clear Air: every tower sees farther, and Keen Edge cuts oftener', () => {
     const s = createRun(createMeta(), 'boon-lab', 'verdant')
     const map = getRunMap(s)
     const tower: Tower = { id: 1, type: 'arrow', tier: 1, spec: null, enhance: 0, cell: { cx: 3, cy: 3 }, cooldown: 0, targeting: 'first', kills: 0, damageDealt: 0, shots: 0 }

@@ -1,11 +1,11 @@
 {
   "glassforge-active": {
-    "ticks": 13404,
+    "ticks": 13213,
     "wavesCleared": 18,
-    "kills": 1244,
+    "kills": 1240,
     "outcome": "defeat",
     "sparks": 715,
-    "stateHash": "27f9556a"
+    "stateHash": "7d7f0926"
   },
   "afk-fresh": {
     "ticks": 211,
@@ -40,12 +40,12 @@
     "stateHash": "54194a7a"
   },
   "active-fresh": {
-    "ticks": 8522,
+    "ticks": 8379,
     "wavesCleared": 15,
-    "kills": 821,
+    "kills": 811,
     "outcome": "defeat",
-    "sparks": 544,
-    "stateHash": "ca3d5dbe"
+    "sparks": 543,
+    "stateHash": "a81e9b05"
   },
   "active-rich": {
     "ticks": 13159,
@@ -53,6 +53,6 @@
     "kills": 1165,
     "outcome": "defeat",
     "sparks": 662,
-    "stateHash": "574b5c9e"
+    "stateHash": "225152b3"
   }
 }
