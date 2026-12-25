@@ -3,7 +3,7 @@ import { RunLessons } from './RunLessons'
 import { useEffect, useRef, useState } from 'react'
 import { drawRunCard, challengeLink } from './runCard'
 import { CATACLYSMS, CRUCIBLE_HP_PCT_PER_RANK, CRUCIBLE_SPARK_PCT_PER_RANK, crucibleTiersAt, ENEMIES, RELIC_SEALS, RELICS, SPARKS_FRONTIER_BONUS, TOWERS, TRIAL_IDS, TRIALS } from '../data/content'
-import { BIOME_IDS, BIOMES, biomeUnlocked } from '../data/biomes'
+import { BIOME_IDS, BIOMES, biomeUnlocked, type BiomeId } from '../data/biomes'
 import { ASCEND_KEEP_PCT, EMBER_LEGACY_KEEP_PCT_PER_LEVEL, EMBER_SPARKS_PER_ASH, EMBER_TREE, EMBERS_PER_VICTORY, type EmberUpgradeId } from '../data/emberTree'
 import {
   branchNodes,
@@ -11,6 +11,7 @@ import {
   BRANCH_GATES,
   BRANCH_NAMES,
   META_BRANCHES,
+  META_TREE,
   metaNode,
   metaNodeEffect,
 } from '../data/metaTree'
@@ -384,6 +385,11 @@ export function RunOverOverlay({
   reducedMotion: boolean
 }) {
   const victory = summary.outcome === 'victory'
+  const chosenTrials = TRIAL_IDS.filter((t) => trialPref.split(',').includes(t))
+  const buyable = META_TREE.filter((node) => {
+    const cost = metaUpgradeCost(meta, node.id)
+    return cost !== null && meta.sparks >= cost && isNodeUnlocked(meta, node.id) && keystoneConflict(meta, node.id) === null
+  }).length
   // The screen carries three jobs — reading the result, spending sparks,
   // configuring the next run — each gets a tab instead of one long scroll.
   const [tab, setTab] = useState<'result' | 'tree' | 'next'>('result')
@@ -495,6 +501,7 @@ export function RunOverOverlay({
               }}
             >
               {label}
+              {id === 'tree' && buyable > 0 && <span className="tab-badge" data-testid="tree-buyable" title={`${buyable} upgrades you can afford`}>{buyable}</span>}
             </button>
           ))}
         </div>
@@ -628,23 +635,25 @@ export function RunOverOverlay({
               ))}
             </select>
           </label>
-          <label className="map-pick">
-            Trials — stack any; hardship compounds, so does the payout
-            <select
-              data-testid="trial-select"
-              multiple
-              size={TRIAL_IDS.length}
-              value={trialPref.split(',').filter(Boolean)}
-              onChange={(e) => onTrialPref(Array.from(e.target.selectedOptions, (o) => o.value).join(','))}
-              title="Opt-in handicaps that pay bonus sparks. Select several to stack. Daily runs ignore trials."
-            >
-              {TRIAL_IDS.map((t) => (
-                <option key={t} value={t}>
-                  {TRIALS[t].name} (+{TRIALS[t].sparkBonusPct}% ✦) — {TRIALS[t].description}
-                </option>
-              ))}
-            </select>
-          </label>
+          <fieldset className="trial-picks" data-testid="trial-select">
+            <legend>Trials — opt-in hardship for more Sparks; stack any (daily runs ignore them)</legend>
+            {TRIAL_IDS.map((t) => {
+              const on = chosenTrials.includes(t)
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  className={`trial-pick${on ? ' on' : ''}`}
+                  data-testid={`trial-${t}`}
+                  aria-pressed={on}
+                  onClick={() => onTrialPref(TRIAL_IDS.filter((id) => (id === t ? !on : chosenTrials.includes(id))).join(','))}
+                >
+                  <b>{TRIALS[t].name}</b> <em>+{TRIALS[t].sparkBonusPct}% ✦</em>
+                  <span>{TRIALS[t].description}</span>
+                </button>
+              )
+            })}
+          </fieldset>
           {crucibleUnlocked(meta) > 0 && (
             <label className="map-pick">
               Crucible rank — win at a rank to open the next
@@ -687,8 +696,13 @@ export function RunOverOverlay({
                 .join(' · ')}
             </span>
           )}
+        </div>
+        )}
+        </div>
+        {/* Always in reach: nobody should have to find a tab to play again. */}
+        <div className="run-over-actions">
           <button className="primary-btn" onClick={onNextRun} data-testid="next-run">
-            Begin next run
+            Begin next run <kbd className="key-hint">Space</kbd>
           </button>
           <button
             className="ghost-btn"
@@ -698,10 +712,15 @@ export function RunOverOverlay({
               victory ? 'you just conquered' : 'just beat you'
             } — same layout, same waves${summary.trials.length > 0 ? ', same trials' : ''}. Spire Tree purchases still apply: same wall, stronger you.`}
           >
-            ⚔ Rematch — same battlefield
+            ⚔ Rematch
           </button>
-        </div>
-        )}
+          <span className="run-over-setup" data-testid="next-run-setup">
+            {[
+              mapPref === 'random' || !(mapPref in BIOMES) ? 'Random biome' : BIOMES[mapPref as BiomeId].name,
+              ...(chosenTrials.length > 0 ? [`${chosenTrials.length} trial${chosenTrials.length > 1 ? 's' : ''} (+${chosenTrials.reduce((sum, t) => sum + TRIALS[t].sparkBonusPct, 0)}% ✦)`] : []),
+              ...(chosenCrucible(meta) > 0 ? [`Crucible ${chosenCrucible(meta)}`] : []),
+            ].join(' · ')}
+          </span>
         </div>
       </div>
     </div>

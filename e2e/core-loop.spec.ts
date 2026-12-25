@@ -149,7 +149,7 @@ test('the rogue-lite loop closes in the browser: defeat → sparks → spire tre
   await page.getByTestId('buy-starting_gold').click()
   await page.getByTestId('tab-next').click()
   await page.getByTestId('map-select').selectOption('verdant')
-  await page.getByTestId('trial-select').selectOption('glass_spire')
+  await page.getByTestId('trial-glass_spire').click()
   await page.getByTestId('next-run').click()
   expect(await page.evaluate(() => window.__harness.getState().biome)).toBe('verdant')
   const trialState = await page.evaluate(() => {
@@ -169,7 +169,9 @@ test('the rogue-lite loop closes in the browser: defeat → sparks → spire tre
   await page.evaluate(() => window.__harness.dispatch({ type: 'abandon_run' }))
   await expect(page.getByTestId('run-over')).toBeVisible()
   await page.getByTestId('tab-next').click()
-  await page.getByTestId('trial-select').selectOption(['blackout', 'iron_horde'])
+  await page.getByTestId('trial-glass_spire').click() // off again
+  await page.getByTestId('trial-blackout').click()
+  await page.getByTestId('trial-iron_horde').click()
   await page.getByTestId('next-run').click()
   expect((await page.evaluate(() => window.__harness.getState().trials)).sort()).toEqual(['blackout', 'iron_horde'])
   await expect(page.getByTestId('blackout-report')).toBeVisible()
