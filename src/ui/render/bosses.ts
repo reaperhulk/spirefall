@@ -2,6 +2,7 @@
 // fight walked in before reading a word. Drawn around the origin; `r` is the
 // body radius the hit rings and health bar are laid out against.
 import type { EnemyType } from '../../engine/types'
+import { mix } from './creatures'
 import { circle, ellipse, glow, hexToRgba } from './primitives'
 
 export interface BossPose {
@@ -14,6 +15,15 @@ export interface BossPose {
 }
 
 const DARK = '#160a16'
+
+// Lit from the crest, falling off to a dark flank: gives the big bodies weight.
+function lit(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, r: number): CanvasGradient {
+  const g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r)
+  g.addColorStop(0, mix(color, '#ffffff', 0.4))
+  g.addColorStop(0.45, color)
+  g.addColorStop(1, mix(color, DARK, 0.55))
+  return g
+}
 
 function poly(ctx: CanvasRenderingContext2D, points: readonly (readonly [number, number])[], r: number): void {
   ctx.beginPath()
@@ -43,7 +53,7 @@ function spirebreaker(ctx: CanvasRenderingContext2D, { heading, r, phase, color 
   ctx.fillStyle = DARK
   ellipse(ctx, -0.15 * r, 0, r * 1.02, r * 0.86)
   ctx.fill()
-  ctx.fillStyle = color
+  ctx.fillStyle = lit(ctx, color, 0.05 * r, 0, r * 1.05)
   ellipse(ctx, -0.15 * r, 0, r * 0.92, r * 0.76)
   ctx.fill()
   ctx.strokeStyle = DARK
@@ -84,7 +94,7 @@ function gravemind(ctx: CanvasRenderingContext2D, { heading, r, phase, t, color,
   const lobes = [[0.35, -0.38, 0.52], [0.35, 0.38, 0.52], [-0.3, -0.42, 0.55], [-0.3, 0.42, 0.55], [0.02, 0, 0.66]] as const
   ctx.fillStyle = DARK
   for (const [x, y, s] of lobes) { circle(ctx, x * r, y * r, (s + 0.09) * r * throb); ctx.fill() }
-  ctx.fillStyle = color
+  ctx.fillStyle = lit(ctx, color, 0.05 * r, 0, r * 1.05)
   for (const [x, y, s] of lobes) { circle(ctx, x * r, y * r, s * r * throb); ctx.fill() }
   ctx.strokeStyle = 'rgba(30, 6, 16, 0.75)'
   ctx.lineWidth = 1.6
@@ -126,8 +136,9 @@ function stormcaller(ctx: CanvasRenderingContext2D, { heading, r, phase, t, colo
   ctx.moveTo(-0.6 * r, 0)
   ctx.quadraticCurveTo(-1.3 * r, Math.sin(phase) * 0.35 * r, -1.9 * r, 0)
   ctx.stroke()
+  const wing = lit(ctx, color, 0.2 * r, 0, r * 1.75)
   for (const side of [-1, 1]) {
-    ctx.fillStyle = color
+    ctx.fillStyle = wing
     poly(ctx, [[0.75, side * 0.12], [0.1, side * 1.55 * beat], [-0.35, side * 1.75 * beat], [-0.2, side * 1.0 * beat], [-0.6, side * 0.95 * beat], [-0.75, side * 0.2]], r)
     ctx.fill()
     ctx.strokeStyle = 'rgba(70, 42, 8, 0.7)'
@@ -164,7 +175,7 @@ function veilwarden(ctx: CanvasRenderingContext2D, { heading, r, phase, t, color
   for (let i = 2; i >= 0; i--) {
     const drift = Math.sin(phase * 0.7 + i) * 0.14
     ctx.globalAlpha = base * (0.28 + (2 - i) * 0.22)
-    ctx.fillStyle = color
+    ctx.fillStyle = i === 0 ? lit(ctx, color, 0.1 * r, 0, r * 1.6) : color
     ctx.beginPath()
     ctx.moveTo((0.75 - i * 0.1) * r, 0)
     ctx.bezierCurveTo(0.4 * r, -1.25 * r, -0.7 * r, -1.0 * r, (-1.25 - i * 0.3) * r, (-0.75 + drift) * r)
@@ -194,7 +205,7 @@ function blightmother(ctx: CanvasRenderingContext2D, { r, phase, t, color }: Bos
     ctx.fillStyle = DARK
     ellipse(ctx, 0.75 * r * breathe, 0, r * 0.5, r * 0.36)
     ctx.fill()
-    ctx.fillStyle = color
+    ctx.fillStyle = lit(ctx, color, 0.85 * r, 0, r * 0.6)
     ellipse(ctx, 0.75 * r * breathe, 0, r * 0.43, r * 0.29)
     ctx.fill()
     ctx.strokeStyle = 'rgba(20, 45, 14, 0.8)'

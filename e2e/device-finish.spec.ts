@@ -46,7 +46,8 @@ test('paused scenes stop drawing but a placement cursor still updates', async ({
   // Desktop sizing also reserves height for the HUD and wave planning.
   expect((await page.getByTestId('playfield').boundingBox())!.width).toBeGreaterThanOrEqual(500)
   await page.getByRole('button',{name:'Pause',exact:true}).click()
-  await page.waitForTimeout(1100)
+  // The opening title (2.8s) finishes on a paused board; then nothing moves.
+  await page.waitForTimeout(3200)
   await page.evaluate(() => (window.__harness as GameHarness).resetPerformance())
   await expect.poll(() => page.evaluate(() => (window.__harness as GameHarness).getPerformance().idleFrame?.samples ?? 0)).toBeGreaterThan(20)
   expect(await page.evaluate(() => (window.__harness as GameHarness).getPerformance().render?.samples ?? 0)).toBeLessThan(3)

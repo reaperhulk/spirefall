@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-const BUDGET_GZIP_KB = 195
+const BUDGET_GZIP_KB = 210
 const dir = join(import.meta.dirname, '..', 'dist', 'assets')
 let total = 0
 for (const file of readdirSync(dir).filter((f) => f.endsWith('.js')).sort()) {

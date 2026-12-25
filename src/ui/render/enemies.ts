@@ -6,31 +6,36 @@ import { getRunMap } from '../../engine/mapgen'
 import { ENEMIES, EXECUTE_THRESHOLD_PCT } from '../../data/content'
 import type { Enemy, EnemyType, Vec } from '../../engine/types'
 import { drawBossBody } from './bosses'
+import { drawCreatureBody } from './creatures'
 import type { GameSession } from '../session'
 import { settings } from '../settings'
-import { animTime, circle, drawStar, easeOutBack, ellipse, glow, px, roundRect } from './primitives'
+import { animTime, circle, drawStar, easeOutBack, ellipse, glow, px } from './primitives'
 import { CHAMPION_COLORS, COLORS, enemyColor } from './theme'
+// Walk cycles per unit of gait: small things scurry, heavy things tread.
+const PACE: Partial<Record<EnemyType, number>> = {
+  runner: 2, swarmling: 2.3, splitling: 2.3, brute: 0.9, flier: 3.1, wraith: 1.4, carrier: 1.3, sapper: 2, herald: 1.6,
+}
 const ENEMY_RADIUS: Record<string, number> = {
-  runner: 8,
-  swarmling: 5,
-  brute: 12,
-  shieldbearer: 10,
-  flier: 7,
-  healer: 10,
-  splitter: 9,
-  splitling: 5,
-  wraith: 8,
-  carrier: 13,
-  sapper: 9,
-  herald: 11,
-  goldback: 11,
-  boss: 16,
-  boss2: 16,
-  boss3: 15,
-  boss4: 17,
-  boss5: 18,
-  boss6: 18,
-  boss_final: 22,
+  runner: 10,
+  swarmling: 6.5,
+  brute: 14,
+  shieldbearer: 12.5,
+  flier: 9.5,
+  healer: 12.5,
+  splitter: 12.5,
+  splitling: 6.5,
+  wraith: 11,
+  carrier: 17,
+  sapper: 11.5,
+  herald: 12.5,
+  goldback: 12,
+  boss: 24,
+  boss2: 24,
+  boss3: 22,
+  boss4: 24,
+  boss5: 24,
+  boss6: 24,
+  boss_final: 30,
 }
 
 
@@ -88,7 +93,7 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
     // Spawn pop-in: new arrivals scale up with a little overshoot.
     if (!firstSeen.has(e.id)) firstSeen.set(e.id, wallNow)
     const popAge = (wallNow - firstSeen.get(e.id)!) / 220
-    const pop = popAge < 1 && !settings.reducedMotion ? 0.4 + 0.6 * easeOutBack(popAge) : 1
+    const pop = popAge < 1 && !settings.reducedMotion && session.speed > 0 ? 0.4 + 0.6 * easeOutBack(popAge) : 1
 
     // Ground shadow anchors every walker to the field (airborne enemies —
     // fliers, Stormcaller, Zephyrhost — draw their own, smaller and offset;
@@ -208,12 +213,20 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
         ctx.globalAlpha = 1
       }
     }
-    // Small threats stay plain. Heavy creatures get corner brackets;
-    // imminent leaks get an arrow, so urgency does not depend on hue.
-    if (e.type.startsWith('boss') || ENEMIES[e.type].elite) {
-      ctx.strokeStyle = e.type.startsWith('boss') ? '#ffe6ad' : '#f0bccb'
+    // Elites carry a pair of corner ticks (Snipers hunt them); a guardian's
+    // size says it already. Imminent leaks get an arrow, so urgency does not
+    // depend on hue.
+    if (ENEMIES[e.type].elite && !e.type.startsWith('boss')) {
+      ctx.strokeStyle = '#f0bccb'
       ctx.lineWidth = 1.5
-      for (const side of [-1,1]) { ctx.beginPath();ctx.moveTo(x+side*(r+4),y-4);ctx.lineTo(x+side*(r+4),y-r-3);ctx.lineTo(x+side*(r-1),y-r-3);ctx.stroke() }
+      ctx.beginPath()
+      for (const side of [-1, 1]) {
+        ctx.moveTo(x + side * (r + 4), y - r + 3)
+        ctx.lineTo(x + side * (r + 4), y - r - 3)
+        ctx.lineTo(x + side * (r - 1), y - r - 3)
+      }
+      ctx.stroke()
+      ctx.lineWidth = 1
     }
     if ((e.pos.x-(spire.cx*1000+500))**2+(e.pos.y-(spire.cy*1000+500))**2 < 2500**2) {
       ctx.fillStyle = '#fff0d0';ctx.beginPath();ctx.moveTo(x-4,y-r-14);ctx.lineTo(x+4,y-r-14);ctx.lineTo(x,y-r-9);ctx.closePath();ctx.fill()
@@ -229,14 +242,14 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
     // Defense stats are worn openly: ⛨N = shield (hits ≤ N bounce),
     // ▣N = armor (every hit loses N, min 1 lands).
     if (e.shield > 0 || e.armor > 0) {
-      ctx.font = 'bold 8px ui-monospace, monospace'
+      ctx.font = '700 9px "Segoe UI", system-ui, sans-serif'
       ctx.textAlign = 'center'
       const parts: string[] = []
       if (e.shield > 0) parts.push(`⛨${e.shield}`)
       if (e.armor > 0) parts.push(`▣${e.armor}`)
       // Give the ice-stack diamonds their own row. Outline the lettering
       // so a shield value remains legible over pale terrain and other foes.
-      const baseline = y + r + ((e.frostStacks ?? 0) > 0 ? 18 : 9)
+      const baseline = y + r * (e.type.startsWith('boss') ? 1.35 : 1) + ((e.frostStacks ?? 0) > 0 ? 18 : 9)
       const label = parts.join(' ')
       ctx.strokeStyle = '#101522'
       ctx.lineWidth = 2.5
@@ -249,13 +262,14 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, session: GameSession,
     // HP bar: color tells the story at a glance — green, amber, then red.
     if (e.hp < e.maxHp) {
       const bw = r * 2
+      const by = y - r * (e.type.startsWith('boss') ? 1.45 : 1) - 6 // clear of a guardian's crest
       const frac = e.hp / e.maxHp
       ctx.fillStyle = 'rgba(0, 0, 0, 0.55)'
-      ctx.fillRect(x - r - 0.5, y - r - 6.5, bw + 1, 4)
+      ctx.fillRect(x - r - 0.5, by - 0.5, bw + 1, 4)
       ctx.fillStyle = COLORS.hpBack
-      ctx.fillRect(x - r, y - r - 6, bw, 3)
+      ctx.fillRect(x - r, by, bw, 3)
       ctx.fillStyle = frac > 0.5 ? COLORS.hpFill : frac > 0.25 ? '#e0af68' : '#db4b4b'
-      ctx.fillRect(x - r, y - r - 6, bw * frac, 3)
+      ctx.fillRect(x - r, by, bw * frac, 3)
     }
 
     // A reticle marks the creature the side brief is describing.
@@ -299,188 +313,60 @@ function drawCreature(
   e: Creature,
   { heading, r, phase, t: t0, color }: { heading: number; r: number; phase: number; t: number; color: string },
 ): void {
+  const cycle = phase * (PACE[e.type] ?? 1)
   switch (e.type) {
-    case 'runner':
-      drawWalker(ctx, heading, r, phase, color)
-      break
-    case 'swarmling':
-    case 'splitling': {
-      // Small skitterers: quick lateral wiggle + antennae.
-      const wiggle = Math.sin(phase * 2.3) * 1.5
-      ctx.rotate(heading)
-      ctx.translate(0, wiggle)
-      ctx.fillStyle = color
-      ellipse(ctx, 0, 0, r * 1.15, r * 0.85)
-      ctx.fill()
-      ctx.strokeStyle = color
-      ctx.beginPath()
-      ctx.moveTo(r * 0.8, -1)
-      ctx.lineTo(r * 1.7, -3 + Math.sin(phase * 2.3) * 1)
-      ctx.moveTo(r * 0.8, 1)
-      ctx.lineTo(r * 1.7, 3 + Math.cos(phase * 2.3) * 1)
-      ctx.stroke()
-      break
-    }
-    case 'brute': {
-      // Heavy stomper: squash-and-stretch on a slow cycle, shoulder plates.
-      const stomp = 1 + 0.07 * Math.sin(phase * 0.7)
-      ctx.rotate(heading)
-      ctx.scale(stomp, 2 - stomp)
-      ctx.fillStyle = color
-      roundRect(ctx, -r, -r * 0.85, r * 2, r * 1.7, 4)
-      ctx.fill()
-      ctx.fillStyle = '#7a2a2a'
-      ctx.fillRect(-r * 0.7, -r * 0.85, r * 0.5, r * 1.7) // back plate
-      ctx.fillStyle = '#0b0e14'
-      ctx.fillRect(r * 0.35, -r * 0.4, r * 0.35, r * 0.8) // visor
-      break
-    }
-    case 'shieldbearer': {
-      ctx.rotate(heading)
-      const sway = Math.sin(phase) * 0.08
-      ctx.rotate(sway)
-      ctx.fillStyle = color
-      circle(ctx, 0, 0, r * 0.85)
-      ctx.fill()
-      // The shield itself: a thick arc held toward the direction of travel.
-      ctx.strokeStyle = '#ffffff'
-      ctx.lineWidth = 3
-      ctx.beginPath()
-      ctx.arc(0, 0, r + 1.5, -Math.PI / 2.6, Math.PI / 2.6)
-      ctx.stroke()
-      ctx.lineWidth = 1
-      break
-    }
-    case 'flier': {
-      // Airborne: bobbing body, flapping wings, shadow on the ground below.
-      const flap = Math.sin(phase * 3.1)
-      const hover = Math.sin(phase * 0.9) * 1.5
+    case 'flier':
+      // Airborne: the shadow stays on the ground while the body bobs over it.
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
-      ellipse(ctx, 2, 6, r * 0.9, r * 0.35) // ground shadow
+      ellipse(ctx, 3, r * 0.95, r * 0.9, r * 0.32)
       ctx.fill()
-      ctx.translate(0, hover - 2)
+      ctx.translate(0, Math.sin(phase * 0.9) * 1.5 - 3)
       ctx.rotate(heading)
-      ctx.fillStyle = color
-      for (const side of [-1, 1]) {
-        ctx.beginPath() // wings
-        ctx.moveTo(-r * 0.2, 0)
-        ctx.lineTo(-r * 0.9, side * r * (0.9 + 0.55 * flap))
-        ctx.lineTo(r * 0.25, side * r * 0.3)
-        ctx.closePath()
-        ctx.fill()
-      }
-      ellipse(ctx, 0, 0, r * 1.05, r * 0.5)
-      ctx.fill()
-      ctx.fillStyle = '#0b0e14'
-      circle(ctx, r * 0.55, 0, 1.4) // eye
-      ctx.fill()
+      drawCreatureBody(ctx, e.type, r, color, cycle)
       break
-    }
     case 'healer': {
-      // Robed mender: slow glide, pulsing halo.
       const pulse = (t0 * 0.05 + e.id) % 1
       ctx.strokeStyle = color
       ctx.globalAlpha = 0.5 * (1 - pulse)
-      circle(ctx, 0, 0, r + 2 + pulse * 6)
+      circle(ctx, 0, 0, r + 2 + pulse * 7)
       ctx.stroke()
       ctx.globalAlpha = 1
       ctx.rotate(heading)
-      ctx.fillStyle = color
-      ellipse(ctx, 0, 0, r * 1.05, r * 0.9)
-      ctx.fill()
-      ctx.rotate(-heading)
-      ctx.fillStyle = '#0b0e14'
-      ctx.fillRect(-1.5, -5, 3, 10)
-      ctx.fillRect(-5, -1.5, 10, 3)
+      drawCreatureBody(ctx, e.type, r, color, cycle)
+      glow(ctx, r * 1.18, r * 0.65, r * 0.7, color, 0.6)
       break
     }
-    case 'splitter': {
-      // A blob barely holding together: two cores jiggling inside.
-      const jiggle = Math.sin(phase * 1.6) * r * 0.22
+    case 'wraith':
+      ctx.globalAlpha = e.phased ? 0.3 : 0.92
       ctx.rotate(heading)
-      ctx.fillStyle = color
-      ellipse(ctx, 0, 0, r * (1.05 + 0.06 * Math.sin(phase)), r * (0.95 - 0.06 * Math.sin(phase)))
-      ctx.fill()
-      ctx.fillStyle = enemyColor('splitling')
-      circle(ctx, -r * 0.35, jiggle, r * 0.32)
-      ctx.fill()
-      circle(ctx, r * 0.35, -jiggle, r * 0.32)
-      ctx.fill()
-      break
-    }
-    case 'wraith': {
-      // A ghost: wispy body with a trailing tail, translucent while phased.
-      const wisp = Math.sin(phase * 1.4)
-      ctx.globalAlpha = e.phased ? 0.3 : 0.9
-      ctx.rotate(heading)
-      ctx.fillStyle = color
-      ellipse(ctx, 0, 0, r * 1.1, r * 0.7)
-      ctx.fill()
-      ctx.beginPath() // tail
-      ctx.moveTo(-r * 0.6, 0)
-      ctx.quadraticCurveTo(-r * 1.6, wisp * r * 0.6, -r * 2.1, wisp * r * 0.2)
-      ctx.strokeStyle = color
-      ctx.lineWidth = 2
-      ctx.stroke()
-      ctx.lineWidth = 1
-      ctx.fillStyle = '#0b0e14'
-      circle(ctx, r * 0.5, 0, 1.5)
-      ctx.fill()
+      drawCreatureBody(ctx, e.type, r, color, cycle)
       ctx.globalAlpha = 1
       break
-    }
     case 'carrier': {
-      // Broodmother: a swollen sac-laden body; the sacs swell as the next
-      // brood nears hatching.
-      const hatch = 1 - e.broodCooldown / (ENEMIES[e.type].brood?.everyTicks ?? 90)
+      // Her sacs swell as the next brood nears hatching.
+      const hatch = Math.max(0, Math.min(1, 1 - e.broodCooldown / (ENEMIES[e.type].brood?.everyTicks ?? 90)))
       ctx.rotate(heading)
-      ctx.fillStyle = color
-      ellipse(ctx, 0, 0, r * 1.15, r * 0.9)
-      ctx.fill()
-      ctx.fillStyle = enemyColor('swarmling')
-      for (const [ox, oy] of [
-        [-r * 0.45, -r * 0.3],
-        [-r * 0.1, r * 0.35],
-        [r * 0.4, -r * 0.15],
-      ] as const) {
-        circle(ctx, ox, oy, r * (0.18 + 0.14 * Math.max(0, Math.min(1, hatch))))
+      drawCreatureBody(ctx, e.type, r, color, cycle)
+      for (const [ox, oy] of [[-0.75, -0.32], [-0.2, -0.42], [-0.72, 0.34], [-0.18, 0.4]] as const) {
+        ctx.fillStyle = '#4a1f2c'
+        circle(ctx, ox * r, oy * r, r * (0.17 + 0.09 * hatch))
+        ctx.fill()
+        ctx.fillStyle = enemyColor('swarmling')
+        circle(ctx, ox * r, oy * r, r * (0.1 + 0.11 * hatch))
         ctx.fill()
       }
-      ctx.fillStyle = '#0b0e14'
-      circle(ctx, r * 0.8, 0, 1.8)
-      ctx.fill()
       break
     }
     case 'sapper': {
-      // A stooped miner, the next charge sparking on its back as it nears
-      // the throw.
-      const swing = Math.sin(phase * 2)
-      const ready = 1 - (e.jamCooldown ?? 0) / (ENEMIES.sapper.jam?.everyTicks ?? 120)
+      // The next charge winds up on its back as it nears the throw.
+      const ready = Math.max(0, Math.min(1, 1 - (e.jamCooldown ?? 0) / (ENEMIES.sapper.jam?.everyTicks ?? 120)))
       ctx.rotate(heading)
-      ctx.strokeStyle = color
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      for (const side of [-1, 1]) {
-        ctx.moveTo(-r * 0.1, side * r * 0.4)
-        ctx.lineTo(side * swing * r * 0.45, side * r * 1.0)
-      }
-      ctx.stroke()
-      ctx.fillStyle = color
-      ellipse(ctx, 0, 0, r * 0.95, r * 0.75)
-      ctx.fill()
-      ctx.fillStyle = '#5b4526' // hard hat brim and lamp
-      circle(ctx, r * 0.45, 0, r * 0.5)
-      ctx.fill()
-      ctx.fillStyle = '#fff6cf'
-      circle(ctx, r * 0.85, 0, r * 0.18)
-      ctx.fill()
-      ctx.fillStyle = '#1b2030' // the charge
-      circle(ctx, -r * 0.65, 0, r * 0.55)
-      ctx.fill()
+      drawCreatureBody(ctx, e.type, r, color, cycle)
+      glow(ctx, r * 1.0, 0, r * 0.75, '#fff2b0', 0.4)
       ctx.strokeStyle = '#9fd8ff'
-      ctx.lineWidth = 1.4
+      ctx.lineWidth = 1.8
       ctx.beginPath()
-      ctx.arc(-r * 0.65, 0, r * 0.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, ready)))
+      ctx.arc(-r * 0.6, 0, r * 0.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ready)
       ctx.stroke()
       ctx.lineWidth = 1
       break
@@ -528,8 +414,7 @@ function drawCreature(
       break
     }
     case 'herald': {
-      // A drummer-general: war banner over the shoulder, curled horn ahead,
-      // and the reach of its call breathing on the ground.
+      // A drummer-general, its war banner over the shoulder and the reach of its call breathing on the ground.
       ctx.strokeStyle = color
       for (const beat of [0, 0.5]) {
         const age = (t0 * 0.012 + beat) % 1
@@ -540,25 +425,7 @@ function drawCreature(
       ctx.globalAlpha = 1
       ctx.save()
       ctx.rotate(heading)
-      const swing = Math.sin(phase * 1.6)
-      ctx.lineWidth = 2.4
-      ctx.beginPath()
-      for (const side of [-1, 1]) {
-        ctx.moveTo(-r * 0.2, side * r * 0.5)
-        ctx.lineTo(side * swing * r * 0.4 - r * 0.1, side * r * 1.05)
-      }
-      ctx.stroke()
-      ctx.fillStyle = color
-      ellipse(ctx, 0, 0, r * 0.95, r * 0.8)
-      ctx.fill()
-      ctx.fillStyle = '#7a3014'
-      ellipse(ctx, -r * 0.25, 0, r * 0.5, r * 0.62)
-      ctx.fill()
-      ctx.strokeStyle = '#ffe3b0' // the horn
-      ctx.lineWidth = 3
-      ctx.beginPath()
-      ctx.arc(r * 0.75, r * 0.35, r * 0.55, Math.PI * 1.1, Math.PI * 1.95)
-      ctx.stroke()
+      drawCreatureBody(ctx, e.type, r, color, cycle)
       ctx.restore()
       // The banner stands upright whichever way it marches.
       ctx.strokeStyle = '#d9c6a5'
@@ -608,7 +475,8 @@ function drawCreature(
         const hatch = brood ? Math.max(0, Math.min(1, 1 - e.broodCooldown / brood.everyTicks)) : 0
         if (drawBossBody(ctx, e.type, { heading, r, phase, t: t0, color, hatch })) break
       }
-      drawWalker(ctx, heading, r, phase, color)
+      ctx.rotate(heading)
+      drawCreatureBody(ctx, e.type, r, color, cycle)
       break
   }
 }
@@ -626,25 +494,6 @@ export function drawEnemyPortrait(ctx: CanvasRenderingContext2D, type: EnemyType
     { heading: 0, r, phase: 0.6, t: 8, color: enemyColor(type) },
   )
   ctx.restore()
-}
-
-
-// The dense-scene profile identified walkers as the largest draw pass.
-// Share one rotation/sine between legs and body under the caller's saved
-// transform, and reuse leg geometry instead of allocating four tuples per foe.
-const LEG_POSES = [[0.45,1,1],[0.45,-1,1],[-0.45,1,-1],[-0.45,-1,1]] as const
-function drawWalker(ctx:CanvasRenderingContext2D, heading:number, r:number, phase:number, color:string): void {
-  ctx.rotate(heading)
-  const swing = Math.sin(phase * 2)
-  ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath()
-  for (const [ox,side,dir] of LEG_POSES) {
-    ctx.moveTo(ox*r,side*r*0.4)
-    ctx.lineTo(ox*r+dir*swing*r*0.5,side*r*0.95)
-  }
-  ctx.stroke(); ctx.lineWidth = 1
-  ctx.fillStyle = color
-  ellipse(ctx,0,0,r*1.2,r*0.75*(1+0.08*swing));ctx.fill()
-  ctx.fillStyle = '#0b0e14';circle(ctx,r*0.65,0,1.6);ctx.fill()
 }
 
 

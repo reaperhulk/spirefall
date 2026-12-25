@@ -12,7 +12,7 @@ import type { RunState } from '../engine/types'
 import type { GameSession } from './session'
 import { drawEffects } from './render/effects'
 import { drawEnemies } from './render/enemies'
-import { animTime, circle, ellipse, glow, px } from './render/primitives'
+import { animTime, circle, ellipse, glow, hexToRgba, px, roundRect } from './render/primitives'
 import { drawDecals, drawBridges, terrainLayer } from './render/terrain'
 import { CELL_PX, COLORS, enemyColor, mapTheme } from './render/theme'
 import type { MapTheme } from './render/theme'
@@ -211,26 +211,50 @@ function drawBossBar(ctx: CanvasRenderingContext2D, state: RunState, map: MapDef
   const boss = state.enemies.find((e) => e.type.startsWith('boss') && e.hp > 0)
   if (!boss) return
   const w = map.width * CELL_PX
-  const barW = Math.min(360, w * 0.5)
+  const barW = Math.min(380, w * 0.5)
   const x = (w - barW) / 2
-  const y = 8
-  ctx.fillStyle = 'rgba(10, 12, 18, 0.75)'
-  ctx.fillRect(x - 8, y - 4, barW + 16, 26)
-  ctx.strokeStyle = enemyColor(boss.type)
+  const y = 21
+  const color = enemyColor(boss.type)
+  ctx.fillStyle = 'rgba(9, 12, 18, 0.8)'
+  roundRect(ctx, x - 12, 5, barW + 24, 32, 7)
+  ctx.fill()
+  ctx.strokeStyle = hexToRgba(color, 0.55)
   ctx.lineWidth = 1
-  ctx.strokeRect(x - 8.5, y - 4.5, barW + 17, 27)
-  ctx.fillStyle = '#30354a'
-  ctx.fillRect(x, y + 10, barW, 7)
-  ctx.fillStyle = enemyColor(boss.type)
-  ctx.fillRect(x, y + 10, Math.max(2, (barW * boss.hp) / boss.maxHp), 7)
-  ctx.font = 'bold 10px ui-monospace, monospace'
+  ctx.stroke()
+  ctx.fillStyle = '#262c3d'
+  roundRect(ctx, x, y, barW, 9, 4.5)
+  ctx.fill()
+  ctx.save()
+  ctx.clip()
+  ctx.fillStyle = color
+  ctx.fillRect(x, y, Math.max(2, (barW * boss.hp) / boss.maxHp), 9)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'
+  ctx.fillRect(x, y, Math.max(2, (barW * boss.hp) / boss.maxHp), 3)
+  // Quarter marks: how far the fight has come.
+  ctx.fillStyle = 'rgba(9, 12, 18, 0.7)'
+  for (const q of [1, 2, 3]) ctx.fillRect(x + (barW * q) / 4 - 0.75, y, 1.5, 9)
+  ctx.restore()
+  const mech = ENEMIES[boss.type].mech
+  const carapace = mech?.kind === 'carapace'
+  const beat = !mech
+    ? ''
+    : boss.mechActiveTicks > 0
+      ? carapace ? 'Carapace up' : 'Gale rising'
+      : boss.mechCooldown <= 30
+        ? `${carapace ? 'Carapace' : 'Gale'} in ${Math.ceil(boss.mechCooldown / 30)}s`
+        : boss.type === 'boss_final' && boss.mechCooldown > 90
+          ? 'Core exposed'
+          : ''
+  ctx.font = '700 12px "Segoe UI", system-ui, sans-serif'
+  ctx.fillStyle = '#eef1f8'
+  ctx.fillText(ENEMIES[boss.type].name, x, y - 4)
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#e8ecf5'
-  const label =
-    boss.mechActiveTicks > 0 && ENEMIES[boss.type].mech?.kind === 'carapace'
-      ? `${ENEMIES[boss.type].name.toUpperCase()} — CARAPACE UP — ${boss.hp}/${boss.maxHp}`
-      : `${ENEMIES[boss.type].name.toUpperCase()} — ${boss.mechCooldown <= 30 ? 'BRACE IN ' + Math.ceil(boss.mechCooldown / 30) + 's — ' : boss.type === 'boss_final' && boss.mechCooldown > 90 ? 'CORE EXPOSED — ' : ''}${boss.hp}/${boss.maxHp}`
-  ctx.fillText(label, w / 2, y + 7)
+  ctx.fillStyle = '#ffe0a0'
+  ctx.fillText(beat, w / 2, y - 4)
+  ctx.textAlign = 'right'
+  ctx.font = '11px "Segoe UI", system-ui, sans-serif'
+  ctx.fillStyle = '#b9c1d6'
+  ctx.fillText(`${boss.hp.toLocaleString()} / ${boss.maxHp.toLocaleString()}`, x + barW, y - 4)
   ctx.textAlign = 'left'
 }
 
