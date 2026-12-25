@@ -84,6 +84,7 @@ import {
   towerTier,
   veterancyStars,
 } from '../data/content'
+import { MARSHAL_RADIUS, MARSHAL_SPEED_PCT, TWICE_BORN_PCT } from './champions'
 import { BRIDGE_DAMAGE_PCT, MARSH_SPEED_PCT, MESA_RANGE_PCT } from '../data/biomes'
 import { blockedGrid, cellCenter, cellIndex, cellOf, distSq, nextCell, wayOut, sameCell } from './grid'
 import { nextInt } from './rng'
@@ -279,6 +280,7 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
   const blocked = blockedGrid(map, state.towers, state.rampart?.cell)
   let arrived: number[] = []
   const horns = state.enemies.filter((e) => e.hp > 0 && ENEMIES[e.type].rally)
+  const marshal = state.enemies.find((e) => e.hp > 0 && e.champion === 'marshal')
 
   for (const enemy of state.enemies) {
     if ((enemy.heldTicks ?? 0) > MANTRAP_IMMUNE_TICKS) continue // in the jaws
@@ -292,9 +294,13 @@ export function moveEnemies(state: RunState, map: MapDef, field: Int32Array, eve
     if (!coldblood && map.marsh.length > 0 && !ENEMIES[enemy.type].flying && map.marsh[cellIndex(map, cellOf(enemy.pos))]) {
       budget = Math.max(1, Math.floor((budget * MARSH_SPEED_PCT) / 100))
     }
+    // A Marshal drives its company the same way, but never doubles a horn.
+    if (marshal && enemy !== marshal && enemy.slowTicks === 0 && !ENEMIES[enemy.type].flying && distSq(marshal.pos, enemy.pos) <= MARSHAL_RADIUS * MARSHAL_RADIUS) {
+      budget = Math.floor((budget * MARSHAL_SPEED_PCT) / 100)
+    }
     // The horn: ground allies in earshot of a living Hornbearer hurry on,
     // unless something is already slowing (or a gale already driving) them.
-    if (horns.length > 0 && enemy.slowTicks === 0 && !ENEMIES[enemy.type].flying && !ENEMIES[enemy.type].rally) {
+    else if (horns.length > 0 && enemy.slowTicks === 0 && !ENEMIES[enemy.type].flying && !ENEMIES[enemy.type].rally) {
       const horn = horns.find((h) => {
         const { radius } = ENEMIES[h.type].rally!
         return distSq(h.pos, enemy.pos) <= radius * radius
@@ -1340,6 +1346,15 @@ export function collectDead(state: RunState, events: GameEvent[]): void {
   for (const e of state.enemies) {
     if (e.hp > 0) {
       survivors.push(e)
+      continue
+    }
+    if (e.champion === 'twice_born' && !e.risen) {
+      e.risen = true
+      e.hp = Math.max(1, Math.floor((e.maxHp * TWICE_BORN_PCT) / 100))
+      e.burnTicks = 0
+      e.burnPerTick = 0
+      survivors.push(e)
+      events.push({ type: 'wight_rose', id: e.id, at: { ...e.pos } })
       continue
     }
     // A Wight gets up once, unless a cairn is near enough to keep it.

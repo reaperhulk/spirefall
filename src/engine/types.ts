@@ -143,7 +143,7 @@ export interface Tower {
   rampStacks?: number // lances only: consecutive hits on rampTarget (capped)
 }
 
-export type ChampionTrait = 'swift' | 'ironhide' | 'warded' | 'undying'
+export type ChampionTrait = 'swift' | 'ironhide' | 'warded' | 'undying' | 'marshal' | 'twice_born'
 
 export interface Enemy {
   id: number
@@ -176,7 +176,7 @@ export interface Enemy {
   champion?: ChampionTrait // rules 10: a named elite, see champions.ts
   stride?: number // Cliff Ram: cells run since its last corner
   plates?: number // Shellback: hits its shell will still take
-  risen?: boolean // Wight: it has already got up once
+  risen?: boolean // Wight or Twice-Born: it has already got up once
   crossed?: boolean // Riftshade: it has set foot on a bridge and lost its veil
   jamCooldown?: number // sappers: ticks until the next charge is thrown
   targetCell: CellPos | null // next waypoint; null = needs (re)pathing (unused by fliers)

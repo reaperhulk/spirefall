@@ -1,5 +1,5 @@
 import { ENEMIES } from '../data/content'
-import { goldbackDue, rules10 } from './campaign'
+import { goldbackDue, rules10, rules21 } from './campaign'
 import { decreed } from './decrees'
 import { deriveStream, nextInt } from './rng'
 import type { ChampionTrait, PendingSpawn, RunState } from './types'
@@ -13,6 +13,10 @@ export const CHAMPION_FIRST_WAVE = 10
 export const CHAMPION_HP_PCT = 300
 export const NEMESIS_HP_PCT = 200 // it arrives as an extra, and early
 export const CHAMPION_BOUNTY = 2 // times its kind's
+export const MARSHAL_RADIUS = 2500
+export const MARSHAL_SPEED_PCT = 120
+export const TWICE_BORN_PCT = 50
+const FIRST_TRAITS = 4 // the ones every rules-10 run draws from
 const MEND_EVERY_TICKS = 30
 const MEND_PCT = 1
 
@@ -21,6 +25,9 @@ export const CHAMPION_TRAITS: Record<ChampionTrait, { title: string; tell: strin
   ironhide: { title: 'the Ironhide', tell: 'Heavy armor. Bring big single hits.' },
   warded: { title: 'the Warded', tell: 'Shielded against light hits. Pierce it or hit hard.' },
   undying: { title: 'the Undying', tell: 'Mends as it walks. Focus it down.' },
+  // From rules 21:
+  marshal: { title: 'the Marshal', tell: 'Everyone marching near it moves 20% faster. Fell it before its company, or slow them all.' },
+  twice_born: { title: 'the Twice-Born', tell: 'Falls once, and gets up at half health. Keep your guns on it.' },
 }
 export const NAMES = ['Gorrath', 'Vessk', 'Maruun', 'Old Teeth', 'Hollow Kes', 'Orrin', 'Brakka', 'Sute', 'Ninefold', 'Thane Uld', 'Yarrow', 'Cindermaw']
 
@@ -31,7 +38,7 @@ export function championDue(s: RunState, wave: number): { trait: ChampionTrait; 
   if (!rules10(s) || wave < (decreed(s, 'roll_call') ? 5 : CHAMPION_FIRST_WAVE) || bossForWave(wave) !== null || goldbackDue(s, wave)) return null
   const due = nextInt(deriveStream(`${s.seed}:${wave}`, 'champion'), 1, 4)
   if (due.value !== 1 && !decreed(s, 'roll_call')) return null
-  const traits = Object.keys(CHAMPION_TRAITS) as ChampionTrait[]
+  const traits = (Object.keys(CHAMPION_TRAITS) as ChampionTrait[]).slice(0, rules21(s) ? undefined : FIRST_TRAITS)
   const trait = nextInt(due.rng, 0, traits.length - 1)
   const name = nextInt(trait.rng, 0, NAMES.length - 1)
   return { trait: traits[trait.value]!, name: NAMES[name.value]! }

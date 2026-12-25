@@ -7,6 +7,7 @@ const KEY = 'spirefall-news'
 export const NEWS: { title: string; body: string }[] = [
   { title: 'Try that wave again', body: 'When a run ends, go back to the lull before its last wave and play it differently. Any replay can be taken over the same way. It is practice: nothing is paid, nothing is lost.' },
   { title: 'Move a tower', body: 'Between waves, pick a tower and cart it to another cell. It keeps its path, its enhancements, its stars and its name.' },
+  { title: 'Two new champions', body: 'The Marshal hurries everyone near it. The Twice-Born falls once, and gets up at half health.' },
   { title: 'New blessings', body: 'Clear Air, Keen Edge, Rust Rain and Masons’ Shift join the gifts offered before each wave.' },
   { title: 'Clear the ground', body: 'Between waves, pick a rock or a tree and pay to clear it away. Build there, or open a shorter road. Some hide gold.' },
   { title: 'Old enemies', body: 'Whatever breaks your Spire from wave 8 on takes a name and walks again in your next runs. Felling it pays Sparks.' },

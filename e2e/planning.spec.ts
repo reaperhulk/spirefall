@@ -183,3 +183,31 @@ test('a tower with a name is only sold when asked twice', async ({ page }) => {
   await expect.poll(standing).toBe(0)
   expect(errors).toEqual([])
 })
+
+test('holding Enhance keeps enhancing, and one click is still one', async ({ page }) => {
+  const errors = await boot(page, 'e2e-hold')
+  const [at] = await findBuildCells(page, 1)
+  await chooseTower(page, 'shop-arrow')
+  await clickCell(page, at![0], at![1])
+  await page.evaluate(() => {
+    window.__harness.fastForward(0.2)
+    const s = window.__harness.getState()
+    s.gold = 50_000
+    s.towers[0]!.tier = 3
+  })
+  await page.keyboard.press('Escape')
+  await clickCell(page, at![0], at![1])
+  const level = () => page.evaluate(() => window.__harness.getState().towers[0]!.enhance)
+  await page.getByTestId('upgrade-tower').click()
+  await expect.poll(level).toBe(1)
+  await expect(page.getByTestId('tower-panel')).toContainText('+1')
+  await page.getByTestId('upgrade-tower').hover()
+  await page.mouse.down()
+  await expect.poll(level).toBeGreaterThan(3)
+  await page.mouse.up()
+  await page.waitForTimeout(150) // whatever was already ordered lands
+  const after = await level()
+  await page.waitForTimeout(300)
+  expect(await level()).toBe(after)
+  expect(errors).toEqual([])
+})

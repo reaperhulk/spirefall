@@ -79,6 +79,7 @@ import { NewFoe } from './NewFoe'
 import { DoomSigil } from './DoomSigil'
 import { Chronicle } from './Chronicle'
 import { Peddler } from './Peddler'
+import { HoldButton } from './HoldButton'
 import { BoonMark } from './ChoiceSigil'
 import { BoardStrip } from './BoardStrip'
 import { lastWaveNext } from './lastWave'
@@ -1176,15 +1177,15 @@ export default function App() {
             ) : (
               <>
 
-              <button
+              <HoldButton
                 className="primary-btn"
                 data-testid="upgrade-tower"
-                title={`+${ENHANCE_DAMAGE_PCT}% damage, repeatable`}
+                title={`+${ENHANCE_DAMAGE_PCT}% damage each time. Hold to keep going`}
                 disabled={state.gold < enhanceCost(selectedTower.type, selectedTower.enhance)}
-                onClick={() => session.dispatch({ type: 'upgrade_tower', id: selectedTower.id })}
+                onAct={() => session.dispatch({ type: 'upgrade_tower', id: selectedTower.id })}
               >
                 Enhance (⛀ {enhanceCost(selectedTower.type, selectedTower.enhance)}) <kbd className="key-hint">{(settings.keyBindings.u ?? 'u').toUpperCase()}</kbd>
-              </button>
+              </HoldButton>
               </>
             )}
             {!TOWERS[selectedTower.type].support && (

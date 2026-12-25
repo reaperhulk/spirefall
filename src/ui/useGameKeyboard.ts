@@ -163,9 +163,7 @@ export function useGameKeyboard(options: KeyboardOptions): void {
         const id = selectedTowerIdRef.current
         if (id !== null) {
           if (key === 'u') sessionRef.current.dispatch({ type: 'upgrade_tower', id })
-          else {
-            latest.current.sell(id)
-          }
+          else if (!e.repeat) latest.current.sell(id) // a held key is not a second answer
         }
         return
       }

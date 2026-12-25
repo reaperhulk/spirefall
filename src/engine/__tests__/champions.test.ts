@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ENEMIES } from '../../data/content'
 import { goldbackDue } from '../campaign'
-import { CHAMPION_BOUNTY, CHAMPION_FIRST_WAVE, CHAMPION_HP_PCT, championDue, crownChampion } from '../champions'
+import { CHAMPION_BOUNTY, CHAMPION_FIRST_WAVE, CHAMPION_HP_PCT, championDue, crownChampion, MARSHAL_RADIUS, MARSHAL_SPEED_PCT, TWICE_BORN_PCT } from '../champions'
+import { validRun } from '../../ui/validation'
 import { createMeta, createRun } from '../meta'
 import { previewNextWave, step } from '../step'
 import type { ChampionTrait, Enemy, RunState } from '../types'
@@ -17,16 +18,17 @@ function before(seed: string, wave: number, rules = 10): RunState {
   return s
 }
 
+const rulesFor = (trait?: ChampionTrait): number => (trait === 'marshal' || trait === 'twice_born' ? 21 : 10)
 const seedWith = (wave: number, trait?: ChampionTrait): string => {
   for (let i = 0; i < 5000; i++) {
-    const due = championDue(before(`c${i}`, wave), wave)
+    const due = championDue(before(`c${i}`, wave, rulesFor(trait)), wave)
     if (due && (!trait || due.trait === trait)) return `c${i}`
   }
   throw new Error('no such seed')
 }
 
 function arrive(trait?: ChampionTrait): { s: RunState; champion: Enemy } {
-  let s = step(before(seedWith(14, trait), 14), [{ type: 'start_wave' }]).state
+  let s = step(before(seedWith(14, trait), 14, rulesFor(trait)), [{ type: 'start_wave' }]).state
   s.spireHp = s.spireMaxHp = 1_000_000
   for (let i = 0; i < 3000; i++) {
     s = step(s, []).state
@@ -80,7 +82,7 @@ it('never crowns a flier, and copes with a wave that has no elite', () => {
 
 describe('a champion', () => {
   it('has three times the health, a trait, and a purse', () => {
-    const traits = ['swift', 'ironhide', 'warded', 'undying'] as const
+    const traits = ['swift', 'ironhide', 'warded', 'undying', 'marshal', 'twice_born'] as const
     for (const trait of traits) {
       const { s, champion } = arrive(trait)
       const kin = s.enemies.find((e) => e.type === champion.type && !e.champion)
@@ -105,8 +107,43 @@ describe('a champion', () => {
     }
   })
 
+  it('gets up once when Twice-Born, and pays only when it stays down', () => {
+    const { s, champion } = arrive('twice_born')
+    champion.hp = 0
+    let { state, events } = step(s, [])
+    const up = state.enemies.find((e) => e.id === champion.id)!
+    expect(up.hp).toBe(Math.floor((champion.maxHp * TWICE_BORN_PCT) / 100))
+    expect(events.some((e) => e.type === 'champion_felled')).toBe(false)
+    expect(validRun(JSON.parse(JSON.stringify(state)))).toBe(true)
+    up.hp = 0
+    ;({ state, events } = step(state, []))
+    expect(state.enemies.some((e) => e.id === champion.id)).toBe(false)
+    expect(events.some((e) => e.type === 'champion_felled')).toBe(true)
+  })
+
+  it('hurries its company when a Marshal, and nobody out of earshot', () => {
+    const { s, champion } = arrive('marshal')
+    const pace = (trait: ChampionTrait, away: number): number => {
+      const mate: Enemy = { ...champion, id: 9_999, type: 'runner', speed: 100, pos: { x: champion.pos.x, y: champion.pos.y } }
+      delete mate.champion
+      const lead: Enemy = { ...champion, champion: trait, pos: { x: champion.pos.x + away, y: champion.pos.y } }
+      const run: RunState = { ...s, enemies: [lead, mate], pendingSpawns: [] }
+      const now = step(run, []).state.enemies.find((e) => e.id === 9_999)!
+      return Math.abs(now.pos.x - mate.pos.x) + Math.abs(now.pos.y - mate.pos.y)
+    }
+    expect(pace('swift', 0)).toBe(100)
+    expect(pace('marshal', 0)).toBe(MARSHAL_SPEED_PCT)
+    expect(pace('marshal', MARSHAL_RADIUS + 500)).toBe(100)
+  })
+
+  it('has only the first four traits in a run begun before rules 21', () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 400; i++) { const due = championDue(before(`t${i}`, 14, 20), 14); if (due) seen.add(due.trait) }
+    expect([...seen].sort()).toEqual(['ironhide', 'swift', 'undying', 'warded'])
+  })
+
   it('gives everything back when it falls', () => {
-    const { s, champion } = arrive()
+    const { s, champion } = arrive('swift')
     for (const id of Object.keys(s.abilities)) s.abilities[id] = 400
     s.commandCharges = 0
     s.executeCd = 200

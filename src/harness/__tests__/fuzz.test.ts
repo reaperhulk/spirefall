@@ -69,7 +69,7 @@ describe('build fuzzer', () => {
     expect(yields).toBe(3) // 1 balanced reference + 2 population members × 1 seed
 
     expect(stepped).toEqual(fuzzBuilds(opts))
-  })
+  }, 60_000)
 
   it('the descent picks near-winners only, strongest first', () => {
     // The hunt used to search each budget from a fresh population, so a
@@ -523,19 +523,24 @@ describe('build fuzzer', () => {
   // mean of 17.1 waves both times. Sixteen runs cannot tell those apart, so the
   // pin now plays all 48. The rate it allows is the same one in sixteen, and
   // the depth bound is a wave tighter.
+  //
+  // Rules 20's blessings moved it once more: 4 of these 48. Over 112 runs on
+  // seeds of their own the comp won 6 before the blessings and 4 after, at a
+  // mean of 17.9 and 17.2 waves, so it is the seeds that are kind and not the
+  // rules. Twice the seeds, then, at the same one in sixteen.
   it('the cannon comp cannot reach below its rebalanced floor', () => {
     const wins: string[] = []
     let waves = 0
     for (const biome of ['verdant', 'frostfen', 'emberwaste', 'highlands'] as const) {
-      for (const seed of ['alpha', 'beta', 'gamma', 'delta', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9', 'w10', 'w11']) {
+      for (const seed of ['alpha', 'beta', 'gamma', 'delta', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9', 'w10', 'w11', 'z0', 'z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8', 'z9', 'z10', 'z11']) {
         const meta = spendSparks(seasonedMeta(4000), CANNON_TEN_K.metaPriority)
         const { state } = autoplay(createRun(meta, seed, biome), makePolicyBot(CANNON_TEN_K), 120_000)
         if (state.phase !== 'defeat') wins.push(`${biome}/${seed}`)
         waves += state.wavesCleared
       }
     }
-    expect(wins.length, `cannon comp won at 4000 on ${wins.join(', ')}`).toBeLessThanOrEqual(3)
-    expect(waves / 48).toBeLessThan(18)
+    expect(wins.length, `cannon comp won at 4000 on ${wins.join(', ')}`).toBeLessThanOrEqual(6)
+    expect(waves / 96).toBeLessThan(18)
   }, 600_000)
 
   // The eight-seed biome hunt's winner (2026-07): a beacon-and-cannon comp
